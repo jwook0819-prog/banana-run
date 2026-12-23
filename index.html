@@ -777,7 +777,14 @@ function tryDash(tap){if(state!=='play'||paused||choosing)return;
   noDashT=0;dashCoinN=0;dashSeq++;dashT=.28;dashCd=dashCdMax*(perfect?.55:1);
   if(perfect){slowT=Math.max(slowT,.5);score+=150;addFever(12);hitstop=Math.max(hitstop,.045);
     waves.push({x:P.x,y:P.y,r:46,t:.5});popup(P.x,P.y-190,'⚡ 퍼펙트 대시! +150 · 쿨다운 환급','#ffd94d',true);
-    burst(P.x,P.y,'#ffd94d',34,420);beep(1568,.22,'triangle',.13,784);vibe(38);}invuln=Math.max(invuln,.34);let dx=P.tx-P.x,dy=P.ty-P.y;if(tap&&Math.hypot(tap.x-P.x,tap.y-P.y)>70){dx=tap.x-P.x;dy=tap.y-P.y;}else if(Math.hypot(dx,dy)<20){dx=lastDir.x;dy=lastDir.y;}if(Math.hypot(dx,dy)<.1){dx=0;dy=-1;}const land=dashLanding(dx,dy);P.tx=land.x;P.ty=land.y;if(land.slid)popup(P.x,P.y-150,'🧱 벽 타고 꺾기!','#ffb347',false);
+    burst(P.x,P.y,'#ffd94d',34,420);beep(1568,.22,'triangle',.13,784);vibe(38);}invuln=Math.max(invuln,.34);let dx=P.tx-P.x,dy=P.ty-P.y;if(tap&&Math.hypot(tap.x-P.x,tap.y-P.y)>70){dx=tap.x-P.x;dy=tap.y-P.y;}else if(Math.hypot(dx,dy)<20){dx=lastDir.x;dy=lastDir.y;}if(Math.hypot(dx,dy)<.1){dx=0;dy=-1;}const land=dashLanding(dx,dy);P.tx=land.x;P.ty=land.y;
+  /* every dash source must rebase a held drag, not just the second-finger
+     tap: keyboard/pad/wheel/middle-click (and a buffered dash firing in
+     update) moved the target to the landing spot while drag.px/py still
+     encoded the pre-dash target, so the next pointermove snapped the
+     banana straight back and silently undid the dash */
+  if(drag){drag.px=P.tx-(drag.cx-drag.sx)*settings.sens;drag.py=P.ty-(drag.cy-drag.sy)*settings.sens;}
+  if(land.slid)popup(P.x,P.y-150,'🧱 벽 타고 꺾기!','#ffb347',false);
   if(peelCharge>0){peelCharge--;peels.push({x:P.x,y:P.y-40,rot:rnd(-.4,.4),t:9});popup(P.x,P.y+120,'🍌 껍질 투하!','#ffe9a8',false);}burst(P.x,P.y+40,'#ffe9a8',16,260);beep(520,.16,'triangle',.11,620);vibe(16);popup(P.x,P.y-110,'대시!','#ffe9a8',true);}
 /* result sharing carries the result screen itself as an image when the
    platform accepts files: a text-only brag card was the weakest link of
