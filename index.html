@@ -405,8 +405,10 @@ function applyPendingSync(force){
    silently dropped either */
 addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JSON.parse(e.newValue);}catch(err){return;}
   if(e.key==='bananaDashBest'){const prev=best;best=Math.max(best,safeInt(v,0,0,999999999));
-    if(best>prev&&Math.floor(score||0)<=best)newBest=false;}
+    if(best>prev&&Math.floor(score||0)<=best)newBest=false;
+    if(best!==v)store.set('bananaDashBest',best);} /* upward merge must reach storage too: a stale tab's lower record write otherwise stayed there, and closing this tab before its next settle lost the record it had just protected (same write-back as profile/missions, loop 444) */
   else if(e.key==='bananaDashBestTime'){const prev=bestTime;bestTime=Math.max(bestTime,safeNum(v,0,0,86400));
+    if(bestTime!==v)store.set('bananaDashBestTime',bestTime);
     /* another tab can raise the standing record above this run after the
        10s warning / live-record popup already fired (or after an interrupt
        settle banked a provisional record): the latches and new-record flags
@@ -457,8 +459,10 @@ addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JS
     if(day){const dn=s=>{const[a,b,c]=s.split('-').map(Number);return a*372+b*31+c;};
       const n=safeInt(v.n,0,0,36500);
       if(!streakData.day||dn(day)>dn(streakData.day)||(day===streakData.day&&n>streakData.n)){
-        streakData={day,n};streak=day===dailyKey||day===yestKey?n:0;}}}
-  else if(e.key==='bananaDailyDone'){refreshDaily(true);if(v===dailyKey){dailyDone=true;dailyBest=dailyGoal.n;}}
+        streakData={day,n};streak=day===dailyKey||day===yestKey?n:0;}
+      else if(day!==streakData.day||n!==streakData.n)store.set('bananaStreak',streakData);}} /* a stale tab could likewise leave yesterday's claim (or today's lower count) in storage under this tab's newer streak: closing before the next claim then broke or shrank it on reload */
+  else if(e.key==='bananaDailyDone'){refreshDaily(true);if(v===dailyKey){dailyDone=true;dailyBest=dailyGoal.n;}
+    else if(dailyDone)store.set('bananaDailyDone',dailyKey);} /* same stale-write hole for today's completed challenge: yesterday's date left in storage made the reward earnable again after reload */
   else if(e.key==='bananaDailyBest'&&plainObj(v)){refreshDaily(true);
     if(v.day===dailyKey){const incoming=Math.min(dailyGoal.n,safeInt(v.n,0,0,100000));
       dailyBest=Math.max(dailyBest,incoming);
