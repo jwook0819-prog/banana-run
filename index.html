@@ -2214,10 +2214,21 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       else if(it.kind==='clock'){const oc=slowT>=2.7&&overcharge(it.x,it.y,'시계',200,12);slowT=Math.max(slowT,3.2);if(!oc)popup(it.x,it.y-30,'⏰ 세상만 느려짐! 바나나는 그대로','#c4b5fd',true);burst(it.x,it.y,'#c4b5fd',36,380);beep(880,.4,'sine',.12,-440);}
       /* pad refresh waste: chaining a second pad while still airborne used to gain <0.25s and vanish; convert to overcharge like cocoa/clock/twin */else if(it.kind==='pad'){const oc=jumpT>=.9&&overcharge(it.x,it.y,'점프 패드',180,12);jumpT=1.15;invuln=Math.max(invuln,1.25);if(!oc)popup(it.x,it.y-40,'🦘 점프 패드! 공중 무적','#57e6a9',true);burst(it.x,it.y,'#57e6a9',40,420);beep(523,.35,'triangle',.13,784);vibe(35);}
       else if(it.kind==='twin'){const oc=twinT>=8&&overcharge(it.x,it.y,'분신',220,14);twinT=9;twin.x=clamp(W-P.x,74,W-74);twin.y=P.y;if(!oc)popup(it.x,it.y-40,'👥 바나나 분신! 9초','#c4b5fd',true);burst(it.x,it.y,'#c4b5fd',40,420);beep(784,.3,'triangle',.13,392);vibe(35);}
-      else if(it.kind==='gold'){score+=500;gainShield(it.x,it.y);popup(it.x,it.y-30,'황금 바나나 +500!','#ffd94d',true);burst(it.x,it.y,'#ffd94d',36,380);}
+      /* the gold banana is also a shield source, but its popup named only
+         the +500: every other shield gain (star/gift/buddy/century/tree)
+         names the +1, and a capped shield already pops its own overcharge
+         label instead of claiming one here */
+      else if(it.kind==='gold'){score+=500;const goldOc=gainShield(it.x,it.y);popup(it.x,it.y-30,'황금 바나나 +500'+(goldOc?'!':' 실드+1!'),'#ffd94d',true);burst(it.x,it.y,'#ffd94d',36,380);}
   else if(it.kind==='gift'){const roll=Math.random();burst(it.x,it.y,'#ff9ad5',44,420);hitstop=Math.max(hitstop,.05);
         if(roll<.3){score+=400;popup(it.x,it.y-40,'🎁 선물! +400점','#ff9ad5',true);}
-        else if(roll<.55){const oc=gainShield(it.x,it.y);shots=[];if(!oc)popup(it.x,it.y-40,'🎁 선물! 실드+상쇄','#7ee2ff',true);}
+        /* the gift shield also clears every shot, but the label claimed
+           the cancel even with no shots on screen, and named nothing at
+           all when the shield was capped (overcharge popup only) while
+           the shots still vanished — claim the cancel only when shots
+           actually cleared, like the star item does */
+        else if(roll<.55){const cleared=shots.length;const oc=gainShield(it.x,it.y);shots=[];
+          if(!oc)popup(it.x,it.y-40,'🎁 선물! 실드 +1'+(cleared?' 상쇄':''),'#7ee2ff',true); /* '실드 +1' with the space: the small-bonus suppression strips count +N only in that form, so '실드+1' read as a +1 score bonus and the whole popup vanished */
+          else if(cleared)popup(P.x,P.y-120,'공격 상쇄!','#7ee2ff',true);}
         else if(roll<.8){/* the gift is the other +45 fever source: loop 348 named
            the upgrade card's overflow conversion, but a gift opened near
            full gauge/fever time still paid it silently behind '피버 충전'.
