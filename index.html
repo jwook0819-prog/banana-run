@@ -1416,7 +1416,7 @@ function drawPlayer(){
     const rootX=sd*(22+k*7), rootY=18-k*22;
     const tipX=sd*(69-k*11)+sway, tipY=68-k*36+sway*.5;
     const pg=ctx.createLinearGradient(rootX,rootY,tipX,tipY);
-    pg.addColorStop(0,'#fff3a6');pg.addColorStop(.5,'#ffd94d');pg.addColorStop(1,'#f5a623');
+    pg.addColorStop(0,'#fff7b2');pg.addColorStop(.45,'#ffe45e');pg.addColorStop(1,'#ffb703');
     ctx.fillStyle=pg;ctx.beginPath();
     ctx.moveTo(rootX,rootY-10);
     ctx.quadraticCurveTo(sd*(56-k*8),rootY-2-k*8,tipX,tipY-16);      // upper edge sweeping out-down
@@ -1424,7 +1424,7 @@ function drawPlayer(){
     ctx.quadraticCurveTo(sd*(52-k*8),rootY+22-k*6,rootX+sd*4,rootY+12); // lower edge back to waist
     ctx.quadraticCurveTo(rootX-sd*2,rootY,rootX,rootY-10);
     ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(122,66,6,.9)';ctx.lineWidth=4.8;ctx.lineJoin='round';ctx.stroke();
+    ctx.strokeStyle='rgba(146,84,8,.85)';ctx.lineWidth=3.8;ctx.lineJoin='round';ctx.stroke();
     // pale inner peel face along the ribbon
     ctx.fillStyle='rgba(255,248,214,.66)';ctx.beginPath();
     ctx.moveTo(sd*(30+k*6),rootY-4);
@@ -1441,8 +1441,8 @@ function drawPlayer(){
   ctx.moveTo(40,-94);                                  // top tip kicked right like a real banana
   ctx.bezierCurveTo(66,-56,64,8,47,46);                // plump right outer curve (chibi roundness)
   ctx.bezierCurveTo(37,72,12,86,-16,80);               // bottom sweeping left, rounded — no pizza point
-  ctx.bezierCurveTo(-34,64,-38,26,-34,-10);            // concave inner curve keeps the crescent read
-  ctx.bezierCurveTo(-30,-48,-2,-86,40,-94);            // inner upper sweeping to the kicked tip
+  ctx.bezierCurveTo(-27,62,-25,24,-23,-12);            // concave inner curve keeps the crescent read
+  ctx.bezierCurveTo(-19,-52,0,-86,40,-94);            // inner upper sweeping to the kicked tip
   ctx.closePath();ctx.fill();
   ctx.strokeStyle='#5b3200';ctx.lineWidth=7;ctx.lineJoin='round';ctx.stroke();
   // warm shade on the right flank + cool rim light on the left
@@ -1452,18 +1452,18 @@ function drawPlayer(){
   // cream belly panel the face sits on
   const belly=ctx.createRadialGradient(-4,-18,6,0,10,58);
   belly.addColorStop(0,'rgba(255,252,224,.96)');belly.addColorStop(.75,'rgba(255,240,170,.78)');belly.addColorStop(1,'rgba(255,240,170,0)');
-  ctx.fillStyle=belly;ctx.beginPath();ctx.ellipse(1,2,30,50,-.06,0,TAU);ctx.fill();
+  ctx.fillStyle=belly;ctx.beginPath();ctx.ellipse(7,2,28,50,-.06,0,TAU);ctx.fill();
   ctx.restore();
   // peel ridges following the crescent
   ctx.strokeStyle='rgba(176,110,8,.62)';ctx.lineWidth=4;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(-14,-68);ctx.bezierCurveTo(-32,-30,-31,32,-17,63);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-8,-68);ctx.bezierCurveTo(-20,-30,-19,32,-11,63);ctx.stroke();
   ctx.beginPath();ctx.moveTo(24,-63);ctx.bezierCurveTo(38,-25,35,32,16,64);ctx.stroke();
   ctx.strokeStyle='rgba(255,255,255,.72)';ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(-22,-58);ctx.bezierCurveTo(-35,-26,-33,26,-22,55);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-15,-58);ctx.bezierCurveTo(-24,-26,-23,26,-16,55);ctx.stroke();
   // glossy highlight
   ctx.fillStyle='rgba(255,255,255,.55)';
-  ctx.beginPath();ctx.ellipse(-25,-40,7.5,22,-.3,0,TAU);ctx.fill();
-  ctx.beginPath();ctx.arc(-30,-62,4,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.ellipse(-16,-40,6.5,22,-.3,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(-19,-62,4,0,TAU);ctx.fill();
   // brown stem + bottom tip
   ctx.fillStyle='#7a4a16';
   ctx.save();ctx.translate(27,-86);ctx.rotate(.52);rr(-7,-18,15,23,6);ctx.fill();
@@ -1505,22 +1505,22 @@ function drawPlayer(){
   // face: expression reacts to danger / hurt / dash
   const scared=state==='play'&&dangerT>.25&&hurtT<=0, hurtFace=hurtT>0, feverFace=feverT>0&&!hurtFace;
   for(const sd of[-1,1]){
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sd*15,-27,scared?12:11,scared?15:14,0,0,TAU);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sd*17,-27,scared?11:10,scared?14:13,0,0,TAU);ctx.fill();
     ctx.strokeStyle='rgba(91,50,0,.85)';ctx.lineWidth=3.4;ctx.stroke();
     ctx.fillStyle='#332211';
     if(hurtFace){ctx.strokeStyle='#332211';ctx.lineWidth=4;ctx.lineCap='round';
-      ctx.beginPath();ctx.moveTo(sd*12-5,-31);ctx.lineTo(sd*12+5,-21);ctx.moveTo(sd*12+5,-31);ctx.lineTo(sd*12-5,-21);ctx.stroke();}
-    else if(feverFace){ctx.fillStyle='#ff9f1a';ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?3.6:8.6,x=sd*12+Math.cos(a)*r,y=-24+Math.sin(a)*r;k?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();}
-    else{ctx.beginPath();ctx.ellipse(sd*15.5+(scared?clamp(P.vx/900,-3,3):0),-24-(scared?3:0),scared?5.4:7.6,scared?7.4:10.4,0,0,TAU);ctx.fill();
-      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sd*15-2.6,-29,3.4,0,TAU);ctx.fill();
-      ctx.beginPath();ctx.arc(sd*15+2.6,-20,2,0,TAU);ctx.fill();}
+      ctx.beginPath();ctx.moveTo(sd*17-5,-31);ctx.lineTo(sd*17+5,-21);ctx.moveTo(sd*17+5,-31);ctx.lineTo(sd*17-5,-21);ctx.stroke();}
+    else if(feverFace){ctx.fillStyle='#ff9f1a';ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?3.6:8.6,x=sd*17+Math.cos(a)*r,y=-25+Math.sin(a)*r;k?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();}
+    else{ctx.beginPath();ctx.ellipse(sd*17+(scared?clamp(P.vx/900,-3,3):0),-25-(scared?3:0),scared?5:6.8,scared?7:9.6,0,0,TAU);ctx.fill();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sd*17-2.4,-29,3.2,0,TAU);ctx.fill();
+      ctx.beginPath();ctx.arc(sd*17+2.4,-20,1.9,0,TAU);ctx.fill();}
   }
   // brows sell the expression before the mouth does
-  ctx.strokeStyle='#5b3200';ctx.lineWidth=5;ctx.lineCap='round';
+  ctx.strokeStyle='#5b3200';ctx.lineWidth=4;ctx.lineCap='round';
   for(const sd of[-1,1]){ctx.beginPath();
-    if(hurtFace){ctx.moveTo(sd*5,-46);ctx.lineTo(sd*24,-40);}
-    else if(scared){ctx.moveTo(sd*5,-42);ctx.lineTo(sd*24,-50);}
-    else{ctx.moveTo(sd*6,-45);ctx.quadraticCurveTo(sd*15,-49,sd*24,-45);}
+    if(hurtFace){ctx.moveTo(sd*10,-47);ctx.lineTo(sd*25,-41);}
+    else if(scared){ctx.moveTo(sd*10,-43);ctx.lineTo(sd*25,-51);}
+    else{ctx.moveTo(sd*10,-46);ctx.quadraticCurveTo(sd*17,-50,sd*25,-46);}
     ctx.stroke();}
   ctx.strokeStyle='#7a3b12';ctx.lineWidth=4.5;ctx.lineCap='round';
   if(hurtFace){ctx.beginPath();ctx.arc(0,6,7,1.15*Math.PI,1.85*Math.PI);ctx.stroke();}
@@ -1532,7 +1532,7 @@ function drawPlayer(){
     ctx.fillStyle='#ff8fab';ctx.beginPath();ctx.ellipse(0,2.6,8,4.8,0,0,TAU);ctx.fill();
     ctx.fillStyle='#fff';rr(-10,-6,20,5.4,2.4);ctx.fill();}
   ctx.fillStyle='rgba(255,110,150,.46)';
-  for(const sd of[-1,1]){ctx.beginPath();ctx.ellipse(sd*25,-8,8.4,5.6,0,0,TAU);ctx.fill();}
+  for(const sd of[-1,1]){ctx.beginPath();ctx.ellipse(sd*28,-8,7.6,5.2,0,0,TAU);ctx.fill();}
   if(scared){ctx.fillStyle='rgba(126,226,255,.95)';for(const sd of[-1,1]){const wy=-38+((t*90+ (sd>0?18:0))%26);ctx.beginPath();ctx.moveTo(sd*40,wy-9);ctx.quadraticCurveTo(sd*48,wy+3,sd*40,wy+7);ctx.quadraticCurveTo(sd*32,wy+3,sd*40,wy-9);ctx.fill();}}
   if(feverFace){ctx.strokeStyle='#ff9f1a';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,-8,15,.05*Math.PI,.95*Math.PI);ctx.stroke();}
   // skin accessories: rudolph antlers+nose / mint scarf / gold crown sparkle
