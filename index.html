@@ -651,6 +651,7 @@ function shortTxt(t){if(!t)return t;let r=String(t)
   if(r.length>22){let cut=21;const c=r.charCodeAt(cut-1);if(c>=0xD800&&c<=0xDBFF)cut--;r=r.slice(0,cut)+'…';} /* never split an emoji surrogate pair at the cut: a lone high surrogate renders as a broken glyph */
   return r;}
 function shortSub(t){if(!t)return t;let r=shortTxt(t);if(r.length>18)r=r.split('·')[0].trim();if(r.length>20)r=r.slice(0,19)+'…';return r;}
+function posStreakMiss(name,t,lv){const p=t-lv*2.5;return p>=2?name+(lv?'다음':'')+Math.min(100,Math.round(p/2.5*100))+'%':'';} /* edge/front/still pay every 2.5s with no progress readout: leaving or taking a hit at 92% of the next level reset the timer silently, and loop 410/412 only named an already-paid level 2+. Near-complete only (80%+), packed into the same '⏳ … 끝' lines */
 function popup(x,y,txt,col,big,force){txt=shortTxt(txt);if(!txt)return;
   /* the small-bonus suppression below is for score points only, but the
      bare +N scan also swallowed non-score feedback: a heart pickup
@@ -1521,7 +1522,7 @@ function hurt(x,y,cause){
      (loops 408-411). Collect meaningful levels before the reset and name
      them in the same packed '⏳ … 끝' lines; a life hit also drops the
      escalating combat levels. Fatal hits skip it (result screen). */
-  const lost=[];if(nearChain>=5)lost.push('아슬'+nearChain);if(cleanLv>=1)lost.push('무피격'+cleanLv);if(edgeLv>=2)lost.push('가장자리'+edgeLv);if(weaveChain>=3)lost.push('위빙'+weaveChain);if(frontLv>=2)lost.push('전방'+frontLv);if(noDashLv>=1)lost.push('노대시'+noDashLv);if(stillLv>=2)lost.push('정지'+stillLv);
+  const lost=[];if(nearChain>=5)lost.push('아슬'+nearChain);if(cleanLv>=1)lost.push('무피격'+cleanLv);if(edgeLv>=2)lost.push('가장자리'+edgeLv);{const m=posStreakMiss('가장자리',edgeT,edgeLv);if(m)lost.push(m);}if(weaveChain>=3)lost.push('위빙'+weaveChain);if(frontLv>=2)lost.push('전방'+frontLv);{const m=posStreakMiss('전방',frontT,frontLv);if(m)lost.push(m);}if(noDashLv>=1)lost.push('노대시'+noDashLv);if(stillLv>=2)lost.push('정지'+stillLv);{const m=posStreakMiss('정지',stillT,stillLv);if(m)lost.push(m);}
   const lostLife=lost.slice();if(flyLv>=2)lostLife.push('근접'+flyLv);if(dashTackleLv>=2)lostLife.push('태클'+dashTackleLv);if(stunFinishLv>=2)lostLife.push('마무리'+stunFinishLv);if(lastCallLv>=2)lostLife.push('막판'+lastCallLv);if(grogLv>=2)lostLife.push('재기절'+grogLv);if(ccShieldLv>=3)lostLife.push('엄폐'+ccShieldLv);
   const cleanProg=noHurtT-cleanLv*20,cleanMiss=cleanProg>=16?'✨ 무피격 '+(cleanLv?'다음 ':'')+Math.round(cleanProg/20*100)+'% 놓쳤어요':''; /* the 20s no-hit timer has no progress readout, so taking a hit at 19s silently erased a bonus one second away; loop 412 only named an already-paid clean level. Near-complete only (80%+), queued after the lost-streak lines below; fatal hits never reach showLost */
   const showLost=(arr,y0)=>{const lines=[];let cur='';for(const c of arr){const nx=cur?cur+'·'+c:c;if(('⏳ '+nx+' 끝').length>22&&cur){lines.push(cur);cur=c;}else cur=nx;}if(cur)lines.push(cur);lines.forEach((ln,i)=>popQ.push({x:P.x,y:y0-i*44,txt:'⏳ '+ln+' 끝',col:'#bdefff',big:true,force:true,wait:0}));if(cleanMiss)popQ.push({x:P.x,y:y0-lines.length*44,txt:cleanMiss,col:'#a7f3d0',big:false,force:true,wait:0});}; /* queue through popQ: the hurt/recovery popups already fill the 2-popup cap, so direct popups evicted the main notice or the tail line; queued lines promote as slots free, still at most two on screen */
@@ -1819,7 +1820,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      if(edgeT>=(edgeLv+1)*2.5){edgeLv++;const pts=120+80*(edgeLv-1);score+=pts;addFever(8+Math.min(edgeLv,5));
        popup(P.x,P.y-150,'🧱 가장자리 질주 ×'+edgeLv+'! '+(pts<180?pts+'점':'+'+pts) /* first edge level pays 120, under the small-bonus popup suppression, so the streak system announced itself only from level 2 — 'N점' form below 180, like peel slip / snowball dodge */,'#ffd94d',true);
        burst(es<0?24:W-24,P.y,'#ffd94d',26,340);beep(784*Math.pow(2,Math.min(edgeLv,6)/6),.16,'triangle',.1,196);vibe(24);}}
-   else if(edgeT>0&&!(invuln>0&&esRaw)){edgeGrace-=pdt;if(edgeGrace<=0){if(edgeLv>=2)chainEnd.push('가장자리'+edgeLv);edgeT=0;edgeLv=0;edgeSide=0;}}} /* position streaks (edge/front/still) reset silently when the grace ran out: at level 2+ the next hold paid level 1 again with no notice the escalating streak was lost — same silent-expiry class as the chains, collected into the same popup emitted after stillness below */
+   else if(edgeT>0&&!(invuln>0&&esRaw)){edgeGrace-=pdt;if(edgeGrace<=0){if(edgeLv>=2)chainEnd.push('가장자리'+edgeLv);const em=posStreakMiss('가장자리',edgeT,edgeLv);if(em)chainEnd.push(em);edgeT=0;edgeLv=0;edgeSide=0;}}} /* position streaks (edge/front/still) reset silently when the grace ran out: at level 2+ the next hold paid level 1 again with no notice the escalating streak was lost — same silent-expiry class as the chains, collected into the same popup emitted after stillness below; a near-complete next level (80%+) is named too */
   /* weave combo: darting from one outer third of the road to the other within 4s
      crosses every bullet lane, so alternating crossings pay escalating bonuses.
      Wind-forced crossings only re-anchor the side — chosen movement earns it. */
@@ -1844,7 +1845,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      if(frontT>=(frontLv+1)*2.5){frontLv++;const pts=110+70*(frontLv-1);score+=pts;addFever(8+Math.min(frontLv,5));
        popup(clamp(P.x,190,W-190),Math.max(430,P.y-150),'🚀 전방 질주 ×'+frontLv+'! '+(pts<180?pts+'점':'+'+pts) /* frontline level 1 pays 110 and was suppressed the same way */,'#ffb347',true);
        burst(P.x,P.y-54,'#ff9f1a',26,340);beep(698*Math.pow(2,Math.min(frontLv,6)/6),.16,'triangle',.1,175);vibe(24);}}
-   else if(frontT>0&&!(invuln>0&&frontRaw)){frontGrace-=pdt;if(frontGrace<=0){if(frontLv>=2)chainEnd.push('전방'+frontLv);frontT=0;frontLv=0;}}}
+   else if(frontT>0&&!(invuln>0&&frontRaw)){frontGrace-=pdt;if(frontGrace<=0){if(frontLv>=2)chainEnd.push('전방'+frontLv);const fm=posStreakMiss('전방',frontT,frontLv);if(fm)chainEnd.push(fm);frontT=0;frontLv=0;}}}
   /* no-dash focus: saving the dash for 12s pays an escalating bonus, so pure
      positioning is a real route instead of dashing at every threat. Dashing only
      restarts the timer (the level survives); getting hit resets both.
@@ -1868,8 +1869,8 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
        popup(clamp(P.x,200,W-200),Math.max(430,P.y-170),'🪷 정지 집중 ×'+stillLv+'! '+(pts<180?pts+'점':'+'+pts) /* stillness level 1 pays 140 and was suppressed the same way */,'#c4b5fd',true);
        waves.push({x:P.x,y:P.y,r:48,t:.5});burst(P.x,P.y-30,'#c4b5fd',26,320);
        beep(587*Math.pow(2,Math.min(stillLv,6)/6),.18,'triangle',.1,147);vibe(22);}}
-   else if(stillT>0&&!(invuln>0&&stillRaw)){stillGrace-=pdt;if(stillGrace<=0){if(stillLv>=2)chainEnd.push('정지'+stillLv);stillT=0;stillLv=0;}}}
-  if(chainEnd.length){const lines=[];let cur='';for(const c of chainEnd){const nx=cur?cur+'·'+c:c;if(('⏳ '+nx+' 끝').length>22&&cur){lines.push(cur);cur=c;}else cur=nx;}if(cur)lines.push(cur);lines.forEach((ln,i)=>popup(P.x,P.y-150-i*44,'⏳ '+ln+' 끝','#bdefff',false));} /* all expiring chains/streaks expiring together overflow shortTxt's 22-char cut, so pack labels into fitting lines instead of truncating the tail away */
+   else if(stillT>0&&!(invuln>0&&stillRaw)){stillGrace-=pdt;if(stillGrace<=0){if(stillLv>=2)chainEnd.push('정지'+stillLv);const sm=posStreakMiss('정지',stillT,stillLv);if(sm)chainEnd.push(sm);stillT=0;stillLv=0;}}}
+  if(chainEnd.length){const lines=[];let cur='';for(const c of chainEnd){const nx=cur?cur+'·'+c:c;if(('⏳ '+nx+' 끝').length>22&&cur){lines.push(cur);cur=c;}else cur=nx;}if(cur)lines.push(cur);lines.forEach((ln,i)=>popQ.push({x:P.x,y:P.y-150-i*44,txt:'⏳ '+ln+' 끝',col:'#bdefff',big:false,force:true,wait:0}));} /* all expiring chains/streaks together overflow shortTxt's 22-char cut, so pack labels into fitting lines; queue the lines like hurt losses — with near-complete position labels a full simultaneous expiry packs past the 2-popup cap, and direct popups evicted the first lines before they ever drew */
   /* headwind brace: a blizzard gust shoves the banana sideways for 3.2s. Merely
      being pushed is free, but actively steering against it (target or velocity
      opposed to the wind) for 1.4s pays an escalating bonus + fever + dash refill.
