@@ -1685,8 +1685,8 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       else if(dx<rg.r-18){ringCombo++;const perfect=dx<30,pts=(250+Math.min(ringCombo,5)*50)*(perfect?2:1)*(feverT>0?2:1);score+=pts;addFever(perfect?22:14);
         popup(rg.x,P.y-150,(perfect?'🎯 링 퍼펙트! ':'✨ 링 통과! ')+'+'+pts+(ringCombo>1?' ×'+ringCombo+'콤보':''),'#ffd94d',true);
         burst(rg.x,P.y,'#ffd94d',36,380);beep(1047,.22,'triangle',.12,523);vibe(30);}
-      else if(dx<rg.r+34){ringCombo=0;popup(rg.x,P.y-130,'아깝다! 링 가장자리','#ffe9a8',true);beep(659,.16,'sine',.08,-120);}
-      else{ringCombo=0;popup(rg.x,P.y-130,'링 놓쳤어요','#bdefff',false);}}
+      else if(dx<rg.r+34){const lost=ringCombo;ringCombo=0;popup(rg.x,P.y-130,lost>=2?'아깝다! 링 ×'+lost+'콤보 끝':'아깝다! 링 가장자리','#ffe9a8',true);beep(659,.16,'sine',.08,-120);} /* a shown combo (x2+, named on the pass popup) reset on a miss/edge without naming what was lost, so the next ring read as x1 out of nowhere — same silent-loss class as the chain expiries; combo 1 was never shown, so it still lapses quietly */
+      else{const lost=ringCombo;ringCombo=0;popup(rg.x,P.y-130,'링 놓쳤어요'+(lost>=2?' ×'+lost+'콤보 끝':''),'#bdefff',false);}}
     return rg.y<H+130;});
 
   /* santa sleigh flyby: a joyful breather that rains a coin trail and one gift */
@@ -1734,13 +1734,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
          landed. Ghost through instead: no combo reset, no pass bonus either;
          if invuln ends while still clipping, the post hurts then. */
       if(invuln>0||jumpT>0)gt.ghosted=true;
-      else{gt.passed=true;gateCombo=0;hurt(P.x,P.y,'캔디 지팡이에 부딪혔어요');burst(P.x,P.y,'#ff5a8a',26,340);return false;}}
+      else{gt.passed=true;const lost=gateCombo;gateCombo=0;hurt(P.x,P.y,'캔디 지팡이에 부딪혔어요');if(lost>=2&&state==='play')popup(gt.x,P.y-190,'🍭 게이트 ×'+lost+'콤보 끝','#ffb3d9',false);burst(P.x,P.y,'#ff5a8a',26,340);return false;}} /* clipping a post also reset a shown gate combo silently — the hurt popup names the hit, not the lost combo; a fatal clip needs no combo notice on the result screen */
     if(!gt.passed&&prevY<P.y&&gt.y>=P.y){gt.passed=true;if(gt.ghosted||invuln>0||jumpT>0)return gt.y<H+140;const dx=Math.abs(P.x-gt.x); /* threading the gap while revive/return invuln (or a jump pad) ignores every shot on the line paid the perfect bonus and grew the combo for a line that carried no risk — the golden ring ghost (loop 303) had the same hole here. Ghost through: no pay, combo neither grown nor reset, no miss popup. */
       if(dx<gt.gap/2-24){gateCombo++;const perfect=dx<34,pts=(200+Math.min(gateCombo,5)*60)*(perfect?2:1)*(feverT>0?2:1);
         score+=pts;addFever(perfect?20:12);
         popup(gt.x,P.y-150,(perfect?'🎯 게이트 퍼펙트! ':'🍭 게이트 통과! ')+'+'+pts+(gateCombo>1?' ×'+gateCombo+'콤보':''),'#ff9ad5',true);
         burst(gt.x,P.y,'#ff9ad5',34,380);burst(gt.x,P.y,'#57e6a9',22,320);beep(1319,.2,'triangle',.11,392);vibe(28);}
-      else{gateCombo=0;popup(gt.x,P.y-130,'게이트 놓쳤어요','#bdefff',false);}}
+      else{const lost=gateCombo;gateCombo=0;popup(gt.x,P.y-130,'게이트 놓쳤어요'+(lost>=2?' ×'+lost+'콤보 끝':''),'#bdefff',false);}}
     return gt.y<H+140;});
   /* icicle strike zones: red ground targets shrink, then icicles slam down — leave the circle or jump */
   if(survive>=nextStrike&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&strikes.length<1){lastEvent=survive;nextStrike=survive+rnd(24,32);
