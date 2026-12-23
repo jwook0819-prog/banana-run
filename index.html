@@ -820,8 +820,23 @@ const keyName=e=>{const c=e.code||''; // physical position, not the typed charac
   if(c==='ShiftLeft'||c==='ShiftRight')return 'shift';
   if(c==='Space')return ' ';
   return (e.key||'').toLowerCase();};
+/* IME composition (Korean/Japanese/Chinese input) sends Enter/Space to
+   confirm a syllable, Escape to cancel it, arrows/digits to pick a
+   candidate — none of those are game presses. With a Korean IME left on,
+   the confirming Enter used to start the run, pick a skin/upgrade, dash
+   or revive. Letter keys stay live by physical position (code-based
+   keyName above), so WASD still steers with the IME on. Safari fires
+   compositionend just before the confirming keydown, so a short grace
+   window after compositionend covers that order too. */
+let imeComposing=false,imeEndedAt=-1e9;
+addEventListener('compositionstart',()=>{imeComposing=true;});
+addEventListener('compositionend',()=>{imeComposing=false;imeEndedAt=performance.now();});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // browser/OS shortcuts (Ctrl+R, Ctrl+S, Alt+Arrow…) must never revive, share, change difficulty or steer
-  const k=keyName(e);keys[k]=true;
+  const k=keyName(e);
+  if((e.isComposing||imeComposing||e.keyCode===229)&&
+     ['enter',' ','escape','tab','arrowup','arrowdown','arrowleft','arrowright','1','2','3'].includes(k))return; // IME confirm/cancel/candidate keys, not game keys
+  if((k==='enter'||k===' ')&&performance.now()-imeEndedAt<80)return; // Safari order: compositionend, then the confirming Enter
+  keys[k]=true;
   if(k==='f'&&!e.repeat){toggleFullscreen();return;}
   if(k==='tab'&&!(state==='play'&&!paused&&!choosing)){e.preventDefault();if(!e.repeat){audio();cycleMenuFocus(e.shiftKey?-1:1);}return;}
   if(state==='title'&&infoPopup){if(!e.repeat){audio();infoPopup=null;SFX.item();vibe(12);}e.preventDefault();return;}
