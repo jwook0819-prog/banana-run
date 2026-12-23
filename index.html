@@ -146,7 +146,7 @@ const SFX={shoot:()=>beep(880,.07,'square',.03,-500),hit:()=>beep(160,.25,'sawto
 /* ---------- state ---------- */
 let state='title';let quality=1,frameEMA=16; // adaptive quality for low-end devices // title | play | over
 let t=0,scroll=0,shake=0,flash=0,banner=null,bannerQ=null,seasonBanner=null,aimSet=new Set(),hitDirT=0,hitAng=-Math.PI/2,hitShield=false;
-let score,dist,lives,shield,weapon,invuln,kills,survive,spawnE,spawnO,spawnI,shootT,baseT=0,speedUpT;
+let score,dist,lives,shield,weapon,invuln,kills,survive,spawnE,spawnO,spawnI,shootT,baseT=0,baseSndN=0,speedUpT;
 let nearChain=0,milestone=0,centuryLv=0,gradeLv=0,gradeFxT=0,overLv=0,overFxT=0,bestLive=false,paused=false,resumeT=0,bgmT=0,bgmStep=0,trailT=0;
 let runNear=0,runItems=0,runMaxNear=0,runMaxCoin=0,runFever=0,runKills0=0,killChain=0,killChainT=0,interceptCd=0,interceptChain=0,interceptChainT=0,weaponExtendN=0,finaleWarned=false,slowT=0,clockT=0,clockEndPending=false,bestWarn=false,patternT=14,deathCause='',streakReward=0,dailyReward=0,coins=0,coinChain=0,coinChainT=0,hitstop=0,spawnC=1.2;
 let coinGroups={},coinGroupSeq=0,coinPerfectLv=0,emberTotal=0,emberGot=0,emberLv=0,emberSeq=0,dashCoinN=0,dashCoinLv=0,mixKinds=[],mixT=0,mixLv=0,baitLv=0,baitCd=0,baitFx=null; // aim bait: stand in a crow/bat telegraph, then vacate the locked spot before it fires // variety combo: 3 different help items within 9s
@@ -157,10 +157,11 @@ let pressure=1,noHurtT=0,cleanLv=0,edgeT=0,edgeLv=0,edgeGrace=0,edgeSide=0,weave
 let boss=null,nextBoss=40,bossLv=0,bossWarned=false,bossWarnAt=-99,prints=[],printT=0,nextVolleyAt=-99; // volley spacing: enemy attacks take turns instead of landing in the same unreadable instant
 let profile=(()=>{const raw=store.get('bananaProfile',{}),o=plainObj(raw)?raw:{};
   if(!plainObj(raw))saveRecovered=true;
-  const coins=safeInt(o.coins,0,0,999999999);
+  const coins=safeInt(o.coins,0,0,999999999),kills0=safeInt(o.kills,0,0,999999999);
   return{runs:safeInt(o.runs,0,0,999999),coins,
     coinTotal:Math.max(coins,safeInt(o.coinTotal,0,0,999999999)), /* lifetime earned: skin unlocks/achievements read this, so spending the balance can never re-lock a skin (pre-coinTotal saves migrate from the balance, which was lifetime until coins became spendable) */
-    time:safeInt(o.time,0,0,999999999),kills:safeInt(o.kills,0,0,999999999),
+    time:safeInt(o.time,0,0,999999999),kills:kills0,
+    repLv:o.repLv==null?Math.max(0,Math.floor((kills0-500)/100)):safeInt(o.repLv,0,0,999999), /* repeat goal after the 16 achievements: +30 coins per 100 lifetime kills past 500. Pre-feature saves derive the level from kills so no retroactive payout lands */
     skin:safeInt(o.skin,0,0,99),startShield:o.startShield===true,shieldAt:safeInt(o.shieldAt,0,0,9999999999999)};})(); /* startShield: a bought next-run shield (second coin sink); shieldAt timestamps buy/consume so a stale tab cannot resurrect a consumed one */
 const earnCoins=n=>{profile.coins+=n;profile.coinTotal+=n;}; // every coin source pays balance + lifetime together; only the paid revive spends, and only the balance
 let countedRun=false,runsCounted=false,settledTime=0,settledKills=0;
@@ -404,8 +405,11 @@ const ACH=[{id:'first',txt:'첫 달리기',ok:()=>profile.runs+(runsCounted?0:((
 let achDone=(()=>{const raw=store.get('bananaAch',[]);if(!Array.isArray(raw)){saveRecovered=true;return[];}
   const known=new Set(ACH.map(a=>a.id)),out=[...new Set(raw.filter(id=>known.has(id)))];
   if(out.length!==raw.length)saveRecovered=true;return out;})();
+const repKills=()=>profile.kills+Math.max(0,(kills||0)-settledKills),repTarget=()=>600+(profile.repLv||0)*100;
 function checkAch(){let n=0;ACH.forEach(a=>{if(achDone.includes(a.id)||!a.ok())return;achDone.push(a.id);earnCoins(a.pay||20);
   if(state==='play'){popup(W/2,520+n*44,'🏅 업적! '+a.txt+' 🪙+'+(a.pay||20),'#ffd94d',false,true);burst(P.x,P.y-60,'#ffd94d',26,340);SFX.item();vibe(45);}n++;}); /* '업적 달성! … · 코인 +20' ran past shortTxt's 22-char cut for 7 of 8 achievements: the +20 coin pay was truncated away (and the cut split the coin emoji's surrogate pair on the two longest, rendering a broken glyph). Short label keeps name and pay inside the cap for all eight */
+ while(repKills()>=repTarget()){profile.repLv=(profile.repLv||0)+1;earnCoins(30);n++; /* repeat goal: the 16 achievements end, so every further 100 lifetime kills pays 30 coins (a start shield) forever — the panel close line shows the next target */
+  if(state==='play'){popup(W/2,520+(n-1)*44,'🏅 반복! 격추'+(repTarget()-100)+' 🪙+30','#ffd94d',false,true);burst(P.x,P.y-60,'#ffd94d',26,340);SFX.item();vibe(45);}}
  if(n){store.set('bananaAch',achDone);saveProfile();}}
 let nextWind=32,windWarn=0,windT=0,windDir=1,windBraceT=0,windBraceLv=0; // headwind brace: actively pushing against a blizzard gust pays a bonus
 let peels=[],peelCharge=1;
@@ -566,6 +570,7 @@ addEventListener('storage',e=>{if(!e.key){STORED_KEYS.forEach(restoreStoredValue
       if(inTotal===profile.coinTotal&&inCoins<profile.coins)profile.coins=inCoins;} /* a shield bought in another tab spends balance at equal lifetime: adopt the lower balance with the newer shield state, never resurrect the spent coins */
     profile.time=Math.max(profile.time,inTime);
     profile.kills=Math.max(profile.kills,inKills);
+    profile.repLv=Math.max(profile.repLv||0,safeInt(v.repLv,0,0,999999)); /* a repeat goal paid in another tab must not pay again here */
     const sk=safeInt(v.skin,0,0,99);
     if(SKINS[sk]&&skinUnlocked(sk)){if(state==='play')pendingSync.skin=sk;
       else{profile.skin=sk;if(!skinPopup)skinView=sk;ensureSkinArt(sk);}}
@@ -928,7 +933,7 @@ function safeDropX(preferred){const prefX=clamp(preferred==null?rnd(80,W-80):pre
     sc-=Math.abs(cx-prefX)*.08;if(sc>bestScore){bestScore=sc;bestX=cx;}} // anchor stays on the original preference; bestX moves as candidates win
   return bestX;}
 function dropCore(kind,x,y,ph){items.push({kind,x:safeDropX(x),y,r:30,ph:ph||0,safe:true});}
-function spawnBoss(){bossLv++;const _hp=90+(bossLv-1)*35;boss={type:'boss',pat:'boss',theme:seasonAt(survive),x:W/2,y:-90,hp:_hp,maxHp:_hp,vx:120,vy:150,ph:0,fire:1.6,t:0,flash:0,diving:0,homeX:W/2,candyT:2,retreat:false,phase:1,summonT:6}; /* boss was 36hp — ~3s of candy fire. 90hp: base bullets alone (2.9dps, crit x2 under the core) take ~15-25s of real alignment inside the 19s window, candy (~11.8dps) ~6-8s; +35hp per stage keeps pace with upgrades */
+function spawnBoss(){bossLv++;const _hp=bossLv<=4?90+(bossLv-1)*30:180+(bossLv-4)*18;boss={type:'boss',pat:'boss',theme:seasonAt(survive),x:W/2,y:-90,hp:_hp,maxHp:_hp,vx:120,vy:150,ph:0,fire:1.6,t:0,flash:0,diving:0,homeX:W/2,candyT:2,retreat:false,phase:1,summonT:6}; /* boss was 36hp — ~3s of candy fire. 90hp stage 1, +30/stage through stage 4 (180), then +18/stage: player dps does not scale linearly (upgrades are utility, candy duration not damage), so the old flat +35 made stage 5+ (230hp+) unkillable inside the 19s window even with sustained core crits, and every retreat raised the next boss further. Stage 5=198, 9=270, 13=342 — hard, but a candy+crit fight still ends it */
  enemies.push(boss);dropCore('candy',W/2,-40,0);setBanner(BOSSES[boss.theme].icon+' '+BOSSES[boss.theme].name+'! 약점 2배','아래에서 약점을 노리면 피해 2배',2.4,3) /* the counter-candy drop that makes the boss killable was named only in the never-rendered subtitle; the spawn banner now says to grab it */;beep(196,.5,'sawtooth',.12,-60);vibe(60);}
 /* post-boss event debt: event timers keep expiring during the ~36s boss
    fight, so without this the first seconds after a kill/retreat fire a
@@ -2217,7 +2222,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       bullets.push({x:P.x+16,y:P.y-44,vx:36,vy:-880,r:finale?12:9,lock:candyTarget(P.x+16),pierce:finale,pierceN:0,hit:[],coreLane});SFX.shoot();}}}
   else{baseT-=pdt;
     if(baseT<=0){baseT=.34;const coreLane=!!(boss&&!boss.retreat&&Math.abs(P.x-boss.x)<=85);
-      if(bullets.length<28){bullets.push({x:P.x,y:P.y-46,vx:0,vy:-840,r:7,lock:null,pierce:false,pierceN:0,hit:[],coreLane,base:true});beep(990,.05,'square',.012,-300);}}}
+      if(bullets.length<28){bullets.push({x:P.x,y:P.y-46,vx:0,vy:-840,r:7,lock:null,pierce:false,pierceN:0,hit:[],coreLane,base:true});beep([920,990,1060,990][baseSndN++%4],.045,'triangle',.009,-260);}}} /* base shot fires ~3x/s forever: one identical square blip read as a metronome over BGM. A soft 4-step pitch cycle at lower gain keeps the firing feedback without the repetition */
   bullets=bullets.filter(b=>{
     if(b.lock&&(!enemies.includes(b.lock)||b.lock.dead||b.lock.retreat||b.lock.y>P.y-30))b.lock=null;
     if(b.lock){ // if nearer locked shots already cover this enemy's hp, the surplus shot re-locks elsewhere
@@ -2319,12 +2324,12 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       if(!e.retreat&&e.t>19){e.retreat=true;e.fire=999;e.volleyWait=false;shots=[];bullets.forEach(b=>{if(b.lock===e)b.lock=null;});score+=600;setBanner(BOSSES[e.theme??themeIdx].icon+' '+BOSSES[e.theme??themeIdx].name+' 물러남! +600 하트','버텨낸 보상 · 다음엔 격추해 보세요',2.2,2) /* heart drop was subtitle-only, so the reward fell past unannounced */;dropCore('heart',e.x,e.y+90,0);beep(523,.35,'triangle',.12,262);vibe(40);}
       if(e.retreat){e.y-=260*dt;e.x+=Math.sin(e.t*2.2)*90*dt;}
       else{const _ph=e.hp<e.maxHp/3?3:e.hp<e.maxHp*2/3?2:1;
-        if(_ph>(e.phase||1)){e.phase=_ph;popup(e.x,e.y+130,BOSSES[e.theme??themeIdx].icon+' 분노! 패턴 강화','#ff4d6d',true);beep(392,.3,'sawtooth',.1,392);vibe(46);shake=Math.max(shake,7);}
+        if(_ph>(e.phase||1)){e.phase=_ph;e.summonT=Math.min(e.summonT==null?6:e.summonT,2.5);popup(e.x,e.y+130,BOSSES[e.theme??themeIdx].icon+' 분노! 패턴 강화','#ff4d6d',true);beep(392,.3,'sawtooth',.1,392);vibe(46);shake=Math.max(shake,7);} /* first summon 2.5s after the phase actually starts: the 6s timer only ticked in phase 2+, so a late phase 2 (or a fast candy kill) retreated/died before the summon pattern ever appeared */
         e.y=Math.min(240,e.y+e.vy*dt);e.x+=Math.sin(e.t*(.85+(_ph-1)*.3))*(210+(_ph-1)*30)*dt;e.x=clamp(e.x,110,W-110);
         if(_ph>=2){e.summonT=(e.summonT==null?6:e.summonT)-dt; // phase 2+ summons two minions through the normal spawn telegraph, capped so the arena never walls up
-          if(e.summonT<=0){e.summonT=_ph>=3?5:6;
-            if(enemies.length+pendingSpawns.length<enemyCap()+2){popup(e.x,e.y+130,'⚠️ 졸개 소환!','#ffd7e2',true);beep(660,.16,'triangle',.08,-220);
-              pendingSpawns.push({type:'crow',fromLeft:true,x:clamp(e.x-170,90,W-90),y:-70,t:.65},{type:'bat',fromLeft:false,x:clamp(e.x+170,90,W-90),y:-70,t:.65});}}}
+          if(e.summonT<=0){
+            if(enemies.length+pendingSpawns.length<enemyCap()+2&&shots.length<shotCap()-4){e.summonT=_ph>=3?5:6;popup(e.x,e.y+130,'⚠️ 졸개 소환!','#ffd7e2',true);beep(660,.16,'triangle',.08,-220); /* do not add two shooters on top of a full 9-fan: if the bullet budget is nearly spent, retry in 1.2s instead of stacking minion fire into the densest instant */
+              pendingSpawns.push({type:'crow',fromLeft:true,x:clamp(e.x-170,90,W-90),y:-70,t:.65},{type:'bat',fromLeft:false,x:clamp(e.x+170,90,W-90),y:-70,t:.65});}else e.summonT=1.2;}}
         e.candyT-=dt;if(e.candyT<=0){if(weapon<=0&&!items.some(i=>i.kind==='candy')){dropCore('candy',P.x,-40,0);popup(W/2,330,'🍬 반격 캔디 보급!','#ffb7d9',true);e.candyT=3;}else e.candyT=weapon>0?Math.min(3,weapon+.5):1.5;}}} /* resupply used to recheck only every 11s: a check landing while counter-fire was still active (or while a candy was falling past, about to be missed) reset the full 11s, so the weapon then expired — or the candy scrolled away — and the boss was unhittable for up to ~11s of dead time. Recheck just after the weapon lapses, shortly after a falling candy should have been collected or missed, and 3s after an actual drop (long enough for it to reach the banana or scroll off) */
 
     else if(e.pat==='sweep'){ // crow: wide readable sine sweep across lanes
@@ -2383,7 +2388,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
           baitFx={x:e.bait.x,y:e.bait.y,t:.7};
           popup(P.x,P.y-178,'🎯 조준 유인 ×'+baitLv+'! +'+pts,'#7ee2ff',true);
           burst(e.bait.x,e.bait.y,'#7ee2ff',24,320);beep(880,.16,'triangle',.1,440);vibe(24);}
-        e.bait=null;e.fire=e.type==='boss'?Math.max(.72,1.5-bossLv*.1)*((e.phase||1)>=3?.68:(e.phase||1)===2?.82:1):Math.max(.82,2.05-1.0*diff())*mode().spawn/pressure/(1+overdrive()*.04)*rnd(.85,1.2);}
+        e.bait=null;e.fire=e.type==='boss'?Math.max(.88,Math.max(.72,1.5-bossLv*.1)*((e.phase||1)>=3?.68:(e.phase||1)===2?.82:1)): /* phase factor applied after the .72 floor let stage 8+ phase 3 volley 11 shots every .49s — a refilling wall, not a pattern. Floor the final interval at .88s so the 9-fan+2 aimed always leaves a readable gap cycle */Math.max(.82,2.05-1.0*diff())*mode().spawn/pressure/(1+overdrive()*.04)*rnd(.85,1.2);}
       else{e.volleyWait=true;e.fire=.18;}} // bullet budget full: retry shortly, do not consume a volley turn
     {const fd=segDist(P.px-e.px,P.py-e.py,P.x-e.x,P.y-e.y,0,0); // relative segment, not endpoint: a fast upward drag can cross beside an enemy (80px away mid-substep) while both frame endpoints sit >125px off, so endpoint sampling never recorded the close pass it actually made — same relative-segment hole as ring/gate/snowball/thread
      /* flyby distance is only recorded while the banana can actually be hit:
@@ -3852,7 +3857,7 @@ function drawInfoPopup(){
     missions.forEach((m,i)=>{text(missionTxt(m)+'  '+Math.min(m.done,m.n)+'/'+m.n,W/2,470+i*80,32,m.done>=m.n?'#a7f3d0':'#eaf6ff','center',800,540);});
     text('각 +'+mpay.eachPts+' 🪙'+mpay.eachCoin+' · 전부 +'+mpay.setPts+' 🪙'+mpay.setCoin+' · Lv↑ 보상↑',W/2,740,27,'#ffe9a8','center',800,540); /* the panel names this level's pay and that the next level pays more — levelling used to raise only the targets */
     text('최고 '+(best>0?fmtTime(bestTime)+' · '+best+'점':'아직 없음'),W/2,810,27,'#bdefff','center',700,540);}
-  text('닫으려면 눌러줘',W/2,infoPopup==='ach'?878:872,24,'#eaf6ff','center',700,540);
+  text(infoPopup==='ach'?'반복 격추 '+Math.min(repKills(),repTarget())+'/'+repTarget()+' · +30코인 · 눌러 닫기':'닫으려면 눌러줘',W/2,infoPopup==='ach'?878:872,24,'#eaf6ff','center',700,540); /* same close line carries the repeat-goal progress so the panel never reads as finished once the 16 are done */
 }
 function draw(){
   ctx.setTransform(renderScale,0,0,renderScale,0,0);
