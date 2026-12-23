@@ -1090,6 +1090,14 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
     if(k==='t'){goTitle();return;}
     if(k==='s'){shareResult();return;}}
   if(choosing&&!e.repeat&&['1','2','3','np1','np2','np3'].includes(k)){audio();pickUpgrade(Number(k.slice(-1))-1);return;}
+  /* Escape is the universal back key, but outside live play it was dead:
+     upgrade choice, title and result ignored it while Backspace, the mouse
+     back button and pad B all answered through backKey (choose prompt /
+     start prompt / title). Route it there too; P during a choice is a
+     pause attempt, so it answers with the same choose prompt instead of
+     sitting dead. Skin/info popups already handled Escape above. */
+  if(!e.repeat&&k==='escape'&&(choosing||state==='title'||state==='over')){audio();backKey();e.preventDefault();return;}
+  if(!e.repeat&&k==='p'&&choosing){audio();chooseMsgT=1.6;vibe(12);return;}
   if(!e.repeat&&(k==='p'||k==='escape')&&state==='play'&&!choosing){if(paused){audio();paused=false;resumeT=.75;last=performance.now();}else{paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
     clearInput();}} // holding P/Esc toggles once, not at key-repeat rate
   if((k===' '||k==='enter')&&state!=='play'&&!skinPopup&&!infoPopup&&!e.repeat&&(state!=='over'||performance.now()-overAt>800))start();
