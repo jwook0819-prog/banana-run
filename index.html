@@ -417,24 +417,38 @@ addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JS
        result screen is open left the '🏆 신기록!' chip (and an S-grade
        'S 신기록!' next goal) claiming a record already beaten. */
     if(bestTime>prev&&survive<=bestTime){bestWarn=false;bestLive=false;newBestTime=false;}}
-  else if(e.key==='bananaProfile'&&plainObj(v)){profile.runs=Math.max(profile.runs,safeInt(v.runs,0,0,999999));
-    profile.coins=Math.max(profile.coins,safeInt(v.coins,0,0,999999999));
-    profile.time=Math.max(profile.time,safeInt(v.time,0,0,999999999));
-    profile.kills=Math.max(profile.kills,safeInt(v.kills,0,0,999999999));
+  else if(e.key==='bananaProfile'&&plainObj(v)){const inRuns=safeInt(v.runs,0,0,999999),inCoins=safeInt(v.coins,0,0,999999999),inTime=safeInt(v.time,0,0,999999999),inKills=safeInt(v.kills,0,0,999999999);
+    profile.runs=Math.max(profile.runs,inRuns);
+    profile.coins=Math.max(profile.coins,inCoins);
+    profile.time=Math.max(profile.time,inTime);
+    profile.kills=Math.max(profile.kills,inKills);
     const sk=safeInt(v.skin,0,0,99);
     if(SKINS[sk]&&skinUnlocked(sk)){if(state==='play')pendingSync.skin=sk;
-      else{profile.skin=sk;if(!skinPopup)skinView=sk;ensureArt(SKIN_BACK[sk]);}}}
+      else{profile.skin=sk;if(!skinPopup)skinView=sk;ensureArt(SKIN_BACK[sk]);}}
+    /* the upward merge used to live only in this tab's memory: the stale
+       tab's lower whole-profile write stayed in storage, so closing this
+       tab before its next autosave lost the newer coins/runs/time/kills
+       anyway. Write the merged profile back only when it differs from
+       what arrived — the other tab then merges an equal value and does
+       not echo it back. */
+    const storedSkin='skin' in pendingSync?pendingSync.skin:profile.skin;
+    if(profile.runs!==inRuns||profile.coins!==inCoins||profile.time!==inTime||profile.kills!==inKills||storedSkin!==v.skin)saveProfile();}
   else if(e.key==='bananaAch'&&Array.isArray(v)){const known=new Set(ACH.map(a=>a.id));
-    v.forEach(id=>{if(known.has(id)&&!achDone.includes(id))achDone.push(id);});}
+    const incoming=[...new Set(v.filter(id=>known.has(id)))];
+    incoming.forEach(id=>{if(!achDone.includes(id))achDone.push(id);});
+    if(achDone.length!==incoming.length)store.set('bananaAch',achDone);}
   else if(e.key==='bananaMissions'&&Array.isArray(v)){
     /* mission progress used to be whole-array last-write-wins: a stale tab
        could erase another tab's progress or resurrect a completed set.
        Merge per mission instead — a higher set level wins outright, and
        within one level each mission keeps its furthest progress. */
-    missions.forEach(m=>{const r=v.find(x=>plainObj(x)&&x.k===m.k);if(!r)return;
+    let differs=false;
+    missions.forEach(m=>{const r=v.find(x=>plainObj(x)&&x.k===m.k);if(!r){differs=true;return;}
       const rlv=safeInt(r.lv,1,1,999),rn=safeInt(r.n,m.n,1,100000),rdone=safeInt(r.done,0,0,rn);
       if(rlv>(m.lv||1)){m.lv=rlv;m.n=rn;m.done=rdone;}
-      else if(rlv===(m.lv||1)){m.n=Math.max(m.n,rn);m.done=Math.min(Math.max(m.done,rdone),m.n);}});}
+      else if(rlv===(m.lv||1)){m.n=Math.max(m.n,rn);m.done=Math.min(Math.max(m.done,rdone),m.n);}
+      if((m.lv||1)!==rlv||m.n!==rn||m.done!==rdone)differs=true;});
+    if(differs)store.set('bananaMissions',missions);}
   else if(e.key==='bananaStreak'&&plainObj(v)){
     /* a second tab claiming today's streak must retire this tab's stale
        copy, or starting here pays the attendance reward a second time */
@@ -446,7 +460,9 @@ addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JS
         streakData={day,n};streak=day===dailyKey||day===yestKey?n:0;}}}
   else if(e.key==='bananaDailyDone'){refreshDaily(true);if(v===dailyKey){dailyDone=true;dailyBest=dailyGoal.n;}}
   else if(e.key==='bananaDailyBest'&&plainObj(v)){refreshDaily(true);
-    if(v.day===dailyKey)dailyBest=Math.max(dailyBest,Math.min(dailyGoal.n,safeInt(v.n,0,0,100000)));}
+    if(v.day===dailyKey){const incoming=Math.min(dailyGoal.n,safeInt(v.n,0,0,100000));
+      dailyBest=Math.max(dailyBest,incoming);
+      if(dailyBest>incoming)store.set('bananaDailyBest',{day:dailyKey,n:dailyBest});}}
   else if(e.key==='bananaMuted'){const mv=safeBool(v,muted);
     if(state==='play')pendingSync.muted=mv;else muted=mv;}
   else if(e.key==='bananaSettings'&&plainObj(v)){
