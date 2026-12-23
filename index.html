@@ -919,7 +919,7 @@ function tryDash(tap){if(state!=='play'||paused||choosing)return;
     if(Math.hypot(P.x-(sh.x+sh.vx*tt),P.y-(sh.y+sh.vy*tt))<46){perfect=true;break;}}
   noDashT=0;dashCoinN=0;dashSeq++;dashT=.28;dashCd=dashCdMax*(perfect?.55:1);
   if(perfect){slowT=Math.max(slowT,.5);score+=150;addFever(12);hitstop=Math.max(hitstop,.045);
-    waves.push({x:P.x,y:P.y,r:46,t:.5});popup(P.x,P.y-190,'⚡ 퍼펙트 대시! +150 · 쿨다운 환급','#ffd94d',true);
+    waves.push({x:P.x,y:P.y,r:46,t:.5});popup(P.x,P.y-190,'⚡ 퍼펙트 대시! +150 쿨다운 환급' /* the ' · ' made it 23 chars, so shortTxt cut the refund word to '환…' every time */,'#ffd94d',true);
     burst(P.x,P.y,'#ffd94d',34,420);beep(1568,.22,'triangle',.13,784);vibe(38);}invuln=Math.max(invuln,.34);let dx=P.tx-P.x,dy=P.ty-P.y;if(tap&&Math.hypot(tap.x-P.x,tap.y-P.y)>70){dx=tap.x-P.x;dy=tap.y-P.y;}else if(Math.hypot(dx,dy)<20){dx=lastDir.x;dy=lastDir.y;}if(Math.hypot(dx,dy)<.1){dx=0;dy=-1;}const land=dashLanding(dx,dy);P.tx=land.x;P.ty=land.y;
   /* every dash source must rebase a held drag, not just the second-finger
      tap: keyboard/pad/wheel/middle-click (and a buffered dash firing in
