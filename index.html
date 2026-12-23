@@ -3110,9 +3110,14 @@ function draw(){
     text('✨',0,0,42,'#fff');ctx.restore();});
   drawSleigh();
   snowballs.forEach(sb=>{ctx.save();
-    ctx.fillStyle='rgba(255,77,109,.13)';ctx.fillRect(sb.x-64,190,128,H-190);
+    /* lane telegraph must bound the real hit circle: the ball grows to
+       r60 and contact is r+26, so the old fixed ±64 lane claimed safety
+       at ±70 where the grown ball still hits. The lane now widens with
+       the ball to exactly its contact half-width. */
+    const laneHalf=sb.r+26;
+    ctx.fillStyle='rgba(255,77,109,.13)';ctx.fillRect(sb.x-laneHalf,190,laneHalf*2,H-190);
     ctx.strokeStyle='rgba(255,77,109,.75)';ctx.lineWidth=4;ctx.setLineDash([16,14]);ctx.lineDashOffset=-t*90;
-    ctx.beginPath();ctx.moveTo(sb.x-64,190);ctx.lineTo(sb.x-64,H);ctx.moveTo(sb.x+64,190);ctx.lineTo(sb.x+64,H);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(sb.x-laneHalf,190);ctx.lineTo(sb.x-laneHalf,H);ctx.moveTo(sb.x+laneHalf,190);ctx.lineTo(sb.x+laneHalf,H);ctx.stroke();ctx.setLineDash([]);
     text('▼',sb.x,232,38,'#ff5a5a','center',900);
     ctx.translate(sb.x,sb.y);
     const _sbImg=art('hazard_snowball');
@@ -3130,9 +3135,12 @@ function draw(){
     text('☃️',0,-sb.r-30,34,'#fff');ctx.restore();});
   gates.forEach(gt=>{ctx.save();if(gt.passed)ctx.globalAlpha=.45;
     const lx=gt.x-gt.gap/2,rx=gt.x+gt.gap/2;
-    ctx.fillStyle='rgba(87,230,169,.16)';ctx.fillRect(lx,gt.y-96,gt.gap,192);
+    /* green gap must be the actually-safe centre band: clipping a post
+       hurts within 38px of either post centre, so the old full-gap rect
+       painted its outer 38px on each side safe while they were lethal. */
+    ctx.fillStyle='rgba(87,230,169,.16)';ctx.fillRect(lx+38,gt.y-96,gt.gap-76,192);
     ctx.strokeStyle='rgba(87,230,169,.85)';ctx.lineWidth=4;ctx.setLineDash([14,12]);ctx.lineDashOffset=-t*80;
-    ctx.strokeRect(lx,gt.y-96,gt.gap,192);ctx.setLineDash([]);
+    ctx.strokeRect(lx+38,gt.y-96,gt.gap-76,192);ctx.setLineDash([]);
     text('▼',gt.x,gt.y-126,36,'#57e6a9','center',900);
     for(const px of[lx,rx]){ctx.save();ctx.translate(px,gt.y);
       ctx.fillStyle='rgba(30,45,105,.35)';ctx.beginPath();ctx.ellipse(0,104,34,11,0,0,TAU);ctx.fill();
@@ -3148,22 +3156,27 @@ function draw(){
     ctx.restore();});
   strikes.forEach(st=>{ctx.save();ctx.translate(st.x,st.y);
     const warn=st.t>0,prog=warn?clamp(1-st.t/1.53,0,1):1;
+    /* impact is a circle of radius st.r (spawn scatter ±70 is tuned for
+       it), but the target was drawn as a .58-height ellipse: standing
+       visibly above the red ellipse, still inside the circle, was a hit
+       with no readable warning. Draw the real circle; timing and damage
+       are unchanged. */
     ctx.fillStyle=warn?'rgba(255,77,109,.15)':'rgba(126,226,255,.22)';
-    ctx.beginPath();ctx.ellipse(0,0,st.r,st.r*.58,0,0,TAU);ctx.fill();
+    ctx.beginPath();ctx.arc(0,0,st.r,0,TAU);ctx.fill();
     ctx.strokeStyle=warn?'rgba(255,77,109,.95)':'rgba(126,226,255,.95)';ctx.lineWidth=5;
     ctx.setLineDash([16,12]);ctx.lineDashOffset=-t*100;
-    ctx.beginPath();ctx.ellipse(0,0,st.r,st.r*.58,0,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.arc(0,0,st.r,0,TAU);ctx.stroke();ctx.setLineDash([]);
     if(warn){const rr=st.r*(1-prog*.78);
       ctx.strokeStyle='rgba(255,217,77,.95)';ctx.lineWidth=6;
-      ctx.beginPath();ctx.ellipse(0,0,rr,rr*.58,0,0,TAU);ctx.stroke();
-      text('▼',0,-st.r*.58-34,36,'#ff5a5a','center',900);}
+      ctx.beginPath();ctx.arc(0,0,rr,0,TAU);ctx.stroke();
+      text('▼',0,-st.r-34,36,'#ff5a5a','center',900);}
     else{const fall=clamp(1+st.t/.34,0,1),iy=-330*(1-fall);
       ctx.shadowColor='#7ee2ff';ctx.shadowBlur=22;ctx.fillStyle='#a8e6ff';
       ctx.beginPath();ctx.moveTo(0,iy+34);ctx.lineTo(-24,iy-88);ctx.lineTo(24,iy-88);ctx.closePath();ctx.fill();
       ctx.shadowBlur=0;ctx.strokeStyle=settings.cb?'#111':'#1d3f8f';ctx.lineWidth=settings.cb?6:4;ctx.stroke();
       ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,iy+18);ctx.lineTo(-8,iy-70);ctx.lineTo(8,iy-70);ctx.closePath();ctx.fill();
       for(let i=0;i<6;i++){const a=st.ph+i*1.05;ctx.strokeStyle='rgba(189,239,255,.9)';ctx.lineWidth=4;ctx.lineCap='round';
-        ctx.beginPath();ctx.moveTo(Math.cos(a)*18,Math.sin(a)*10);ctx.lineTo(Math.cos(a)*st.r*.82,Math.sin(a)*st.r*.46);ctx.stroke();}}
+        ctx.beginPath();ctx.moveTo(Math.cos(a)*18,Math.sin(a)*18);ctx.lineTo(Math.cos(a)*st.r*.82,Math.sin(a)*st.r*.82);ctx.stroke();}}
     ctx.restore();});
   items.forEach(drawItem);
   /* telegraph priority is firing order, not distance: only two aim lines
