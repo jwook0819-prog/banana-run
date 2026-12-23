@@ -747,7 +747,13 @@ function openUpgrade(){choosing=true;padChoice=1;clearInput();dashBufferT=0;dash
  if(urgent)choices.push(urgent);
  shuffle(pool.filter(u=>u!==urgent)).forEach(u=>{if(choices.length<3)choices.push(u);});
  shuffle(choices); // guaranteed to be present, not guaranteed to sit in slot 1
- banner=null;bannerQ=null;beep(880,.2,'triangle',.12,330);vibe(24);}
+ /* banners survive the choice: opening the upgrade used to wipe the active
+    banner and its whole queue, so a fever/century/sleigh reward announced a
+    frame earlier vanished unread. Banner timers and queue freshness already
+    freeze while choosing (update returns early, draw skips the row), and the
+    frozen world keeps a queued hazard warning true, so they simply resume
+    after the pick — still one at a time. */
+ beep(880,.2,'triangle',.12,330);vibe(24);}
 function pickUpgrade(i){const u=choices[i];if(!u)return;choosing=false;choices=[];last=performance.now();
  /* partial-cap waste: capped cards leave the pool, but a card picked just under
     its cap still lost part of its value silently (peel +2 at charge 2 gains 1,
