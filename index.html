@@ -42,8 +42,13 @@ const segDist=(ax,ay,bx,by,x,y)=>{const sx=bx-ax,sy=by-ay,s2=sx*sx+sy*sy;
   const tt=s2?clamp(((x-ax)*sx+(y-ay)*sy)/s2,0,1):0;
   return Math.hypot(ax+sx*tt-x,ay+sy*tt-y);}; // swept point-vs-segment distance: frame-endpoint checks tunnel at low fps / during dash
 const rnd=(a,b)=>a+Math.random()*(b-a), TAU=Math.PI*2;
-const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
-             set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* storage can be blocked or full inside iframes: a failed write keeps an
+   in-memory copy so coins, skin, daily and settings stay consistent for
+   the whole session instead of silently reverting on the next read */
+const _storeMem={},_storeFailed=new Set();
+const store={get(k,d){if(_storeFailed.has(k))return k in _storeMem?_storeMem[k]:d;
+               try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return k in _storeMem?_storeMem[k]:d}},
+             set(k,v){_storeMem[k]=v;try{localStorage.setItem(k,JSON.stringify(v));_storeFailed.delete(k);}catch(e){_storeFailed.add(k);}}};
 /* save recovery: Verse8/iframe storage can contain old, partial or hand-edited values.
    Normalize every persistent field at load so one bad value can never turn the title,
    missions into NaN / a crash, while preserving every valid record. */
