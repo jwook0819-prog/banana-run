@@ -1083,7 +1083,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();return;}
   if(state==='title'&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright')){audio();padUsed=true;moveTitleFocus(k==='arrowup'?'u':k==='arrowdown'?'d':k==='arrowleft'?'l':'r');SFX.item();vibe(10);e.preventDefault();return;}
   if(state==='title'&&titleChoice>=0&&!e.repeat&&(k==='enter'||k===' ')){activateTitle(titleChoice);e.preventDefault();return;}
-  if((k===' '||k==='np0'||k==='np5')&&!e.repeat&&state==='play'&&!paused&&!choosing){audio();tryDash();e.preventDefault();return;} // space / numpad centre is the desktop dash key, not a dead key during play
+  if((k===' '||k==='enter'||k==='np0'||k==='np5')&&!e.repeat&&state==='play'&&!paused&&!choosing){audio();tryDash();e.preventDefault();return;} // space / Enter / numpad centre is the desktop dash key: Enter confirmed in every menu but sat dead in live play
   if(state==='play'&&paused&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright')){audio();padUsed=true;
     const d=(k==='arrowup'||k==='arrowleft')?-1:1;pauseChoice=pauseChoice<0?(d>0?0:9):(pauseChoice+d+10)%10;SFX.item();vibe(10);e.preventDefault();return;}
   if(k==='enter'&&!e.repeat&&state==='play'&&paused){audio();activatePause(pauseChoice>=0?pauseChoice:7);e.preventDefault();return;}
