@@ -173,8 +173,8 @@ const SEASONS=[{icon:'❄️',name:'겨울',chip:'❄️ 크리스마스 눈길'
 const BOSSES=[{icon:'👑',name:'눈사람 왕',core:'rgba(255,90,120,.72)',bar:'#ff4d6d'},{icon:'🌺',name:'벚꽃 정령왕',core:'rgba(255,105,180,.82)',bar:'#ff6ec7'},{icon:'🦀',name:'크랩 대왕',core:'rgba(64,224,208,.85)',bar:'#2dd4bf'},{icon:'🎃',name:'호박 마왕',core:'rgba(255,160,60,.88)',bar:'#ff9f43'}];
 const SEASON_BG=['obs_tree_spring','obs_tree_summer','obs_tree_autumn'];
 const SEASON_SPARK=['#e8f2ff','#ffd0e4','#c8fbf4','#ffd9a8'];
-let startSeason=safeInt(store.get('bananaStartSeason',0),0,0,3);
-const setStartSeason=i=>{startSeason=i;delete pendingSync.startSeason;store.set('bananaStartSeason',i);}; // an own title pick beats a queued cross-tab season, like skin/settings/mute
+let startSeason=safeInt(store.get('bananaStartSeason',0),0,0,3);themeIdx=startSeason;
+const setStartSeason=i=>{startSeason=i;if(state==='title')themeIdx=i;delete pendingSync.startSeason;store.set('bananaStartSeason',i);}; // an own title pick beats a queued cross-tab season, like skin/settings/mute; the title weather follows the pick at once instead of snowing over a summer selection until PLAY
 const seasonAt=sec=>(startSeason+Math.floor(Math.max(0,sec)/45))%4; // boss identity is fixed by its scheduled/spawn second, not by whichever season happens to be on screen when a warning, HUD row or retreat banner renders
 const skinUnlocked=i=>profile.coins>=SKINS[i].need;
 if(!SKINS[profile.skin]||!skinUnlocked(profile.skin)){if(profile.skin!==0)saveRecovered=true;profile.skin=0;}
@@ -444,7 +444,7 @@ function applyPendingSync(force){
   if('muted' in pendingSync){muted=pendingSync.muted;delete pendingSync.muted;}
   if('skin' in pendingSync&&(force||state!=='play')){const sk=pendingSync.skin;delete pendingSync.skin;
     if(SKINS[sk]&&skinUnlocked(sk)){profile.skin=sk;if(!skinPopup)skinView=sk;ensureArt(SKIN_BACK[sk]);}}
-  if('startSeason' in pendingSync&&(force||state!=='play')){startSeason=pendingSync.startSeason;delete pendingSync.startSeason;}} // season also waits out a live/paused run: themeIdx derives from startSeason, so landing it mid-run would jump the current map
+  if('startSeason' in pendingSync&&(force||state!=='play')){startSeason=pendingSync.startSeason;if(state==='title')themeIdx=startSeason;delete pendingSync.startSeason;}} // season also waits out a live/paused run: themeIdx derives from startSeason, so landing it mid-run would jump the current map
 /* two tabs of the game must not clobber each other: records merge upward
    (best/coins/runs/time/kills/achievements/missions), the daily streak
    follows the newest claim, and skin/settings/mute follow the other tab
@@ -553,7 +553,7 @@ addEventListener('storage',e=>{if(!e.key){STORED_KEYS.forEach(restoreStoredValue
       if(!(typeof v.day==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(v.day)&&dn(v.day)>dn(dailyKey)))
         store.set('bananaDailyBest',{day:dailyKey,n:dailyBest});}}
   else if(e.key==='bananaStartSeason'){if(!Number.isInteger(v)||v<0||v>3){restoreStoredValue(e.key);return;}
-    if(state==='play')pendingSync.startSeason=v;else startSeason=v;} /* the season pills saved a preference the storage handler never knew: another tab's pick never reached this title, and a corrupt/deleted/cleared value stayed in storage until reload reset the season */
+    if(state==='play')pendingSync.startSeason=v;else{startSeason=v;if(state==='title')themeIdx=v;}} /* the season pills saved a preference the storage handler never knew: another tab's pick never reached this title, and a corrupt/deleted/cleared value stayed in storage until reload reset the season */
   else if(e.key==='bananaMuted'){const mv=safeBool(v,muted);
     if(state==='play')pendingSync.muted=mv;else muted=mv;}
   else if(e.key==='bananaSettings'&&plainObj(v)){
@@ -1141,7 +1141,7 @@ let skinView=profile.skin,skinPopup=false,skinPopupMsg='',infoPopup=null; // inf
    Every title-return path (pause, result, keyboard, gamepad, side
    button through activateOver) now lands here. */
 function goTitle(){
-  state='title';paused=false;choosing=false;choices=[];resumeT=0;
+  state='title';themeIdx=startSeason;paused=false;choosing=false;choices=[];resumeT=0; // title weather previews the selected start season, not whichever season the finished run died in
   skinPopup=false;infoPopup=null;pauseChoice=-1;overChoice=-1;
   enemies=[];pendingSpawns=[];shots=[];bullets=[];buddyShots=[];items=[];
   peels=[];rings=[];ices=[];snowballs=[];gates=[];strikes=[];
