@@ -3178,8 +3178,13 @@ function frameStep(now){
       else if(frameEMA<17.2&&perfScale<(lowBattery?.82:1)){perfStableT+=1.2;if(perfStableT>=4.8){perfScale=Math.min(lowBattery?.82:1,perfScale+.06);applyRenderScale();perfStableT=0;}}
       else perfStableT=0;}}
   quality=lowBattery||perfScale<.82||frameEMA>26?.45:perfScale<.94||frameEMA>19?.7:1;
-  if(hitstop>0&&state==='play'&&!paused){hitstop-=baseDt;dt*=.12;pdt=dt;} // hitstop freezes everything for impact
-  else if(slowT>0&&state==='play'&&!paused){slowT-=baseDt;dt*=.45;} // bullet time: world slows, player-time (pdt) stays real-time
+  /* hitstop / bullet-time are gameplay timers: they must not burn while
+     the world is frozen for pause, upgrade choice, or the resume grace —
+     pausing right after a clock pickup used to spend the whole 3.2s
+     slowdown inside the pause menu. */
+  const worldLive=state==='play'&&!paused&&!choosing&&resumeT<=0;
+  if(hitstop>0&&worldLive){hitstop-=baseDt;dt*=.12;pdt=dt;} // hitstop freezes everything for impact
+  else if(slowT>0&&worldLive){slowT-=baseDt;dt*=.45;} // bullet time: world slows, player-time (pdt) stays real-time
   // substep so low-fps devices keep real-time speed
   syncWakeLock();
   pollPad();
