@@ -687,6 +687,8 @@ function dashLanding(dx,dy){const d=Math.hypot(dx,dy)||1,ix=P.x+dx/d*210,iy=P.y+
     slid=Math.hypot(lx-gx,ly-gy)>20;}
   return{x:lx,y:ly,gx,gy,slid,dist:Math.hypot(lx-P.x,ly-P.y)};}
 function tryDash(tap){if(state!=='play'||paused||choosing)return;
+  if(resumeT>0){ // resume grace freezes the world, but a dash used to fire inside it: target teleport, peel spent, invuln/perfect-dash scored before anything moved. Buffer it like a cooldown dash so it fires the moment the world resumes (buffer timer only decays in live update, so it cannot expire during the grace)
+    if(dashCd<=resumeT+.38){dashBufferT=.5;dashBufferTap=tap?{x:tap.x,y:tap.y}:null;popup(P.x,P.y-150,'💨 대시 예약!','#7ee2ff',false);beep(1175,.07,'triangle',.035,196);}return;}
   if(dashCd>0){ // dash input buffer: a dash pressed just before cooldown ends is remembered, never eaten
     if(dashCd<=.38){dashBufferT=.5;dashBufferTap=tap?{x:tap.x,y:tap.y}:null;popup(P.x,P.y-150,'💨 대시 예약!','#7ee2ff',false);beep(1175,.07,'triangle',.035,196);}return;}
   dashBufferT=0;dashBufferTap=null;
