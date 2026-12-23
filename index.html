@@ -732,7 +732,15 @@ function pickUpgrade(i){const u=choices[i];if(!u)return;choosing=false;choices=[
   if(waste>0){score+=180;addFever(12);bonusTxt=' 과충전 +180';}}
  else if(u.id==='peel'){const waste=peelCharge+2-Math.min(3,peelCharge+2);peelCharge=Math.min(3,peelCharge+2);
   if(waste>0){score+=180*waste;addFever(12);bonusTxt=' 과충전 +'+(180*waste);}}
- else if(u.id==='fever')addFever(45);
+ else if(u.id==='fever'){/* addFever converts gauge/extension overflow to score
+   (loop 274), but the card popup never named it: picking fever at 90 gauge
+   or 7.9s fever time silently paid +70/+~79 while the popup only said
+   '피버 충전!'. Name the conversion like magnet/peel/weapon above. */
+  const waste=feverT>0?Math.max(0,45-(8-feverT)/.018):Math.max(0,fever+45-100);
+  /* 'N점' not '+N': the conversion is at most +90, and a bare +N under 180
+     would trip the small-bonus popup suppression and swallow the whole
+     card popup (the dash card's bare '과충전!' avoids the same trap) */
+  addFever(45);if(waste>0)bonusTxt=' 과충전 '+Math.round(waste*2)+'점';}
  else if(u.id==='coins'){profile.coins+=25;saveProfile();}
  const cleared=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<240).length;shots=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)>=240);strikes=strikes.filter(st=>Math.hypot(st.x-P.x,st.y-P.y)>st.r+78);invuln=Math.max(invuln,1.1);returnT=1.1;waves.push({x:P.x,y:P.y,r:70,t:.6});
  popup(P.x,P.y-205,'↩ 복귀 안전권'+(cleared?' · 탄 '+cleared+'개 정리':''),'#ffe9a8',true);
