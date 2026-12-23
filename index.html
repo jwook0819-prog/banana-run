@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="cv" width="720" height="1280" tabindex="0" role="application" aria-label="한 판 더! 바나나런. 드래그로 이동, 두 번 탭이나 스페이스로 대시, P로 일시정지, F로 전체화면, Tab으로 메뉴 이동"></canvas><div id="srStatus" class="sr-only" aria-live="polite"></div></div>
+<div id="wrap"><canvas id="cv" width="720" height="1280" tabindex="0" role="application" aria-label="한 판 더! 바나나런. 드래그로 이동, 두 번 탭이나 스페이스로 대시, P로 일시정지, F로 전체화면, Tab·Home·End로 메뉴 이동, Backspace로 뒤로"></canvas><div id="srStatus" class="sr-only" aria-live="polite"></div></div>
 <script>
 "use strict";
 const W=720,H=1280,cv=document.getElementById('cv'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true}),wrap=document.getElementById('wrap');
@@ -699,6 +699,29 @@ function cycleMenuFocus(d){
   else if(state==='over'){if(performance.now()-overAt<=800)return false;cycleOverFocus(d);}
   else return false;
   padUsed=true;SFX.item();vibe(10);return true;}
+/* Home/End jump to the first/last menu entry and PageUp/PageDown cycle
+   like Tab — these standard navigation keys used to scroll the page
+   behind the game while doing nothing in it. Backspace means back
+   (close popup / pause / resume / title), the same semantics as the
+   mouse side button, instead of risking history navigation. */
+function jumpMenuFocus(last){
+  if(state==='title'&&infoPopup)return false; // reading a panel: navigation keys do not slam it shut
+  else if(state==='title'&&skinPopup){skinView=last?SKINS.length-1:0;skinPopupMsg='';}
+  else if(choosing){padChoice=last?choices.length-1:0;}
+  else if(state==='play'&&paused){pauseChoice=last?9:0;}
+  else if(state==='title'){titleChoice=last?6:0;}
+  else if(state==='over'){if(performance.now()-overAt<=800)return false;
+    const order=revived?[1,2,3]:[0,1,2,3];overChoice=last?order[order.length-1]:order[0];}
+  else return false;
+  padUsed=true;SFX.item();vibe(10);return true;}
+function backKey(){
+  if(state==='title'&&infoPopup){infoPopup=null;SFX.item();vibe(12);}
+  else if(state==='title'&&skinPopup){skinPopup=false;skinView=profile.skin;SFX.item();vibe(12);}
+  else if(choosing){chooseMsgT=1.6;vibe(12);}
+  else if(state==='play'&&paused){paused=false;resumeT=.75;last=performance.now();SFX.item();vibe(12);}
+  else if(state==='play'){paused=true;pauseChoice=-1;clearInput();}
+  else if(state==='over'){if(performance.now()-overAt<=800)vibe(12);else activateOver(2);}
+  else if(state==='title'){titleMsg='▶ 시작하기를 눌러줘';titleMsgT=1.6;vibe(12);}}
 /* one pause-menu activation path for touch, keyboard and gamepad: the 7
    setting rows used to be dead for keyboard/pad users (only resume worked).
    Touch passes its event so continue/restart keep the steering finger. */
@@ -870,6 +893,11 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
   keys[k]=true;
   if(k==='f'&&!e.repeat){toggleFullscreen();return;}
   if(k==='tab'&&!(state==='play'&&!paused&&!choosing)){e.preventDefault();if(!e.repeat){audio();cycleMenuFocus(e.shiftKey?-1:1);}return;}
+  if(k==='home'||k==='end'||k==='pageup'||k==='pagedown'){e.preventDefault(); // never scroll the page behind the game
+    if(!e.repeat&&!(state==='play'&&!paused&&!choosing)){audio();
+      if(k==='home'||k==='end')jumpMenuFocus(k==='end');
+      else if(!(state==='title'&&infoPopup))cycleMenuFocus(k==='pagedown'?1:-1);}return;}
+  if(k==='backspace'){e.preventDefault();if(!e.repeat){audio();backKey();}return;}
   if(state==='title'&&infoPopup){if(!e.repeat){audio();infoPopup=null;SFX.item();vibe(12);}e.preventDefault();return;}
   if(state==='title'&&skinPopup){ // modal: keys act on the popup only, never on title buttons behind it
     if(!e.repeat){audio();
