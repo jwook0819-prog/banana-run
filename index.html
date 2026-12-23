@@ -1250,7 +1250,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(state!=='play')return;
 
   survive+=dt;if(!bossWarned&&!boss&&nextBoss-survive<=5&&nextBoss-survive>0){bossWarned=true;popup(W/2,360,'👑 곧 눈사람 왕! 캔디를 챙기세요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}const hazardBusy=windWarn>0||windT>0||strikes.length>0||snowballs.length>0||gates.length>0; // major transitions wait out an active hazard event instead of stacking boss entry / upgrade return on top of blizzard push, icicle impacts, a snowball lane or a gate line
-  if(survive>=nextBoss&&!boss&&!hazardBusy){nextBoss+=90;bossWarned=false;lastEvent=survive;spawnBoss();}if(!upgradeWarned&&!choosing&&!boss&&nextUpgrade-survive<=5&&nextUpgrade-survive>0){upgradeWarned=true;popup(W/2,360,'⬆️ 곧 강화 선택! 안전한 곳으로','#ffe9a8',true);beep(1319,.12,'triangle',.06,262);}if(survive>=nextUpgrade&&!choosing&&!boss&&!hazardBusy){openUpgrade();}dist+=speed*dt/46;score+=(dt*18+speed*dt*.10)*scoreMult*mode().score*(feverT>0?2:1)*(1+Math.min(nearChain,10)*.05);
+  if(survive>=nextBoss&&!boss&&!hazardBusy){nextBoss+=90;bossWarned=false;lastEvent=survive;spawnBoss();}if(!upgradeWarned&&!choosing&&!boss&&nextUpgrade-survive<=5&&nextUpgrade-survive>0){upgradeWarned=true;popup(W/2,360,'⬆️ 곧 강화 선택! 안전한 곳으로','#ffe9a8',true);beep(1319,.12,'triangle',.06,262);}if(survive>=nextUpgrade&&!choosing&&!boss&&!hazardBusy){openUpgrade();return;}dist+=speed*dt/46;score+=(dt*18+speed*dt*.10)*scoreMult*mode().score*(feverT>0?2:1)*(1+Math.min(nearChain,10)*.05);
   const ms=Math.floor(survive/30);
   if(ms>milestone){milestone=ms;setBanner(ms*30+'초 생존!','속도 ×'+(gameSpeed()/300).toFixed(1)+' — 계속 버티세요',1.6,1);beep(988,.18,'triangle',.12,220);}
   if(gradeFxT>0)gradeFxT-=dt;
@@ -1351,7 +1351,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(survive>=nextSnowball&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&snowballs.length<1){lastEvent=survive;nextSnowball=survive+rnd(23,31);
     snowballs.push({x:rnd(120,W-120),y:-120,r:36,rot:0,ph:rnd(0,TAU),warn:1});
     setBanner('☃️ 대형 눈덩이 굴러와요!','차선에서 벗어나거나 대시로 부수세요',1.6,3);beep(262,.4,'sine',.1,-90);vibe(30);}
-  snowballs=snowballs.filter(sb=>{const sbPrevY=sb.y;sb.y+=speed*1.04*dt;sb.r=Math.min(60,sb.r+7*dt);sb.rot+=dt*3.4;sb.warn=Math.max(0,sb.warn-dt);
+  snowballs=snowballs.filter(sb=>{if(state!=='play')return true;const sbPrevY=sb.y;sb.y+=speed*1.04*dt;sb.r=Math.min(60,sb.r+7*dt);sb.rot+=dt*3.4;sb.warn=Math.max(0,sb.warn-dt);
     if(Math.random()<.6*quality*pf)parts.push({x:sb.x+rnd(-sb.r,sb.r),y:sb.y+sb.r*.7,vx:rnd(-70,70),vy:rnd(60,150),t:rnd(.3,.55),r:rnd(2,5),col:'rgba(255,255,255,.95)'});
     const d=segDist(sb.x-P.x,sbPrevY-P.y,sb.x-P.x,sb.y-P.y,0,0); // swept: a fast roll/dash cannot skip the smash-or-hurt circle between frames
     if(d<sb.r+26){if(dashT>0){score+=250;addFever(16);hitstop=Math.max(hitstop,.06);shake=Math.max(shake,7);
@@ -1363,7 +1363,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(survive>=nextGate&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&gates.length<1){lastEvent=survive;nextGate=survive+rnd(21,29);
     gates.push({x:rnd(210,W-210),y:-110,gap:250-50*diff(),ph:rnd(0,TAU),passed:false});
     setBanner('🍭 캔디 게이트!','초록 틈으로 통과하면 콤보 보너스',1.5,1);beep(1175,.18,'triangle',.09,294);vibe(20);}
-  gates=gates.filter(gt=>{const prevY=gt.y;gt.y+=speed*.94*dt;
+  gates=gates.filter(gt=>{if(state!=='play')return true;const prevY=gt.y;gt.y+=speed*.94*dt;
     const lx=gt.x-gt.gap/2,rx=gt.x+gt.gap/2;
     if(!gt.passed&&prevY<P.y+42&&gt.y>P.y-42&&(Math.abs(P.x-lx)<38||Math.abs(P.x-rx)<38)){ // swept band: the post line cannot jump over the banana between frames
       gt.passed=true;gateCombo=0;hurt(P.x,P.y,'캔디 지팡이에 부딪혔어요');burst(P.x,P.y,'#ff5a8a',26,340);return false;}
@@ -1387,12 +1387,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       for(let k=0;k<6&&strikes.some(z=>Math.abs(z.x-sx)<150);k++)sx=rnd(105,W-105);
       strikes.push({x:sx,y:P.y-speed*.92*tt+rnd(-70,70),r:rnd(72,86),t:tt,hit:false,ph:rnd(0,TAU)});}
     setBanner('🧊 고드름 낙하!','붉은 원 밖으로 나가세요',1.5,3);beep(1568,.3,'sine',.09,-700);vibe(26);}
-  strikes=strikes.filter(st=>{st.y+=speed*.92*dt;st.t-=dt;
+  strikes=strikes.filter(st=>{if(state!=='play')return true;st.y+=speed*.92*dt;st.t-=dt;
     if(!st.hit&&st.t<=0){st.hit=true;const d=Math.hypot(P.x-st.x,P.y-st.y);
       burst(st.x,st.y,'#bdefff',30,380);burst(st.x,st.y,'#ffffff',18,300);shake=Math.max(shake,5);beep(1180,.22,'triangle',.1,-760);vibe(28);
       if(d<st.r&&jumpT<=0)hurt(st.x,st.y,'하늘 고드름 낙하에 맞았어요');
       else if(d<st.r+58){score+=80;addFever(7);popup(st.x,st.y-96,'🧊 낙하 아슬아슬 +80','#bdefff',true);}}
     return st.t>-.34&&st.y<H+140;});
+  if(state!=='play')return; // a fatal hazard ends this substep: no movement, spawns, shots or pickups may score after settlement
   /* blizzard gust event: telegraphed sideways push the player must counter */
   if(survive>=nextWind&&survive-lastEvent>=6&&!boss&&!choosing&&windWarn<=0&&windT<=0){lastEvent=survive;nextWind=survive+rnd(30,42);windWarn=1.6;windDir=Math.random()<.5?-1:1;
     setBanner(windDir>0?'🌬 눈보라 → 오른쪽!':'🌬 눈보라 ← 왼쪽!','반대쪽으로 1.4초 버티면 역풍 보너스!',1.6,3);beep(392,.35,'sine',.08,windDir*160);vibe(24);}
@@ -1574,7 +1575,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       score+=90;addFever(6);waves.push({x:e.x,y:e.y,r:62,t:.5});
       popup(e.x,e.y-104,'💤 깨어남 탈출! +90','#c4b5fd',true);burst(e.x,e.y,'#c4b5fd',20,300);beep(740,.16,'sine',.09,220);vibe(16);}};
   /* enemies fly in and attack */
-  enemies=enemies.filter(e=>{
+  enemies=enemies.filter(e=>{if(state!=='play')return true; // fatal contact freezes the rest of the pack in place
     e.px=e.x;e.py=e.y; // substep start for relative swept contact/tackle checks
     e.t+=dt;if(e.flash>0)e.flash-=dt;if(e.wakeT>0)e.wakeT-=dt;if(e.slipT>0){e.slipT-=dt;if(e.stunT>0)e.stunT-=dt;e.y+=speed*.55*dt;e.x+=Math.sin(e.t*16)*260*dt;e.x=clamp(e.x,50,W-50);if(e.slipT<=0&&(e.stunT||0)<=0)wakeEnemy(e);
       // peel chain: a slipping enemy that crashes into another enemy knocks it into a slip too — one peel can clear a whole pack
@@ -1682,6 +1683,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     if(e.type==='boss'&&e.retreat&&e.y<-150){boss=null;nextUpgrade=Math.max(nextUpgrade,survive+12);nextWind=Math.max(nextWind,survive+10);deferEventsAfterBoss();return false;}
     return e.type==='boss'?true:e.pat==='cross'?(e.x>-130&&e.x<W+130&&e.y<H+110):e.y<H+110;
   });
+  if(state!=='play')return;
   /* candy intercept: surplus candy with no enemy lock can shoot down one
      incoming enemy shot. Locked candy keeps its finisher priority, and a
      short global cooldown stops twin streams from erasing a whole pattern.
@@ -1723,7 +1725,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(state!=='play')return;
 
   /* incoming projectiles: dodge, near-miss bonus, shield cancel */
-  shots=shots.filter(s=>{
+  shots=shots.filter(s=>{if(state!=='play')return true; // no near-miss or twin bonuses after the fatal shot
     const prevX=s.x,prevY=s.y;s.x+=s.vx*dt;s.y+=s.vy*dt;
     // relative swept collision: measure shot-vs-banana over the whole
     // substep (both moved), so neither can tunnel through the hit circle
@@ -1759,7 +1761,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(state!=='play')return;
 
   /* items & obstacles scroll toward the player */
-  items=items.filter(it=>{
+  items=items.filter(it=>{if(state!=='play')return true; // a fatal tree cannot be followed by same-frame coin/heart collection
     const prevItX=it.x,prevItY=it.y; // substep start for relative swept pickup/tree checks
     it.y+=(speed*.92)*dt;
     if(it.kind!=='tree'){const bd=Math.hypot(it.x-buddy.x,it.y-buddy.y);
