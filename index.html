@@ -113,25 +113,29 @@ let bestTime=safeNum(store.get('bananaDashBestTime',0),0,0,86400);
 let AC=null,muted=safeBool(store.get('bananaMuted',false),false),masterOut=null,activeVoices=0,audioResumeAt=0; // voice cap + master compressor: dense events must not pile up oscillators into crackle / frame drops
 let pendingSync={}; // cross-tab settings/mute/skin arriving mid-run are deferred, not dropped (see storage listener)
 function setMuted(v){muted=!!v;delete pendingSync.muted;store.set('bananaMuted',muted);} // mute choice survives reloads and Verse8 re-entry; an own toggle beats a deferred cross-tab one
-function resumeAudio(force){if(!AC||(AC.state!=='suspended'&&AC.state!=='interrupted'))return;
+function resumeAudio(force){try{if(!AC||(AC.state!=='suspended'&&AC.state!=='interrupted'))return;
   const now=performance.now();if(!force&&now-audioResumeAt<1000)return;audioResumeAt=now;
-  try{const r=AC.resume();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
-function audio(){if(AC&&AC.state==='closed'){AC=null;masterOut=null;activeVoices=0;audioResumeAt=0;} // a closed context can never resume: rebuild it on the next user gesture instead of leaving every sound button permanently silent
+  const r=AC.resume();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+function audio(){let closed=false;try{closed=!!AC&&AC.state==='closed';}catch(e){closed=!!AC;} /* a partial WebView audio bridge can throw on the state getter itself: that used to escape start() before reset, so the play button appeared dead and no run ever began */
+  if(closed){AC=null;masterOut=null;activeVoices=0;audioResumeAt=0;} // a closed context can never resume: rebuild it on the next user gesture instead of leaving every sound button permanently silent
   if(!AC){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();AC=ctx;
     const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=6;comp.connect(ctx.destination);
     masterOut=ctx.createGain();masterOut.gain.value=.9;masterOut.connect(comp);
-    ctx.onstatechange=()=>{if(AC===ctx&&ctx.state==='interrupted')interruptPause();};}catch(e){AC=null;masterOut=null;}}
+    ctx.onstatechange=()=>{try{if(AC===ctx&&ctx.state==='interrupted')interruptPause();}catch(e){}};}catch(e){AC=null;masterOut=null;}}
   resumeAudio(true);}
 function beep(f,d,type,g,slide,pan){if(!AC||muted)return;
+  let counted=false,started=false;
+  try{
   if(AC.state!=='running'){if(AC.state==='suspended')resumeAudio();return;} /* a suspended clock is frozen: scheduling there piles every BGM/SFX note at one instant and bursts them all on resume, so drop the note and retry recovery at most once a second */
   if(activeVoices>=24||(activeVoices>=16&&(g||.12)<.04))return; // drop quiet BGM-layer notes first, keep hit/item feedback audible
-  activeVoices++;
+  activeVoices++;counted=true;
   const t=AC.currentTime,o=AC.createOscillator(),v=AC.createGain();
   o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
   v.gain.setValueAtTime(g||.12,t);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v);
   if(pan&&AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=clamp(pan,-.85,.85);v.connect(pn).connect(masterOut||AC.destination);}else v.connect(masterOut||AC.destination);
   o.onended=()=>{activeVoices=Math.max(0,activeVoices-1);};
-  o.start(t);o.stop(t+d);}
+  o.start(t);started=true;o.stop(t+d);
+  }catch(e){if(counted&&!started)activeVoices=Math.max(0,activeVoices-1);} /* a throwing oscillator/gain bridge must drop only this note: unguarded, every BGM/SFX beep escaped update, error recovery paused the run, and resuming paused again on the next note; the voice count must not leak either, or the cap eventually silences even a recovered context */}
 const SFX={shoot:()=>beep(880,.07,'square',.03,-500),hit:()=>beep(160,.25,'sawtooth',.16,-90),
   boom:()=>{beep(220,.18,'triangle',.16,-160);beep(90,.25,'sine',.18,-40)},
   item:()=>{beep(660,.1,'sine',.12);setTimeout(()=>beep(990,.14,'sine',.12),70)},
