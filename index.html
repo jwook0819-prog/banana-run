@@ -934,7 +934,7 @@ function safeDropX(preferred){const prefX=clamp(preferred==null?rnd(80,W-80):pre
   return bestX;}
 function dropCore(kind,x,y,ph){items.push({kind,x:safeDropX(x),y,r:30,ph:ph||0,safe:true});}
 function spawnBoss(){bossLv++;const _hp=bossLv<=4?90+(bossLv-1)*30:180+(bossLv-4)*18;boss={type:'boss',pat:'boss',theme:seasonAt(survive),x:W/2,y:-90,hp:_hp,maxHp:_hp,vx:120,vy:150,ph:0,fire:1.6,t:0,flash:0,diving:0,homeX:W/2,candyT:2,retreat:false,phase:1,summonT:6}; /* boss was 36hp — ~3s of candy fire. 90hp stage 1, +30/stage through stage 4 (180), then +18/stage: player dps does not scale linearly (upgrades are utility, candy duration not damage), so the old flat +35 made stage 5+ (230hp+) unkillable inside the 19s window even with sustained core crits, and every retreat raised the next boss further. Stage 5=198, 9=270, 13=342 — hard, but a candy+crit fight still ends it */
- enemies.push(boss);dropCore('candy',W/2,-40,0);setBanner(BOSSES[boss.theme].icon+' '+BOSSES[boss.theme].name+'! 약점 2배','아래에서 약점을 노리면 피해 2배',2.4,3) /* the counter-candy drop that makes the boss killable was named only in the never-rendered subtitle; the spawn banner now says to grab it */;beep(196,.5,'sawtooth',.12,-60);vibe(60);}
+ enemies.push(boss);if(weapon<5&&!items.some(i=>i.kind==='candy'))dropCore('candy',W/2,-40,0);else boss.candyT=weapon>0?Math.min(3,weapon+.5):1.5; /* entering the boss with fresh counter-fire (or a candy already falling) used to drop a second candy on top: collecting it at weapon>=7 only overcharged, and chasing it pulled the player under the fan for no gain. Skip the duplicate and let the resupply timer recheck just after the weapon lapses, same as the in-fight resupply */setBanner(BOSSES[boss.theme].icon+' '+BOSSES[boss.theme].name+'! 약점 2배','아래에서 약점을 노리면 피해 2배',2.4,3) /* the counter-candy drop that makes the boss killable was named only in the never-rendered subtitle; the spawn banner now says to grab it */;beep(196,.5,'sawtooth',.12,-60);vibe(60);}
 /* post-boss event debt: event timers keep expiring during the ~36s boss
    fight, so without this the first seconds after a kill/retreat fire a
    queued hazard every 6s (plus a possible tree wall the same frame) while
@@ -963,6 +963,7 @@ function spawnItem(){
     if(!kind){const pool=lives<=1?['heart','star','heart','candy']:shield===0?['star','star','candy','heart']:['star','candy','peel','star','candy','heart'];
       kind=pool[(Math.random()*pool.length)|0];}
   }
+  if(boss&&kind==='candy'&&(weapon>0||items.some(i=>i.kind==='candy')))kind='star'; /* boss resupply already guarantees candy; a random candy roll during the fight duplicated the falling supply or the active weapon, so convert it to shield help instead — the resupply timer still drops candy the moment the weapon lapses */
   helpDry=(kind==='heart'||kind==='star'||kind==='candy')?0:helpDry+1;
   // safe-lane drop: core help must never spawn hidden behind a tree lane — items and
   // trees scroll at the same speed, so an aligned spawn stays unreachable the whole way down
@@ -1818,7 +1819,8 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(secondTapFx){secondTapFx.t-=dt;if(secondTapFx.t<=0)secondTapFx=null;}
   if(state!=='play')return;
 
-  survive+=dt;if(!bossWarned&&!boss&&nextBoss-survive<=5&&nextBoss-survive>0){bossWarned=true;bossWarnAt=survive;popup(W/2,360,BOSSES[seasonAt(Math.max(nextBoss,survive))].icon+' 곧 '+BOSSES[seasonAt(Math.max(nextBoss,survive))].name+'! 아래에서 약점을 노려요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}const hazardBusy=windWarn>0||windT>0||strikes.length>0||snowballs.length>0||gates.length>0||!!wallGap; // major transitions wait out an active hazard event instead of stacking boss entry / upgrade return on top of blizzard push, icicle impacts, a snowball lane, a gate line or a tree wall: every timed event already waits 6s after the wall pattern (longer than the wall takes to pass), but the boss/upgrade clocks bypassed that spacing and could land mid-wall
+  survive+=dt;const stageT=survive%STAGE_LEN,stageGrace=stageT>56||(survive>=STAGE_LEN&&stageT<2); /* transition window: last 4s + first 2s of the next stage. Enemy/obstacle spawns already breathed in the last 4s, but hazard events, tree walls and obstacles could still land on the transition banner frame or the first second of the new season, stacking a fresh hazard on leftover boss summons while the player reads the new stage */
+  if(!bossWarned&&!boss&&nextBoss-survive<=5&&nextBoss-survive>0){bossWarned=true;bossWarnAt=survive;popup(W/2,360,BOSSES[seasonAt(Math.max(nextBoss,survive))].icon+' 곧 '+BOSSES[seasonAt(Math.max(nextBoss,survive))].name+'! 아래에서 약점을 노려요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}const hazardBusy=windWarn>0||windT>0||strikes.length>0||snowballs.length>0||gates.length>0||!!wallGap; // major transitions wait out an active hazard event instead of stacking boss entry / upgrade return on top of blizzard push, icicle impacts, a snowball lane, a gate line or a tree wall: every timed event already waits 6s after the wall pattern (longer than the wall takes to pass), but the boss/upgrade clocks bypassed that spacing and could land mid-wall
   /* a boss/upgrade due during a blizzard used to spawn the very frame the
      wind ended: the countdown row is hidden behind the wind row, so the
      transition arrived with no visible warning at all. Hold the due time
@@ -1915,7 +1917,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   spawnC-=dt;if(spawnC<=0){spawnCoinLine();spawnC=rnd(4,6);}
 
   /* ice patch: optional slippery terrain — laggy steering + overshoot, but bonus score/fever while sliding */
-  if(survive>=nextIce&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0){lastEvent=survive;nextIce=survive+rnd(19,27);ices.push({x:rnd(175,W-175),y:-130,rx:rnd(135,175),ry:rnd(62,78),ph:rnd(0,TAU)});popup(W/2,300,'🧊 빙판 구간!','#bdefff',true);beep(1568,.2,'sine',.07,-500);}
+  if(survive>=nextIce&&survive-lastEvent>=6&&!stageGrace&&!boss&&windT<=0&&windWarn<=0){lastEvent=survive;nextIce=survive+rnd(19,27);ices.push({x:rnd(175,W-175),y:-130,rx:rnd(135,175),ry:rnd(62,78),ph:rnd(0,TAU)});popup(W/2,300,'🧊 빙판 구간!','#bdefff',true);beep(1568,.2,'sine',.07,-500);}
   ices=ices.filter(ic=>{ic.y+=speed*.92*dt;return ic.y<H+150;});
   /* ice is ground contact: airborne time and hot-cocoa immunity used to
      keep the slide bonus (and slippery steering) even though neither is
@@ -1934,7 +1936,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(onIce&&Math.random()<.7*quality*pf)parts.push({x:P.x+rnd(-42,42),y:P.y+rnd(34,66),vx:-P.vx*rnd(.25,.5)+rnd(-70,70),vy:rnd(60,150),t:rnd(.3,.55),r:rnd(2,4.5),col:'rgba(189,239,255,.95)'});
 
   /* golden ring: a positioning goal that rewards risky lines */
-  if(survive>=nextRing&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0){lastEvent=survive;nextRing=survive+rnd(17,23);rings.push({x:rnd(130,W-130),y:-90,r:74,ph:rnd(0,TAU),passed:false});popup(W/2,300,'✨ 황금 링 통과!','#ffd94d',true);beep(1319,.18,'triangle',.09,260);}
+  if(survive>=nextRing&&survive-lastEvent>=6&&!stageGrace&&!boss&&windT<=0&&windWarn<=0){lastEvent=survive;nextRing=survive+rnd(17,23);rings.push({x:rnd(130,W-130),y:-90,r:74,ph:rnd(0,TAU),passed:false});popup(W/2,300,'✨ 황금 링 통과!','#ffd94d',true);beep(1319,.18,'triangle',.09,260);}
   rings=rings.filter(rg=>{const prevRelY=rg.pry==null?rg.y-P.y:rg.pry,prevRelX=rg.prx==null?rg.x-P.x:rg.prx;rg.y+=speed*.92*dt;rg.x+=Math.sin(t*1.7+rg.ph)*34*dt;rg.x=clamp(rg.x,110,W-110);
     const relY=rg.y-P.y,relX=rg.x-P.x;rg.pry=relY;rg.prx=relX;
     /* hazards are checked before the banana moves, so comparing only the
@@ -1957,7 +1959,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     return rg.y<H+130;});
 
   /* santa sleigh flyby: a joyful breather that rains a coin trail and one gift */
-  if(survive>=nextSleigh&&survive-lastEvent>=6&&!sleigh&&!boss&&windT<=0&&windWarn<=0){lastEvent=survive;nextSleigh=survive+rnd(34,46);const dir=Math.random()<.5?1:-1;
+  if(survive>=nextSleigh&&survive-lastEvent>=6&&!stageGrace&&!sleigh&&!boss&&windT<=0&&windWarn<=0){lastEvent=survive;nextSleigh=survive+rnd(34,46);const dir=Math.random()<.5?1:-1;
     sleigh={x:dir>0?-170:W+170,y:rnd(500,560),vx:dir*330,dir,dropT:.15,dropped:0,giftAt:4};
     setBanner('🎅 산타 썰매! 코인·선물','코인 길과 선물을 떨어뜨려요',1.7,2) /* actionable reward event was classified info (prio 1), so the banner never showed: only a beep/vibe announced the coin trail + gift, and muted play got no cue at all */;beep(784,.22,'triangle',.1,392);setTimeout(()=>beep(988,.22,'triangle',.09,392),140);vibe(24);}
   if(sleigh){sleigh.x+=sleigh.vx*dt;sleigh.y+=Math.sin(t*3.2)*26*dt;sleigh.dropT-=dt;
@@ -1968,7 +1970,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       if(kind==='gift')popup(sleigh.x,sleigh.y+96,'🎁 산타 선물!','#ff9ad5',true);}
     if(sleigh.x<-230||sleigh.x>W+230)sleigh=null;}
   /* giant rolling snowball: telegraphed lane hazard, dash through to smash it */
-  if(survive>=nextSnowball&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&snowballs.length<1){lastEvent=survive;nextSnowball=survive+rnd(23,31);
+  if(survive>=nextSnowball&&survive-lastEvent>=6&&!stageGrace&&!boss&&windT<=0&&windWarn<=0&&snowballs.length<1){lastEvent=survive;nextSnowball=survive+rnd(23,31);
     snowballs.push({x:rnd(120,W-120),y:-120,r:36,rot:0,ph:rnd(0,TAU),warn:1});
     setBanner('☃️ 대형 눈덩이! 대시로 부수기','차선에서 벗어나거나 대시로 부수세요',1.6,3) /* counterplay lived in the never-rendered subtitle: dash-smash (+250) was undiscoverable from the warning */;beep(262,.4,'sine',.1,-90);vibe(30);}
   snowballs=snowballs.filter(sb=>{if(state!=='play')return true;const prevRelX=sb.prx==null?sb.x-P.x:sb.prx,prevRelY=sb.pry==null?sb.y-P.y:sb.pry;sb.y+=speed*1.04*dt;sb.r=Math.min(60,sb.r+7*dt);sb.rot+=dt*3.4;sb.warn=Math.max(0,sb.warn-dt);
@@ -1997,7 +1999,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     if(!sb.passed&&sb.y>P.y+90){sb.passed=true;if(!sb.ghosted&&invuln<=0&&jumpT<=0){score+=100;addFever(8);popup(sb.x,P.y-120,'☃️ 눈덩이 회피 100점' /* '+100' tripped the small-bonus popup suppression (<180), so successfully dodging the telegraphed lane paid silently while dash-smashing it (+250) announced itself — 'N점' form like perfect dash / risk-grab */,'#bdefff',true);}}
     return sb.y<H+150;});
   /* candy-cane slalom gate: a precision line — thread the green gap, clipping a post hurts */
-  if(survive>=nextGate&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&gates.length<1){lastEvent=survive;nextGate=survive+rnd(21,29);
+  if(survive>=nextGate&&survive-lastEvent>=6&&!stageGrace&&!boss&&windT<=0&&windWarn<=0&&gates.length<1){lastEvent=survive;nextGate=survive+rnd(21,29);
     gates.push({x:rnd(210,W-210),y:-110,gap:250-50*diff(),ph:rnd(0,TAU),passed:false});
     setBanner('🍭 캔디 게이트! 초록 틈으로','초록 틈으로 통과하면 콤보 보너스',1.5,3) /* hazard event (clipping a post hurts) was classified info (prio 1), so its warning never showed, unlike the snowball/icicle/blizzard danger banners; counterplay now in the title since subtitles never render */;beep(1175,.18,'triangle',.09,294);vibe(20);}
   gates=gates.filter(gt=>{if(state!=='play')return true;const prevY=gt.y,prevRelY=gt.pry==null?gt.y-P.y:gt.pry,prevRelX=gt.prx==null?gt.x-P.x:gt.prx;gt.y+=speed*.94*dt;
@@ -2024,7 +2026,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       else{const lost=gateCombo;gateCombo=0;popup(gt.x,P.y-130,'게이트 놓쳤어요'+(lost>=2?' ×'+lost+'콤보 끝':''),'#bdefff',false);}}
     return gt.y<H+140;});
   /* icicle strike zones: red ground targets shrink, then icicles slam down — leave the circle or jump */
-  if(survive>=nextStrike&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&strikes.length<1){lastEvent=survive;nextStrike=survive+rnd(24,32);
+  if(survive>=nextStrike&&survive-lastEvent>=6&&!stageGrace&&!boss&&windT<=0&&windWarn<=0&&strikes.length<1){lastEvent=survive;nextStrike=survive+rnd(24,32);
     const n=3+(diff()>.62?1:0);
     /* landing-row targeting: the zone scrolls at speed*.92 for its whole
        telegraph, so a random spawn y overshot the banana's row by hundreds
@@ -2051,7 +2053,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     return st.t>-.34&&st.y<H+140;});
   if(state!=='play')return; // a fatal hazard ends this substep: no movement, spawns, shots or pickups may score after settlement
   /* blizzard gust event: telegraphed sideways push the player must counter */
-  if(survive>=nextWind&&survive-lastEvent>=6&&!boss&&!choosing&&windWarn<=0&&windT<=0){lastEvent=survive;nextWind=survive+rnd(30,42);windWarn=1.6;windDir=Math.random()<.5?-1:1;
+  if(survive>=nextWind&&survive-lastEvent>=6&&!stageGrace&&!boss&&!choosing&&windWarn<=0&&windT<=0){lastEvent=survive;nextWind=survive+rnd(30,42);windWarn=1.6;windDir=Math.random()<.5?-1:1;
     setBanner(windDir>0?'🌬 오른쪽 눈보라! 반대로 버티기':'🌬 왼쪽 눈보라! 반대로 버티기','반대쪽으로 1.4초 버티면 역풍 보너스!',1.6,3) /* headwind-brace condition was subtitle-only, so the bonus read as random */;beep(392,.35,'sine',.08,windDir*160);vibe(24);}
   const preWindX=P.x,preWindY=P.y; // swept segment must include the blizzard push below, not start after it
   if(windWarn>0){windWarn-=dt;if(windWarn<=0)windT=3.2;}
@@ -2234,7 +2236,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
 
   /* spawns */
   patternT-=dt;
-  if(patternT<=0&&!boss&&windWarn<=0&&windT<=0&&survive-lastEvent>=6){patternT=rnd(16,24);lastEvent=survive;
+  if(patternT<=0&&!boss&&!stageGrace&&windWarn<=0&&windT<=0&&survive-lastEvent>=6){patternT=rnd(16,24);lastEvent=survive;
     if(Math.random()<.5){const gap=rnd(120,W-120); // tree wall with a readable, guaranteed gap
       for(let x=70;x<W;x+=92)if(Math.abs(x-gap)>105)items.push({kind:'tree',x,y:-80,r:44,rot:rnd(-.1,.1),wall:true});
       wallGap={x:gap,t:4.2};
@@ -2243,8 +2245,8 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       for(let i=0;i<5;i++)items.push({kind:i===2?'star':'candy',x:gx+Math.sin(i)*36,y:-70-i*105,r:30,ph:i,safe:true});}}
   if(wallGap){wallGap.t-=dt;if(wallGap.t<=0||!items.some(i=>i.wall))wallGap=null;}
   pendingSpawns=pendingSpawns.filter(p=>{p.t-=dt;if(p.t<=0){makeEnemy(p);return false;}return true;});
-  spawnE-=dt;const breathe=(survive%STAGE_LEN)>56; // last 4s of a stage breathe before the transitionif(spawnE<=0){if(!breathe&&!boss&&enemies.length+pendingSpawns.length<enemyCap())spawnEnemy();spawnE=Math.max(.34,1.10-.68*diff())*mode().spawn/pressure/(1+overdrive()*.05)*rnd(.75,1.25)*(breathe?2.2:1);}
-  spawnO-=dt;if(spawnO<=0){if(!boss&&windT<=0&&!breathe)spawnObstacle();spawnO=Math.max(.58,1.38-.76*diff())/pressure*rnd(.8,1.3);}
+  spawnE-=dt;const breathe=stageGrace; // last 4s + first 2s of a stage breathe around the transitionif(spawnE<=0){if(!breathe&&!boss&&enemies.length+pendingSpawns.length<enemyCap())spawnEnemy();spawnE=Math.max(.34,1.10-.68*diff())*mode().spawn/pressure/(1+overdrive()*.05)*rnd(.75,1.25)*(breathe?2.2:1);}
+  spawnO-=dt;if(spawnO<=0){if(!boss&&windT<=0&&!breathe)spawnObstacle();spawnO=Math.max(.58,1.38-.76*diff())/pressure*rnd(.8,1.3)*(breathe?2.2:1);} /* obstacle timer used to reset at the normal interval while suppressed, so a tree could spawn on the exact transition frame; lengthen it like the enemy timer so the first obstacle of a stage arrives after the banner */
   spawnI-=dt;if(spawnI<=0){spawnItem();spawnI=rnd(5,8)*pressure;} // struggling player gets help items sooner
 
   /* banana peels scroll with the road; enemies that step on one slip and stop attacking */
@@ -2464,7 +2466,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         if(e.hp<=0){e.dead=true;hitstop=Math.max(hitstop,.04);kills++;missionAdd('kill');killChain=killChainT>0?killChain+1:1;killChainT=2.8;const kmult=e.type==='boss'?1:Math.min(1+(killChain-1)*.5,3);addFever((e.type==='boss'?40:10)+Math.min(killChain-1,4)*2);const base=e.type==='boss'?1500+(bossLv-1)*500:e.type==='snowman'?400:(e.type==='owl'||e.type==='penguin')?350:300;const pts=Math.round(base*kmult);score+=pts;
           /* stun finish: killing an enemy while it is stunned/slipping (tackle, bowling, peel, buddy, landing) pays an escalating bonus — crowd control you set up should be cashed in before it recovers, not left to drift away. Boss excluded. */
           if(e.type!=='boss'&&(e.stunT>0||e.slipT>0)){stunFinishLv++;const fpts=110+stunFinishLv*60;score+=fpts;addFever(10);hitstop=Math.max(hitstop,.05);waves.push({x:e.x,y:e.y,r:82,t:.55});popup(e.x,e.y-104,'⭐ 기절 마무리 ×'+stunFinishLv+'! '+(fpts<180?fpts+'점':'+'+fpts) /* stun-finish level 1 pays 170 and was suppressed: cashing in crowd control you set up paid silently the first time */,'#ffd94d',true);burst(e.x,e.y,'#ffd94d',30,400);beep(1047+Math.min(stunFinishLv,6)*98,.18,'triangle',.12,392);vibe(30);
-            /* last-call finish: cashing the crowd control in its final 0.5s (the red wake-up window) pays extra and refunds dash — waiting for the riskiest moment is a deliberate gamble, not just slow aim */const ccRemain=Math.max(e.stunT||0,e.slipT||0);if(ccRemain<=.5){lastCallLv++;const lpts=160+lastCallLv*80;score+=lpts;addFever(12);const lastDash=refundDash();hitstop=Math.max(hitstop,.07);waves.push({x:e.x,y:e.y,r:118,t:.6});popup(e.x,e.y-150,'⏰ 막판 마무리 ×'+lastCallLv+'! +'+(lpts+(lastDash==='대시 +60'?60:0))+(lastDash==='대시 +60'?'':' · '+lastDash),'#ff4d6d',true);burst(e.x,e.y,'#ff4d6d',34,440);beep(1568+Math.min(lastCallLv,5)*147,.22,'triangle',.13,587);vibe(42);}}/* last-seconds extension: a kill while counter-fire is about to expire buys +0.8s, max 3 per candy activation — finishing the marked hp-1 target keeps the flow alive without letting twin streams sustain the weapon forever */if(e.type!=='boss'&&weapon>0&&weapon<=3&&weaponExtendN<3){weaponExtendN++;weapon=Math.min(4.5,weapon+.8);if(weapon>.55)finaleWarned=false; /* an extension earned inside the finale window lifts counter-fire back out of it; without re-arming the warning latch, the second finale's pierce shots started silently (candy/upgrade refresh already reset it) */popup(e.x,e.y+64,'🍬 막판 연장 +0.8초 ('+weaponExtendN+'/3)','#ff9de2',true);beep(1568,.14,'triangle',.09,392);}if(killChain>=2&&e.type!=='boss')popup(e.x,e.y-58,'🎯 격추 체인 ×'+killChain+'  점수 ×'+kmult,'#ffb3d9',killChain>=3);if(e.type==='boss'){boss=null;hitstop=.12;shake=16;flash=.3;const _bCoins=20+bossLv*10;earnCoins(_bCoins);saveProfile();setBanner(BOSSES[e.theme??themeIdx].icon+' 왕 격추 +'+base+' 🪙'+_bCoins+' 하트·실드','하트와 실드를 떨어뜨렸어요',2.2,2) /* kill drops (heart/star/gold) were subtitle-only; name them in the title so they get collected before passing */;dropCore('heart',e.x-50,e.y+40,0);dropCore('star',e.x+50,e.y+40,2);items.push({kind:'gold',x:e.x,y:e.y+90,r:30,ph:1});shots=[];vibe(80);nextUpgrade=Math.max(nextUpgrade,survive+18);if(nextUpgrade-survive>5)upgradeWarned=false; /* same stale warning latch as the retreat deferral above */nextWind=Math.max(nextWind,survive+14);deferEventsAfterBoss();}
+            /* last-call finish: cashing the crowd control in its final 0.5s (the red wake-up window) pays extra and refunds dash — waiting for the riskiest moment is a deliberate gamble, not just slow aim */const ccRemain=Math.max(e.stunT||0,e.slipT||0);if(ccRemain<=.5){lastCallLv++;const lpts=160+lastCallLv*80;score+=lpts;addFever(12);const lastDash=refundDash();hitstop=Math.max(hitstop,.07);waves.push({x:e.x,y:e.y,r:118,t:.6});popup(e.x,e.y-150,'⏰ 막판 마무리 ×'+lastCallLv+'! +'+(lpts+(lastDash==='대시 +60'?60:0))+(lastDash==='대시 +60'?'':' · '+lastDash),'#ff4d6d',true);burst(e.x,e.y,'#ff4d6d',34,440);beep(1568+Math.min(lastCallLv,5)*147,.22,'triangle',.13,587);vibe(42);}}/* last-seconds extension: a kill while counter-fire is about to expire buys +0.8s, max 3 per candy activation — finishing the marked hp-1 target keeps the flow alive without letting twin streams sustain the weapon forever */if(e.type!=='boss'&&weapon>0&&weapon<=3&&weaponExtendN<3){weaponExtendN++;weapon=Math.min(4.5,weapon+.8);if(weapon>.55)finaleWarned=false; /* an extension earned inside the finale window lifts counter-fire back out of it; without re-arming the warning latch, the second finale's pierce shots started silently (candy/upgrade refresh already reset it) */popup(e.x,e.y+64,'🍬 막판 연장 +0.8초 ('+weaponExtendN+'/3)','#ff9de2',true);beep(1568,.14,'triangle',.09,392);}if(killChain>=2&&e.type!=='boss')popup(e.x,e.y-58,'🎯 격추 체인 ×'+killChain+'  점수 ×'+kmult,'#ffb3d9',killChain>=3);if(e.type==='boss'){boss=null;hitstop=.12;shake=16;flash=.3;const _bCoins=20+Math.min(bossLv,8)*10; /* coin sinks are per-run (shield 30 + revive 50 + last revive 100 = 180 max), but boss coins grew without bound (stage 20 = 220 in one minute, on top of coin lines and the repeat-kill goal), so late-run balance inflated past anything spendable. Cap at 100 (one last revive) from stage 8; score keeps scaling +500/stage so the kill still pays more */earnCoins(_bCoins);saveProfile();setBanner(BOSSES[e.theme??themeIdx].icon+' 왕 격추 +'+base+' 🪙'+_bCoins+' 하트·실드','하트와 실드를 떨어뜨렸어요',2.2,2) /* kill drops (heart/star/gold) were subtitle-only; name them in the title so they get collected before passing */;dropCore('heart',e.x-50,e.y+40,0);dropCore('star',e.x+50,e.y+40,2);items.push({kind:'gold',x:e.x,y:e.y+90,r:30,ph:1});shots=[];vibe(80);nextUpgrade=Math.max(nextUpgrade,survive+18);if(nextUpgrade-survive>5)upgradeWarned=false; /* same stale warning latch as the retreat deferral above */nextWind=Math.max(nextWind,survive+14);deferEventsAfterBoss();}
           popup(e.x,e.y,'+'+pts,'#ffd94d');burst(e.x,e.y,'#ffb347',24,340);SFX.boom();}}}
     for(const it of items){if(b.dead)break;
       if(it.kind==='tree'&&!it.dead&&segDist((b.px==null?b.x:b.px)-it.x,(b.py==null?b.y:b.py)-it.y,b.x-it.x,b.y-it.y,0,0)<48){if(b.base){b.dead=true;break;}if(!b.pierce)b.dead=true;it.dead=true;score+=40; /* same-frame twin shots: a felled tree pays +40 once */
