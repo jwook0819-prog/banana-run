@@ -663,6 +663,11 @@ function moveOverFocus(dir){ // spatial rows: [revive] [again] [title,share]; re
   if(dir==='l'||dir==='r'){c=(c+(dir==='l'?-1:1)+rows[r].length)%rows[r].length;}
   else{r=(r+(dir==='u'?-1:1)+rows.length)%rows.length;c=Math.min(c,rows[r].length-1);}
   overChoice=rows[r][c];}
+/* shoulder/trigger cycling follows the same button order as the spatial
+   focus, so LB/LT and RB/RT are live menu inputs instead of dead pad buttons */
+function cycleTitleFocus(d){titleChoice=titleChoice<0?5:(titleChoice+d+7)%7;}
+function cycleOverFocus(d){const order=revived?[1,2,3]:[0,1,2,3],i=order.indexOf(overChoice);
+  overChoice=i<0?1:order[(i+d+order.length)%order.length];}
 /* one pause-menu activation path for touch, keyboard and gamepad: the 7
    setting rows used to be dead for keyboard/pad users (only resume worked).
    Touch passes its event so continue/restart keep the steering finger. */
@@ -803,9 +808,10 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
   if((k===' '||k==='enter')&&state!=='play'&&!skinPopup&&!infoPopup&&!e.repeat&&(state!=='over'||performance.now()-overAt>800))start();
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();});
 addEventListener('keyup',e=>keys[keyName(e)]=false);
-/* gamepad: one poll per frame, edge-triggered buttons. Every face button does
-   something in every state (title/play/pause/choice/result/popup), the stick
-   and dpad steer through the same target the drag and keys use. */
+/* gamepad: one poll per frame, edge-triggered buttons. Face buttons,
+   shoulders/triggers and stick clicks all do something in every state
+   (title/play/pause/choice/result/popup); the stick and dpad steer through
+   the same target the drag and keys use. */
 function pollPad(){
   let gp=null;try{const gps=navigator.getGamepads?navigator.getGamepads():[];for(const g of gps)if(g&&g.connected){gp=g;break;}}catch(e){}
   padRef=gp;
@@ -827,10 +833,40 @@ function pollPad(){
   const sL=sFire&&sdir==='l',sR=sFire&&sdir==='r',sU=sFire&&sdir==='u',sD=sFire&&sdir==='d';
   if(sFire){padUsed=true;audio();}
   const edge=i=>btn(i)&&!padPrev[i];
-  const anyEdge=[0,1,2,3,8,9,12,13,14,15].some(edge);
+  const anyEdge=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].some(edge);
   if(anyEdge){padUsed=true;audio();}
   if(edge(8))toggleFullscreen();
-  if(state==='title'&&infoPopup){if(edge(0)||edge(1)||edge(9)){infoPopup=null;SFX.item();vibe(12);}}
+  /* shoulders/triggers (4-7) and stick clicks (10/11) were the last dead pad
+     buttons: shoulders cycle menus and dash in play, stick clicks confirm in
+     menus and pause/mute in play. One handled extra press must not also fall
+     through to the face-button branch below in the same frame. */
+  const prevEdge=edge(4)||edge(6),nextEdge=edge(5)||edge(7),stickEdge=edge(10)||edge(11);
+  let extraHandled=false;
+  if(prevEdge||nextEdge||stickEdge){
+    const d=prevEdge?-1:1;extraHandled=true;
+    if(state==='title'&&infoPopup){infoPopup=null;SFX.item();vibe(12);}
+    else if(state==='title'&&skinPopup){
+      if(stickEdge)pickSkin(skinView);
+      else{skinView=(skinView+d+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}}
+    else if(choosing){
+      if(stickEdge)pickUpgrade(padChoice);
+      else{padChoice=(padChoice+d+choices.length)%choices.length;SFX.item();vibe(10);}}
+    else if(state==='play'&&paused){
+      if(stickEdge)activatePause(pauseChoice>=0?pauseChoice:7);
+      else{pauseChoice=pauseChoice<0?(d>0?0:9):(pauseChoice+d+10)%10;SFX.item();vibe(10);}}
+    else if(state==='play'){
+      if(prevEdge||nextEdge)tryDash();
+      else if(edge(10)){paused=true;pauseChoice=-1;clearInput();}
+      else{setMuted(!muted);vibe(14);}}
+    else if(state==='title'){
+      if(stickEdge)activateTitle(titleChoice>=0?titleChoice:5);
+      else{cycleTitleFocus(d);SFX.item();vibe(10);}}
+    else if(state==='over'&&performance.now()-overAt>800){
+      if(stickEdge)activateOver(overChoice>=0&&!(overChoice===0&&revived)?overChoice:1);
+      else{cycleOverFocus(d);SFX.item();vibe(10);}}
+  }
+  if(extraHandled){}
+  else if(state==='title'&&infoPopup){if(edge(0)||edge(1)||edge(9)){infoPopup=null;SFX.item();vibe(12);}}
   else if(state==='title'&&skinPopup){
     if(edge(14)||edge(15)||sL||sR){skinView=(skinView+((edge(14)||sL)?-1:1)+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
     else if(edge(12)||edge(13)||sU||sD){skinView=(skinView+2)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
