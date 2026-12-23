@@ -1674,6 +1674,12 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      contact hit. It gets 0.65s groggy (no contact, no fire), is nudged away,
      and a close wake pays a small escape bonus. */
   const wakeEnemy=e=>{if(e.type==='boss'||e.wakeT>0)return;e.wakeT=.65;e.fire=Math.max(e.fire,.65);e.chainSlipped=false;e.volleyWait=false;e.bait=null; // waking resets the fire timer, so a volley queue slot from before the stun/slip no longer exists — the ⏳ ring must not claim it is still next to shoot; the aim-bait spot from before the CC is stale the same way, the next telegraph records a fresh one
+    /* a pass completed while stunned/slipping never reaches the flyby check
+       (the CC branches return early), so flyDone stayed unset and the bonus
+       paid on the first normal frame after waking below the banana — for a
+       pass that could not have hit, sometimes stacked on the wake-escape
+       bonus. Waking already past the pass line closes the flyby unpaid. */
+    if(e.y>P.y+90||(e.pat==='cross'&&(e.x<-90||e.x>W+90)))e.flyDone=true;
     const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);
     if(d<125){const dir=dx===0?(P.x<W/2?1:-1):Math.sign(dx);e.x=clamp(e.x+dir*52,50,W-50);if(e.homeX)e.homeX=clamp(e.x,90,W-90);
       /* wake-escape pay only when the waking enemy could actually have hit:
@@ -1777,11 +1783,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         but minD kept updating through them, so an enemy that brushed past
         during revive invuln (or a jump pad, or a dash) still paid the close
         -flyby bonus once it crossed the pass line after the state ended.
-        Recording only vulnerable proximity matches near-miss/thread/bait. */
-     if(e.type!=='boss'&&invuln<=0&&jumpT<=0&&dashT<=0)e.minD=Math.min(e.minD==null?1e9:e.minD,fd);
+        Recording only vulnerable proximity matches near-miss/thread/bait.
+        The groggy wake-up grace is the same kind of safe pass: contact is
+        off while wakeT runs, so proximity then must not record or pay. */
+     if(e.type!=='boss'&&invuln<=0&&jumpT<=0&&dashT<=0&&!(e.wakeT>0))e.minD=Math.min(e.minD==null?1e9:e.minD,fd);
      const passed=e.y>P.y+90||(e.pat==='cross'&&(e.x<-90||e.x>W+90));
      if(passed&&!e.flyDone){e.flyDone=true;
-       if(flyCd<=0&&invuln<=0&&jumpT<=0&&dashT<=0&&e.minD>=55&&e.minD<=125){flyLv++;flyCd=1.2;const pts=100+flyLv*50;score+=pts;addFever(10);
+       if(flyCd<=0&&invuln<=0&&jumpT<=0&&dashT<=0&&!(e.wakeT>0)&&e.minD>=55&&e.minD<=125){flyLv++;flyCd=1.2;const pts=100+flyLv*50;score+=pts;addFever(10);
          flyFx={x:e.x,y:Math.min(e.y,P.y+40),t:.65};
          popup(P.x,P.y-178,'🪽 근접 비행 ×'+flyLv+'! +'+pts,'#ffd7a8',true);
          burst(e.x,Math.min(e.y,P.y+40),'#ffd7a8',22,320);beep(1175,.16,'triangle',.09,392);vibe(22);}}}
