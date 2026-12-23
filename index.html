@@ -1795,7 +1795,12 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     if(dashT>0&&d<82){score+=15;addFever(2);burst(s.x,s.y,'#ffe9a8',10,260);popup(s.x,s.y-34,'💨 대시 소거 +15','#ffe9a8',false);beep(1320,.08,'triangle',.06,420);return false;} // dashing through a shot grazes it away: escape becomes offense
     if(twinT>0&&segDist(prevX-twin.x,prevY-twin.y,s.x-twin.x,s.y-twin.y,0,0)<34){twinT=0;burst(twin.x,twin.y,'#c4b5fd',36,380);popup(twin.x,twin.y-90,'👥 분신이 대신 맞았어요!','#c4b5fd',true);hitstop=Math.max(hitstop,.05);beep(660,.25,'triangle',.12,-220);vibe(35);return false;}
     if(d<29){hurt(s.x,s.y,s.kind==='ice'?'고드름에 맞았어요':'눈덩이에 맞았어요');return false;}
-    if(!s.near&&d<92&&s.vy>0){s.near=true;nearChain++;nearT=5;runNear++;runMaxNear=Math.max(runMaxNear,nearChain);missionAdd('near');const perfect=d<58,clutch=lives===1&&shield<=0;addFever((perfect?18:12)*(clutch?2:1));if(clutch)popup(P.x,P.y-124,'💛 클러치! 피버 2배','#ffd7e2',true);const pts=(10+Math.min(nearChain,10)*5)*(perfect?2:1)*(feverT>0?2:1);if(perfect){slowT=Math.max(slowT,.28);popup(P.x+120,P.y-130,'퍼펙트 회피!','#ffd94d',true);}score+=pts;popup(P.x,P.y-84,'아슬아슬 ×'+nearChain+' +'+pts,'#bdefff',nearChain>=3);SFX.near(nearChain,perfect);vibe(12);if(nearChain%5===0)wavePending=true;}
+    /* near-miss pays for risk actually taken: thread/bait/flyby already refuse
+       to pay while invulnerable or airborne, but near-miss did not — a jump pad
+       (1.15s airborne invuln) farmed chain, mission and daily progress from
+       shots that could not hit. Same guard here; the shot stays unmarked, so
+       if invuln ends while it is still beside the banana it can still pay. */
+    if(!s.near&&d<92&&s.vy>0&&invuln<=0&&jumpT<=0){s.near=true;nearChain++;nearT=5;runNear++;runMaxNear=Math.max(runMaxNear,nearChain);missionAdd('near');const perfect=d<58,clutch=lives===1&&shield<=0;addFever((perfect?18:12)*(clutch?2:1));if(clutch)popup(P.x,P.y-124,'💛 클러치! 피버 2배','#ffd7e2',true);const pts=(10+Math.min(nearChain,10)*5)*(perfect?2:1)*(feverT>0?2:1);if(perfect){slowT=Math.max(slowT,.28);popup(P.x+120,P.y-130,'퍼펙트 회피!','#ffd94d',true);}score+=pts;popup(P.x,P.y-84,'아슬아슬 ×'+nearChain+' +'+pts,'#bdefff',nearChain>=3);SFX.near(nearChain,perfect);vibe(12);if(nearChain%5===0)wavePending=true;}
     return s.y<H+50&&s.y>-80&&s.x>-60&&s.x<W+60;
   });
   if(wavePending&&state==='play'){wavePending=false;let cleared=0;
