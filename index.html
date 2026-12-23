@@ -229,7 +229,9 @@ function missionAdd(k){missions.forEach(m=>{if(m.k===k&&m.done<m.n){m.done++;if(
  store.set('bananaMissions',missions);}
 const starsBg=Array.from({length:110},()=>({x:Math.random()*720,y:Math.random()*300,r:.8+Math.random()*2,ph:Math.random()*6.28}));
 const houses=Array.from({length:9},(_,i)=>({x:20+i*82,w:52+((i*37)%28),h:44+((i*53)%40),ph:i*1.7}));
-const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let REDUCED=false;{const mq=matchMedia('(prefers-reduced-motion: reduce)');REDUCED=mq.matches;
+  const onMq=e=>{REDUCED=!!e.matches;}; // live OS toggle: turning reduced-motion on mid-run must calm shake/flash/run-cycle at once, not next reload
+  if(mq.addEventListener)mq.addEventListener('change',onMq);else if(mq.addListener)mq.addListener(onMq);}
 let settings=(()=>{const raw=store.get('bananaSettings',{}),o=plainObj(raw)?raw:{};
   if(!plainObj(raw))saveRecovered=true;
   if(o.sens!==undefined&&![0.95,1.28,1.6].includes(o.sens))saveRecovered=true;
