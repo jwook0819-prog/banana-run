@@ -440,9 +440,12 @@ function revive(){if(state!=='over'||revived)return;revived=true;lives=1;pressur
   /* revive safe zone: shots/enemies were cleared, but icicle strike zones, a rolling snowball,
      a candy gate, blizzard wind, pending spawns and a close boss could still kill the 1-life
      banana the frame invincibility ended. Clear/delay everything that can reach the revive spot. */
-  const cleared=shots.length;shots=[];pendingSpawns=[];
+  const cleared=shots.length;shots=[];pendingSpawns=[];wavePending=false; // a near-miss wave queued by the fatal frame must not blast (and pay) after revive
   enemies=enemies.filter(e=>e.type==='boss'||Math.hypot(e.x-P.x,e.y-P.y)>280);
-  enemies.forEach(e=>{e.fire=Math.max(e.fire||0,1.4);if(e.bait)e.bait=null;});
+  /* delaying every fire timer to 1.4s also cancels any volley queue slot from
+     before death — the ⏳ ring used to survive revive and claim a shot was
+     imminent from an enemy that could not fire for over a second */
+  enemies.forEach(e=>{e.fire=Math.max(e.fire||0,1.4);e.volleyWait=false;if(e.bait)e.bait=null;});
   if(boss&&boss.y>P.y-420)boss.y=P.y-420;
   strikes=strikes.filter(z=>Math.hypot(z.x-P.x,z.y-P.y)>z.r+90);
   snowballs=snowballs.filter(b=>Math.abs(b.x-P.x)>300||b.y<P.y-360);
@@ -1646,7 +1649,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     bs.px=bs.x;bs.py=bs.y;bs.x+=bs.vx*dt;bs.y+=bs.vy*dt;
     if(Math.random()<.75*quality*pf)parts.push({x:bs.x+rnd(-8,8),y:bs.y+rnd(-8,8),vx:rnd(-35,35),vy:rnd(35,95),t:rnd(.25,.45),r:rnd(2,4),col:'rgba(255,255,255,.95)'});
     const e=bs.target;
-    if(e&&!e.dead&&!(e.slipT>0)&&!(e.stunT>0)&&!(e.wakeT>0)&&segDist(bs.px-e.x,bs.py-e.y,bs.x-e.x,bs.y-e.y,0,0)<46){e.stunT=1.5; /* target stunned after launch: no second +60 and no shortening a longer stun to 1.5s; target entered wake grace after launch: the snowball passes through instead of farming the regrog */e.fire=Math.max(e.fire,1.9);e.flash=.14;
+    if(e&&enemies.includes(e)&&!e.dead&&!(e.slipT>0)&&!(e.stunT>0)&&!(e.wakeT>0)&&segDist(bs.px-e.x,bs.py-e.y,bs.x-e.x,bs.y-e.y,0,0)<46){e.stunT=1.5; /* a target removed by the revive safe-zone filter is no longer in the world: the in-flight snowball used to stun that ghost for +60 */ /* target stunned after launch: no second +60 and no shortening a longer stun to 1.5s; target entered wake grace after launch: the snowball passes through instead of farming the regrog */e.fire=Math.max(e.fire,1.9);e.flash=.14;
       score+=60;addFever(5);popup(e.x,e.y-92,'⛄ 눈친구 눈덩이! 기절 +60','#bdefff',true);
       burst(e.x,e.y,'#ffffff',30,360);burst(e.x,e.y,'#7ee2ff',18,280);beep(1180,.2,'triangle',.1,-520);vibe(26);return false;}
     return bs.t>0&&bs.x>-70&&bs.x<W+70&&bs.y>-90&&bs.y<H+70;});
@@ -2532,7 +2535,7 @@ function drawEnemy(e){
      ring through the whole crowd control and groggy wake, claiming a shot
      was imminent from an enemy that cannot fire. Wake/retreat clear the flag
      in update; this keeps the ring off while CC is still running. */
-  if(state==='play'&&e.volleyWait&&e.y>40&&e.y<P.y-120&&!(e.stunT>0)&&!(e.slipT>0)&&!(e.wakeT>0)&&!e.retreat){ctx.save();ctx.globalAlpha=settings.calm?.95:.72+.28*Math.sin(t*10);
+  if(state==='play'&&e.volleyWait&&e.fire<.38&&e.y>40&&e.y<P.y-120&&!(e.stunT>0)&&!(e.slipT>0)&&!(e.wakeT>0)&&!e.retreat){ctx.save(); // ring only while the queued shot is actually inside its telegraph windowctx.globalAlpha=settings.calm?.95:.72+.28*Math.sin(t*10);
     ctx.strokeStyle='#ffb454';ctx.lineWidth=4;ctx.setLineDash([9,8]);ctx.lineDashOffset=-t*65;
     ctx.beginPath();ctx.arc(e.x,e.y-4,58,0,TAU);ctx.stroke();ctx.setLineDash([]);
     text('⏳',e.x,e.y-92,24,'#8a4b00','center',900);ctx.restore();}
