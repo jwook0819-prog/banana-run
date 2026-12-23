@@ -65,15 +65,19 @@ let best=safeInt(store.get('bananaDashBest',0),0,0,999999999);
 let bestTime=safeNum(store.get('bananaDashBestTime',0),0,0,86400);
 
 /* ---------- audio (tiny synth, starts on first tap) ---------- */
-let AC=null,muted=safeBool(store.get('bananaMuted',false),false),masterOut=null,activeVoices=0; // voice cap + master compressor: dense events must not pile up oscillators into crackle / frame drops
+let AC=null,muted=safeBool(store.get('bananaMuted',false),false),masterOut=null,activeVoices=0,audioResumeAt=0; // voice cap + master compressor: dense events must not pile up oscillators into crackle / frame drops
 function setMuted(v){muted=!!v;store.set('bananaMuted',muted);} // mute choice survives reloads and Verse8 re-entry
-function audio(){if(AC&&AC.state==='closed'){AC=null;masterOut=null;activeVoices=0;} // a closed context can never resume: rebuild it on the next user gesture instead of leaving every sound button permanently silent
+function resumeAudio(force){if(!AC||(AC.state!=='suspended'&&AC.state!=='interrupted'))return;
+  const now=performance.now();if(!force&&now-audioResumeAt<1000)return;audioResumeAt=now;
+  try{const r=AC.resume();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+function audio(){if(AC&&AC.state==='closed'){AC=null;masterOut=null;activeVoices=0;audioResumeAt=0;} // a closed context can never resume: rebuild it on the next user gesture instead of leaving every sound button permanently silent
   if(!AC){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();AC=ctx;
     const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=6;comp.connect(ctx.destination);
     masterOut=ctx.createGain();masterOut.gain.value=.9;masterOut.connect(comp);
     ctx.onstatechange=()=>{if(AC===ctx&&ctx.state==='interrupted')interruptPause();};}catch(e){AC=null;masterOut=null;}}
-  if(AC&&(AC.state==='suspended'||AC.state==='interrupted')){try{const r=AC.resume();if(r&&r.catch)r.catch(()=>{});}catch(e){}}}
-function beep(f,d,type,g,slide,pan){if(!AC||muted||AC.state==='interrupted'||AC.state==='closed')return; // never pile notes into a frozen interrupted context
+  resumeAudio(true);}
+function beep(f,d,type,g,slide,pan){if(!AC||muted)return;
+  if(AC.state!=='running'){if(AC.state==='suspended')resumeAudio();return;} /* a suspended clock is frozen: scheduling there piles every BGM/SFX note at one instant and bursts them all on resume, so drop the note and retry recovery at most once a second */
   if(activeVoices>=24||(activeVoices>=16&&(g||.12)<.04))return; // drop quiet BGM-layer notes first, keep hit/item feedback audible
   activeVoices++;
   const t=AC.currentTime,o=AC.createOscillator(),v=AC.createGain();
