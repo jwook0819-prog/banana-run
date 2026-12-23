@@ -1208,10 +1208,15 @@ function pollPad(){
       else{cycleOverFocus(d);SFX.item();vibe(10);}}
   }
   if(extraHandled){}
-  else if(state==='title'&&infoPopup){if(edge(0)||edge(1)||edge(9)){infoPopup=null;SFX.item();vibe(12);}}
+  /* last dead pad buttons: X did nothing in live play, X/Y did nothing in
+     the character/info popups, and Start did nothing during upgrade choice.
+     X dashes with A/B, X/Y cycle characters, any face button closes info,
+     and Start answers that a card must be picked instead of sitting dead. */
+  else if(state==='title'&&infoPopup){if(edge(0)||edge(1)||edge(2)||edge(3)||edge(9)){infoPopup=null;SFX.item();vibe(12);}}
   else if(state==='title'&&skinPopup){
     if(edge(14)||edge(15)||sL||sR){skinView=(skinView+((edge(14)||sL)?-1:1)+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
     else if(edge(12)||edge(13)||sU||sD){skinView=(skinView+2)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
+    else if(edge(2)||edge(3)){skinView=(skinView+(edge(2)?-1:1)+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
     else if(edge(0))pickSkin(skinView);
     else if(edge(1)||edge(9)){skinPopup=false;skinView=profile.skin;SFX.item();vibe(12);}}
   else if(choosing){
@@ -1220,7 +1225,8 @@ function pollPad(){
     else if(edge(0))pickUpgrade(padChoice);
     else if(edge(2))pickUpgrade(0);
     else if(edge(3))pickUpgrade(1);
-    else if(edge(1))pickUpgrade(2);}
+    else if(edge(1))pickUpgrade(2);
+    else if(edge(9)){chooseMsgT=1.6;vibe(12);}}
   else if(state==='play'&&paused){
     if(edge(12)||edge(14)||sU||sL){pauseChoice=pauseChoice<0?9:(pauseChoice+9)%10;SFX.item();vibe(10);}
     else if(edge(13)||edge(15)||sD||sR){pauseChoice=pauseChoice<0?0:(pauseChoice+1)%10;SFX.item();vibe(10);}
@@ -1231,7 +1237,7 @@ function pollPad(){
   else if(state==='play'){
     if(edge(9)){paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
     clearInput();}
-    else if(edge(0)||edge(1))tryDash();
+    else if(edge(0)||edge(1)||edge(2))tryDash();
     else if(edge(3)){setMuted(!muted);vibe(14);}}
   else if(state==='title'){
     if(edge(12)||edge(13)||edge(14)||edge(15)||sU||sD||sL||sR){moveTitleFocus((edge(12)||sU)?'u':(edge(13)||sD)?'d':(edge(14)||sL)?'l':'r');SFX.item();vibe(10);}
