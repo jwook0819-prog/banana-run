@@ -3402,7 +3402,7 @@ function drawSkinPopup(){
     if(im)ctx.drawImage(im,cx+60,cy+8,140,140);else text('🍌',cx+130,cy+82,90,'#ffe9a8');ctx.restore();
     if(locked)text('🔒',cx+216,cy+44,40,'#fff');
     text(SKINS[i].name,cx+130,cy+172,30,'#fff','center',900,232);
-    text(sel?'✓ 선택 중':locked?'🪙 '+SKINS[i].need+'개':'눌러서 선택',cx+130,cy+206,26,sel?'#dcfce7':'#ffe9a8','center',800,232);}
+    text(sel?'✓ 선택 중':locked?'🪙 '+SKINS[i].need+'개 · '+(SKINS[i].need-profile.coins)+'개 부족':'눌러서 선택',cx+130,cy+206,26,sel?'#dcfce7':'#ffe9a8','center',800,232);} /* locked cards named only the price: 보유 at the popup foot forced mental subtraction per card — the shortfall is the actionable number */
   text(skinPopupMsg||('보유 🪙 '+profile.coins+'개'),W/2,940,26,'#ffe9a8','center',800,540);
 }
 function drawInfoPopup(){
