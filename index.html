@@ -281,14 +281,16 @@ const dailyProgress=()=>Math.max(0,_dailyCounters()[dailyGoal.k]-dailyBase[daily
    then leave today's challenge earnable on top of it. */
 function checkDaily(){if(dailyDone||state!=='play'||dailyProgress()<dailyGoal.n)return;refreshDaily(true);if(dailyDone||dailyProgress()<dailyGoal.n)return;dailyDone=true;dailyReward=30;store.set('bananaDailyDone',dailyKey);score+=1000;profile.coins+=30; /* remember the pay until its banner actually draws: completing the goal on the death frame (or behind a hazard banner) queued the banner, then the result frame cleared the queue and the +1000/🪙30 paid silently — the result line names it instead, like the streak reward */saveProfile();setBanner('📅 도전 완료! +1000 🪙+30','보상 코인 30개 · 내일 새 도전이 와요',2.4,2);burst(P.x,P.y,'#57e6a9',46,430);SFX.item();vibe(60);}
 /* achievements: persistent milestones, +20 coins each — long-term goals beyond one run */
-const ACH=[{id:'first',txt:'첫 달리기',ok:()=>profile.runs+(runsCounted?0:((survive||0)>=5?1:0))>=1},
-{id:'run10',txt:'10판 달리기',ok:()=>profile.runs+(runsCounted?0:((survive||0)>=5?1:0))>=10}, /* like 'first' (and kill/time, which count the unsettled slice): profile.runs only banks at settle, so the 10th run itself never unlocked this in play — it paid silently behind the result screen instead of popping at 5s */
-{id:'surv60',txt:'60초 생존',ok:()=>Math.max(bestTime,survive||0)>=60},
-{id:'surv120',txt:'120초 생존',ok:()=>Math.max(bestTime,survive||0)>=120},
-{id:'coin200',txt:'코인 200개',ok:()=>profile.coins>=200},
-{id:'kill50',txt:'누적 격추 50기',ok:()=>profile.kills+Math.max(0,(kills||0)-settledKills)>=50},
-{id:'time600',txt:'총 생존 10분',ok:()=>profile.time+Math.max(0,Math.floor(survive||0)-settledTime)>=600},
-{id:'gold',txt:'황금 바나나 해금',ok:()=>profile.coins>=400}];
+/* prog mirrors ok()'s counting (unsettled slice included) so the panel can
+   show how close each locked achievement is, like the mission/daily panels */
+const ACH=[{id:'first',txt:'첫 달리기',ok:()=>profile.runs+(runsCounted?0:((survive||0)>=5?1:0))>=1,prog:()=>[Math.min(1,profile.runs+(runsCounted?0:((survive||0)>=5?1:0))),1]},
+{id:'run10',txt:'10판 달리기',ok:()=>profile.runs+(runsCounted?0:((survive||0)>=5?1:0))>=10,prog:()=>[Math.min(10,profile.runs+(runsCounted?0:((survive||0)>=5?1:0))),10]}, /* like 'first' (and kill/time, which count the unsettled slice): profile.runs only banks at settle, so the 10th run itself never unlocked this in play — it paid silently behind the result screen instead of popping at 5s */
+{id:'surv60',txt:'60초 생존',ok:()=>Math.max(bestTime,survive||0)>=60,prog:()=>[Math.min(60,Math.floor(Math.max(bestTime,survive||0))),60]},
+{id:'surv120',txt:'120초 생존',ok:()=>Math.max(bestTime,survive||0)>=120,prog:()=>[Math.min(120,Math.floor(Math.max(bestTime,survive||0))),120]},
+{id:'coin200',txt:'코인 200개',ok:()=>profile.coins>=200,prog:()=>[Math.min(200,profile.coins),200]},
+{id:'kill50',txt:'누적 격추 50기',ok:()=>profile.kills+Math.max(0,(kills||0)-settledKills)>=50,prog:()=>[Math.min(50,profile.kills+Math.max(0,(kills||0)-settledKills)),50]},
+{id:'time600',txt:'총 생존 10분',ok:()=>profile.time+Math.max(0,Math.floor(survive||0)-settledTime)>=600,prog:()=>[Math.min(600,profile.time+Math.max(0,Math.floor(survive||0)-settledTime)),600]},
+{id:'gold',txt:'황금 바나나 해금',ok:()=>profile.coins>=400,prog:()=>[Math.min(400,profile.coins),400]}];
 let achDone=(()=>{const raw=store.get('bananaAch',[]);if(!Array.isArray(raw)){saveRecovered=true;return[];}
   const known=new Set(ACH.map(a=>a.id)),out=[...new Set(raw.filter(id=>known.has(id)))];
   if(out.length!==raw.length)saveRecovered=true;return out;})();
@@ -3391,8 +3393,8 @@ function drawInfoPopup(){
   panel(60,300,600,680,36,'#7b4bb7','#ffd94d');
   candyChip(576,320,64,64,32,'#ff5c9e','#fff');text('✕',608,354,36,'#fff','center',900);
   if(infoPopup==='ach'){text('🏅 업적 '+achDone.length+'/'+ACH.length,W/2,362,42,'#fff','center',900,420);
-    ACH.forEach((a,i)=>{const done=achDone.includes(a.id);
-      text((done?'✓ ':'· ')+a.txt+(done?'':' · +20코인'),W/2,432+i*54,30,done?'#a7f3d0':'#eaf6ff','center',800,540);});}
+    ACH.forEach((a,i)=>{const done=achDone.includes(a.id),pr=done?null:a.prog();
+      text((done?'✓ ':'· ')+a.txt+(done?'':' '+pr[0]+'/'+pr[1]+' · +20코인'),W/2,432+i*54,30,done?'#a7f3d0':'#eaf6ff','center',800,540);});}
   else if(infoPopup==='daily'){text('📅 오늘의 도전',W/2,362,42,'#fff','center',900,420);
     text(dailyGoal.txt,W/2,470,44,'#ffd94d','center',900,540);
     text(dailyDone?'✓ 완료! 내일 새 도전':'보상 🪙 30개 · 점수 +1000',W/2,550,30,'#eaf6ff','center',800,540);
