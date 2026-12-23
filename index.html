@@ -1639,8 +1639,8 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       for(let x=70;x<W;x+=92)if(Math.abs(x-gap)>105)items.push({kind:'tree',x,y:-80,r:44,rot:rnd(-.1,.1),wall:true});
       wallGap={x:gap,t:4.2};
       popup(gap,300,'▼ 틈으로!','#57e6a9',true);
-    }else{const gx=rnd(130,W-130); // gift/item line teaches a safe path
-      for(let i=0;i<5;i++)items.push({kind:i===2?'star':'candy',x:gx+Math.sin(i)*36,y:-70-i*105,r:30,ph:i});}}
+    }else{const gx=safeDropX(rnd(130,W-130));helpDry=0; // gift/item line teaches a safe path — but it used to pick a raw random lane, bypassing the safe-lane guarantee every other star/candy source shares: aligned with a tree lane (same scroll speed) the whole line stayed unreachable. It also left the pity counter running, so a forced help drop followed a line of five.
+      for(let i=0;i<5;i++)items.push({kind:i===2?'star':'candy',x:gx+Math.sin(i)*36,y:-70-i*105,r:30,ph:i,safe:true});}}
   if(wallGap){wallGap.t-=dt;if(wallGap.t<=0||!items.some(i=>i.wall))wallGap=null;}
   pendingSpawns=pendingSpawns.filter(p=>{p.t-=dt;if(p.t<=0){makeEnemy(p);return false;}return true;});
   spawnE-=dt;const breathe=(survive%45)>41;if(spawnE<=0){if(!breathe&&!boss&&enemies.length+pendingSpawns.length<enemyCap())spawnEnemy();spawnE=Math.max(.34,1.10-.68*diff())*mode().spawn/pressure/(1+overdrive()*.05)*rnd(.75,1.25)*(breathe?2.2:1);}
