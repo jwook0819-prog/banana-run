@@ -713,8 +713,9 @@ function tryDash(tap){if(state!=='play'||paused||choosing)return;
   if(dashCd>0){ // dash input buffer: a dash pressed just before cooldown ends is remembered, never eaten
     if(dashCd<=.38){dashBufferT=.5;dashBufferTap=tap?{x:tap.x,y:tap.y}:null;popup(P.x,P.y-150,'💨 대시 예약!','#7ee2ff',false);beep(1175,.07,'triangle',.035,196);}return;}
   dashBufferT=0;dashBufferTap=null;
-  // perfect dash: dashing at the last moment, when a shot is truly about to hit, pays off — slow-mo, score, cooldown refund
-  let perfect=false;for(const sh of shots){const v2=sh.vx*sh.vx+sh.vy*sh.vy;if(!v2)continue;
+  // perfect dash: dashing at the last moment, when a shot is truly about to hit, pays off — slow-mo, score, cooldown refund.
+  // Already invulnerable/airborne dashes earn no perfect bonus: that shot could not have hit anyway.
+  let perfect=false;if(invuln<=0&&jumpT<=0)for(const sh of shots){const v2=sh.vx*sh.vx+sh.vy*sh.vy;if(!v2)continue;
     const tt=((P.x-sh.x)*sh.vx+(P.y-sh.y)*sh.vy)/v2;if(tt<0||tt>.45)continue;
     if(Math.hypot(P.x-(sh.x+sh.vx*tt),P.y-(sh.y+sh.vy*tt))<46){perfect=true;break;}}
   noDashT=0;dashCoinN=0;dashSeq++;dashT=.28;dashCd=dashCdMax*(perfect?.55:1);
@@ -1436,7 +1437,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     if(!st.hit&&st.t<=0){st.hit=true;const d=Math.hypot(P.x-st.x,P.y-st.y);
       burst(st.x,st.y,'#bdefff',30,380);burst(st.x,st.y,'#ffffff',18,300);shake=Math.max(shake,5);beep(1180,.22,'triangle',.1,-760);vibe(28);
       if(d<st.r&&jumpT<=0)hurt(st.x,st.y,'하늘 고드름 낙하에 맞았어요');
-      else if(d<st.r+58){score+=80;addFever(7);popup(st.x,st.y-96,'🧊 낙하 아슬아슬 +80','#bdefff',true);}}
+      else if(d<st.r+58&&invuln<=0&&jumpT<=0){score+=80;addFever(7);popup(st.x,st.y-96,'🧊 낙하 아슬아슬 +80','#bdefff',true);}} // near-impact pay only when the icicle could actually have hit
     return st.t>-.34&&st.y<H+140;});
   if(state!=='play')return; // a fatal hazard ends this substep: no movement, spawns, shots or pickups may score after settlement
   /* blizzard gust event: telegraphed sideways push the player must counter */
@@ -1532,16 +1533,18 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* headwind brace: a blizzard gust shoves the banana sideways for 3.2s. Merely
      being pushed is free, but actively steering against it (target or velocity
      opposed to the wind) for 1.4s pays an escalating bonus + fever + dash refill.
-     Cocoa immunity and airborne time do not count — the risk must be real. */
+     Cocoa immunity, airborne time and invulnerable time do not count — the
+     risk must be real. Bracing while invulnerable freezes the streak instead
+     of earning or decaying it, matching the other risk streaks. */
   if(windT>0&&cocoaT<=0&&jumpT<=0){
     const against=(P.tx-P.x)*windDir<-45||P.vx*windDir<-55;
-    if(against){windBraceT+=pdt;
+    if(against&&invuln<=0){windBraceT+=pdt;
       if(Math.random()<.6*quality*ppf)parts.push({x:P.x+windDir*rnd(34,58),y:P.y+rnd(-54,54),vx:-windDir*rnd(160,280),vy:rnd(-30,60),t:rnd(.28,.5),r:rnd(2,4.5),col:'rgba(126,226,255,.95)'});
       if(windBraceT>=1.4){windBraceT=0;windBraceLv++;const pts=220+110*(windBraceLv-1);score+=pts;addFever(14);dashCd=0;dashReadyT=.55;
         popup(clamp(P.x,215,W-215),Math.max(430,P.y-170),'🌬 역풍 ×'+windBraceLv+'! +'+pts+' · 대시 충전','#7ee2ff',true);
         waves.push({x:P.x,y:P.y,r:58,t:.5});burst(P.x-windDir*40,P.y,'#7ee2ff',30,360);
         beep(740*Math.pow(2,Math.min(windBraceLv,6)/6),.18,'triangle',.11,370);vibe(28);}}
-    else windBraceT=Math.max(0,windBraceT-pdt*1.6);
+    else if(!against)windBraceT=Math.max(0,windBraceT-pdt*1.6);
   }else if(windT<=0)windBraceT=0;
   /* snow buddy trails with spring lag, flips side when banana hugs an edge */
   {const side=P.x<W*.32?105:-105,bx=clamp(P.x+side,52,W-52),by=clamp(P.y+82,300,H-64);
@@ -1858,7 +1861,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         if(mixKinds.length>=3){mixLv++;const pts=300+mixLv*150;score+=pts;addFever(18);dashCd=0;dashReadyT=.55;waves.push({x:P.x,y:P.y,r:76,t:.55});
           popup(P.x,P.y-196,'🌈 아이템 믹스 ×'+mixLv+'! +'+pts+' · 대시 충전','#ffd94d',true);burst(P.x,P.y,'#ff9ad5',38,420);beep(1047,.28,'triangle',.13,523);vibe(42);mixKinds=[];mixT=0;}
         else popup(it.x,it.y-72,'🌈 믹스 '+mixKinds.length+'/3 · 다른 아이템을 모으세요','#ffd7e2',true);}}
-      if(it.kind!=='coin'&&shots.some(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<175)){score+=120;addFever(10);popup(P.x,P.y-150,'🎁 위험 수집 보너스! +120','#ffd94d',true);burst(P.x,P.y,'#ffd94d',24,360);beep(1047,.22,'triangle',.12,523);}
+      if(it.kind!=='coin'&&invuln<=0&&jumpT<=0&&shots.some(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<175)){score+=120;addFever(10);popup(P.x,P.y-150,'🎁 위험 수집 보너스! +120','#ffd94d',true);burst(P.x,P.y,'#ffd94d',24,360);beep(1047,.22,'triangle',.12,523);} // risk-grab pay only when nearby fire could actually hit
       score+=30;return false;
     }
     if(it.y>=H+100){if(it.kind==='coin'){coinGroupMiss(it);if(it.ember&&emberTotal>0){emberTotal=0;emberGot=0;popup(P.x,P.y-150,'🔥 잔불 하나 놓쳤어요','#ffb347',false);}}return false;}return true;
