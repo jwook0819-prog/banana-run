@@ -125,7 +125,7 @@ const SFX={shoot:()=>beep(880,.07,'square',.03,-500),hit:()=>beep(160,.25,'sawto
 
 /* ---------- state ---------- */
 let state='title';let quality=1,frameEMA=16; // adaptive quality for low-end devices // title | play | over
-let t=0,scroll=0,shake=0,flash=0,banner=null,bannerQ=null,aimSet=new Set(),hitDirT=0,hitAng=-Math.PI/2,hitShield=false;
+let t=0,scroll=0,shake=0,flash=0,banner=null,bannerQ=null,seasonBanner=null,aimSet=new Set(),hitDirT=0,hitAng=-Math.PI/2,hitShield=false;
 let score,dist,lives,shield,weapon,invuln,kills,survive,spawnE,spawnO,spawnI,shootT,speedUpT;
 let nearChain=0,milestone=0,centuryLv=0,gradeLv=0,gradeFxT=0,overLv=0,overFxT=0,bestLive=false,paused=false,resumeT=0,bgmT=0,bgmStep=0,trailT=0;
 let runNear=0,runItems=0,runMaxNear=0,runMaxCoin=0,runFever=0,runKills0=0,killChain=0,killChainT=0,interceptCd=0,interceptChain=0,interceptChainT=0,weaponExtendN=0,finaleWarned=false,slowT=0,clockT=0,clockEndPending=false,bestWarn=false,patternT=14,deathCause='',streakReward=0,dailyReward=0,coins=0,coinChain=0,coinChainT=0,hitstop=0,spawnC=1.2;
@@ -149,18 +149,28 @@ let countedRun=false,runsCounted=false,settledTime=0,settledKills=0;
    pickSkin deletes the queue first, so an own choice still wins. */
 const saveProfile=()=>store.set('bananaProfile','skin' in pendingSync?{...profile,skin:pendingSync.skin}:profile);
 const SKINS=[{name:'산타 바나나',need:0,hat:'#e5322d',shoe:'#f43f35'},{name:'루돌프 바나나',need:80,hat:'#2e9e5b',shoe:'#7a4a16'},{name:'민트 바나나',need:200,hat:'#14b8a6',shoe:'#0d9488'},{name:'황금 바나나',need:400,hat:'#7c3aed',shoe:'#d97706'}];
+const SEASONS=[{icon:'❄️',name:'겨울',chip:'❄️ 크리스마스 눈길',title:'❄️ 크리스마스 눈길',sub:'겨울 설원으로 바뀌었어요'},{icon:'🌸',name:'봄',chip:'🌸 벚꽃 꽃길',title:'🌸 벚꽃 꽃길',sub:'봄 꽃길로 바뀌었어요 — 몬스터도 달라져요'},{icon:'🏖️',name:'여름',chip:'🏖️ 트로피컬 비치 로드',title:'🏖️ 트로피컬 비치 로드',sub:'여름 해변으로 바뀌었어요 — 몬스터도 달라져요'},{icon:'🍁',name:'가을',chip:'🍁 단풍 숲길',title:'🍁 단풍 숲길',sub:'가을 단풍길로 바뀌었어요 — 몬스터도 달라져요'}]; // 45s cycle: 0 winter → 1 spring → 2 summer → 3 autumn
+const BOSSES=[{icon:'👑',name:'눈사람 왕',core:'rgba(255,90,120,.72)',bar:'#ff4d6d'},{icon:'🌺',name:'벚꽃 정령왕',core:'rgba(255,105,180,.82)',bar:'#ff6ec7'},{icon:'🦀',name:'크랩 대왕',core:'rgba(64,224,208,.85)',bar:'#2dd4bf'},{icon:'🎃',name:'호박 마왕',core:'rgba(255,160,60,.88)',bar:'#ff9f43'}];
+const SEASON_BG=['obs_tree_spring','obs_tree_summer','obs_tree_autumn'];
+const SEASON_SPARK=['#e8f2ff','#ffd0e4','#c8fbf4','#ffd9a8'];
+let startSeason=safeInt(store.get('bananaStartSeason',0),0,0,3);
 const skinUnlocked=i=>profile.coins>=SKINS[i].need;
 if(!SKINS[profile.skin]||!skinUnlocked(profile.skin)){if(profile.skin!==0)saveRecovered=true;profile.skin=0;}
 const curSkin=()=>SKINS[profile.skin];
 const SKIN_BACK=['player_santa','player_rudolph','player_mint','player_gold']; // in-game back-view sprite per skin
-/* ---------- art sprites: assets/sprites/*.png (37 files) ----------
+/* ---------- art sprites: assets/sprites/*.png (62 files) ----------
    Every draw path asks art(name) first; until the PNG finishes loading
    (& on any load failure) the original Canvas drawing runs as fallback.
    Gameplay, hitboxes, physics, demo hooks and saves are untouched. */
 const ART_FILES={
   player_santa:'player_santa.png',player_rudolph:'player_rudolph.png',player_mint:'player_mint.png',player_gold:'player_gold.png',
+  player_santa_f2:'player_santa_f2.png',player_rudolph_f2:'player_rudolph_f2.png',player_mint_f2:'player_mint_f2.png',player_gold_f2:'player_gold_f2.png', // cross-step run frame (f1 ↔ f2 alternate while running)
   player_santa_front:'player_santa_front.png',player_rudolph_front:'player_rudolph_front.png',player_mint_front:'player_mint_front.png',player_gold_front:'player_gold_front.png', // front view for title stage + character button/popup; in-game keeps the back view above
   enemy_crow:'enemy_crow.png',enemy_bat:'enemy_bat.png',enemy_owl:'enemy_owl.png',enemy_penguin:'enemy_penguin.png',enemy_snowman:'enemy_snowman.png',boss_snowman_king:'boss_snowman_king.png',
+  enemy_spring_sweep:'enemy_spring_sweep.png',enemy_spring_dive:'enemy_spring_dive.png',enemy_spring_cross:'enemy_spring_cross.png',enemy_spring_slide:'enemy_spring_slide.png',enemy_spring_turret:'enemy_spring_turret.png',boss_spring:'boss_spring.png',
+  enemy_summer_sweep:'enemy_summer_sweep.png',enemy_summer_dive:'enemy_summer_dive.png',enemy_summer_cross:'enemy_summer_cross.png',enemy_summer_slide:'enemy_summer_slide.png',enemy_summer_turret:'enemy_summer_turret.png',boss_summer:'boss_summer.png',
+  enemy_autumn_sweep:'enemy_autumn_sweep.png',enemy_autumn_dive:'enemy_autumn_dive.png',enemy_autumn_cross:'enemy_autumn_cross.png',enemy_autumn_slide:'enemy_autumn_slide.png',enemy_autumn_turret:'enemy_autumn_turret.png',boss_autumn:'boss_autumn.png',
+  obs_tree_spring:'obs_tree_spring.png',obs_tree_summer:'obs_tree_summer.png',obs_tree_autumn:'obs_tree_autumn.png',
   buddy_snowman:'buddy_snowman.png',event_sleigh:'event_sleigh.png',tree_danger:'tree_danger.png',hazard_snowball:'hazard_snowball.png',
   item_coin:'item_coin.png',item_gold:'item_gold.png',item_star:'item_star.png',item_candy:'item_candy.png',item_heart:'item_heart.png',item_gift:'item_gift.png',item_ornament:'item_ornament.png',item_clock:'item_clock.png',item_pad:'item_pad.png',item_cocoa:'item_cocoa.png',item_peel:'item_peel.png',
   hud_star:'hud_star.png',hud_heart:'hud_heart.png',hud_shield:'hud_shield.png',hud_candy:'hud_candy.png',hud_coin:'hud_coin.png',hud_dash:'hud_dash.png',
@@ -569,7 +579,7 @@ function reset(){
   clearInput();banner=null;bannerQ=null;aimSet.clear(); // a queued hazard banner from the last run must not open the next one
   score=0;dist=0;lives=3;shield=0;weapon=0;invuln=0;kills=0;survive=0;speedUpT=0;
   spawnE=1.35;spawnO=3.2;spawnI=2.6;introStar=true;shootT=0;shake=0;flash=0;hitDirT=0;nearChain=0;milestone=0;centuryLv=0;gradeLv=0;gradeFxT=0;overLv=0;overFxT=0;bestLive=false;paused=false;resumeT=0;invuln=1.2;runNear=0;runItems=0;runMaxNear=0;runMaxCoin=0;runFever=0;killChain=0;killChainT=0;interceptCd=0;interceptChain=0;interceptChainT=0;weaponExtendN=0;finaleWarned=false;slowT=0;clockT=0;clockEndPending=false;bestWarn=false;patternT=14;deathCause='';streakReward=0;dailyReward=0;
-  enemies=[];pendingSpawns=[];wallGap=null;nextVolleyAt=-99;shots=[];bullets=[];items=[];parts=[];pops=[];popQ=[];boss=null;nextBoss=90;bossLv=0;bossWarned=false;bossWarnAt=-99;prints=[];printT=0;fever=0;feverT=0;revived=false;newBest=false;newBestTime=false;nextWind=32;windWarn=0;windT=0;windDir=1;windBraceT=0;windBraceLv=0;peels=[];peelCharge=1;rings=[];nextRing=16;ringCombo=0;ices=[];nextIce=28;onIce=false;iceBonusOn=false;ornaments=0;treeSets=0;sleigh=null;nextSleigh=24;snowballs=[];nextSnowball=35;gates=[];nextGate=20;gateCombo=0;lastEvent=-99;strikes=[];nextStrike=42;coins=0;coinChain=0;coinChainT=0;coinGroups={};coinPerfectLv=0;emberTotal=0;emberGot=0;emberLv=0;emberSeq=0;dashCoinN=0;dashCoinLv=0;dashSeq=0;dashTackleLv=0;bowlStrikeSeq=0;stunFinishLv=0;lastCallLv=0;grogLv=0;ccShieldLv=0;ccShieldT=0;mixKinds=[];mixT=0;mixLv=0;baitLv=0;baitCd=0;baitFx=null;hitstop=0;spawnC=1.0;waves=[];wavePending=false;jumpT=0;twinT=0;cocoaT=0;helpDry=0;twin.x=W/2-180;twin.y=980;dashT=0;dashCd=0;dashReadyT=0;dashBufferT=0;dashBufferTap=null;recoverT=0;returnT=0;reviveT=0;earT=0;earSide=0;threadCd=0;threadFxT=0;threadPasses=[];lastTapInfo=null;tapRing=null;nearT=0;themeIdx=0;hurtT=0;dangerT=0;focusT=0;pressure=1;noHurtT=0;cleanLv=0;edgeT=0;edgeLv=0;edgeGrace=0;edgeSide=0;weaveSide=0;weaveChain=0;weaveT=0;weaveFxT=0;weaveDir=0;frontT=0;frontLv=0;frontGrace=0;noDashT=0;noDashLv=0;stillT=0;stillLv=0;stillGrace=0;flyLv=0;flyCd=0;flyFx=null;choosing=false;choices=[];nextUpgrade=45;upgradeWarned=false;upgradeWarnAt=-99;countedRun=false;runsCounted=false;settledTime=0;settledKills=0;magnetR=190;dashCdMax=2.4;scoreMult=1;upgradeLv=0;
+  enemies=[];pendingSpawns=[];wallGap=null;nextVolleyAt=-99;shots=[];bullets=[];items=[];parts=[];pops=[];popQ=[];boss=null;nextBoss=90;bossLv=0;bossWarned=false;bossWarnAt=-99;prints=[];printT=0;fever=0;feverT=0;revived=false;newBest=false;newBestTime=false;nextWind=32;windWarn=0;windT=0;windDir=1;windBraceT=0;windBraceLv=0;peels=[];peelCharge=1;rings=[];nextRing=16;ringCombo=0;ices=[];nextIce=28;onIce=false;iceBonusOn=false;ornaments=0;treeSets=0;sleigh=null;nextSleigh=24;snowballs=[];nextSnowball=35;gates=[];nextGate=20;gateCombo=0;lastEvent=-99;strikes=[];nextStrike=42;coins=0;coinChain=0;coinChainT=0;coinGroups={};coinPerfectLv=0;emberTotal=0;emberGot=0;emberLv=0;emberSeq=0;dashCoinN=0;dashCoinLv=0;dashSeq=0;dashTackleLv=0;bowlStrikeSeq=0;stunFinishLv=0;lastCallLv=0;grogLv=0;ccShieldLv=0;ccShieldT=0;mixKinds=[];mixT=0;mixLv=0;baitLv=0;baitCd=0;baitFx=null;hitstop=0;spawnC=1.0;waves=[];wavePending=false;jumpT=0;twinT=0;cocoaT=0;helpDry=0;twin.x=W/2-180;twin.y=980;dashT=0;dashCd=0;dashReadyT=0;dashBufferT=0;dashBufferTap=null;recoverT=0;returnT=0;reviveT=0;earT=0;earSide=0;threadCd=0;threadFxT=0;threadPasses=[];lastTapInfo=null;tapRing=null;nearT=0;themeIdx=startSeason;seasonBanner=null;hurtT=0;dangerT=0;focusT=0;pressure=1;noHurtT=0;cleanLv=0;edgeT=0;edgeLv=0;edgeGrace=0;edgeSide=0;weaveSide=0;weaveChain=0;weaveT=0;weaveFxT=0;weaveDir=0;frontT=0;frontLv=0;frontGrace=0;noDashT=0;noDashLv=0;stillT=0;stillLv=0;stillGrace=0;flyLv=0;flyCd=0;flyFx=null;choosing=false;choices=[];nextUpgrade=45;upgradeWarned=false;upgradeWarnAt=-99;countedRun=false;runsCounted=false;settledTime=0;settledKills=0;magnetR=190;dashCdMax=2.4;scoreMult=1;upgradeLv=0;
   dailyBase={survive:0,near:0,coin:0,kill:0};
   P.x=P.tx=W/2;P.y=P.ty=980;P.vx=P.vy=0;lastDir={x:0,y:-1}; /* a fresh run starts centred with no steering input yet, but lastDir kept the previous run's final drag/key direction: dashing before moving (Space/Shift/pad/wheel/second finger) sent the banana sideways or backward instead of forward, the direction a new run starts with */buddy.x=W/2-105;buddy.y=1055;buddy.vx=buddy.vy=0;buddyCoins=0;buddyThrowT=12;buddyWind=0;buddyTarget=null;buddyShots=[];
   setBanner('오래 살아남기!','시간이 갈수록 속도가 점점 빨라져요',2.2,1);
@@ -802,7 +812,7 @@ function safeDropX(preferred){const prefX=clamp(preferred==null?rnd(80,W-80):pre
   return bestX;}
 function dropCore(kind,x,y,ph){items.push({kind,x:safeDropX(x),y,r:30,ph:ph||0,safe:true});}
 function spawnBoss(){bossLv++;boss={type:'boss',pat:'boss',x:W/2,y:-90,hp:26+bossLv*10,maxHp:26+bossLv*10,vx:120,vy:150,ph:0,fire:1.6,t:0,flash:0,diving:0,homeX:W/2,candyT:2,retreat:false};
- enemies.push(boss);dropCore('candy',W/2,-40,0);setBanner('👑 눈사람 왕! 캔디·약점 2배','캔디 반격! 약점 2배',2.4,3) /* the counter-candy drop that makes the boss killable was named only in the never-rendered subtitle; the spawn banner now says to grab it */;beep(196,.5,'sawtooth',.12,-60);vibe(60);}
+ enemies.push(boss);dropCore('candy',W/2,-40,0);setBanner(BOSSES[themeIdx].icon+' '+BOSSES[themeIdx].name+'! 캔디·약점 2배','캔디 반격! 약점 2배',2.4,3) /* the counter-candy drop that makes the boss killable was named only in the never-rendered subtitle; the spawn banner now says to grab it */;beep(196,.5,'sawtooth',.12,-60);vibe(60);}
 /* post-boss event debt: event timers keep expiring during the ~36s boss
    fight, so without this the first seconds after a kill/retreat fire a
    queued hazard every 6s (plus a possible tree wall the same frame) while
@@ -1277,6 +1287,7 @@ function pointerDown(e){if(sideButton(e))return;
       if(p.x>=604&&p.x<=696&&p.y>=448&&p.y<=540){setMuted(!muted);vibe(14);return;}
       if(p.x>=36&&p.x<=152&&p.y>=1008&&p.y<=1132){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);return;}
       if(p.x>=568&&p.x<=684&&p.y>=1008&&p.y<=1132){infoPopup='mission';SFX.item();vibe(14);return;}
+      for(let i=0;i<SEASONS.length;i++){const sx=45+i*160;if(p.x>=sx&&p.x<=sx+150&&p.y>=816&&p.y<=862){startSeason=i;store.set('bananaStartSeason',i);SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);titleMsg=SEASONS[i].icon+' 시작 계절 · '+SEASONS[i].name;titleMsgT=2.6;return;}} // start-season pills above the toast line
     }
     if(state==='over'&&p.x>=163&&p.x<=557&&p.y>=924&&p.y<=1040&&performance.now()-overAt>800){activateOver(1,e,p);return;} // 다시 pulse-max face (centre 982): top edge was visible but dead, bottom overlapped title/share row
     if(state==='title'&&p.x>=161&&p.x<=559&&p.y>=1006&&p.y<=1134){start();beginDrag(e,p,true);return;} // pulse-max face of the huge bottom PLAY, clear of character (152) and mission (568) squares
@@ -1682,7 +1693,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(secondTapFx){secondTapFx.t-=dt;if(secondTapFx.t<=0)secondTapFx=null;}
   if(state!=='play')return;
 
-  survive+=dt;if(!bossWarned&&!boss&&nextBoss-survive<=5&&nextBoss-survive>0){bossWarned=true;bossWarnAt=survive;popup(W/2,360,'👑 곧 눈사람 왕! 캔디를 챙기세요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}const hazardBusy=windWarn>0||windT>0||strikes.length>0||snowballs.length>0||gates.length>0||!!wallGap; // major transitions wait out an active hazard event instead of stacking boss entry / upgrade return on top of blizzard push, icicle impacts, a snowball lane, a gate line or a tree wall: every timed event already waits 6s after the wall pattern (longer than the wall takes to pass), but the boss/upgrade clocks bypassed that spacing and could land mid-wall
+  survive+=dt;if(!bossWarned&&!boss&&nextBoss-survive<=5&&nextBoss-survive>0){bossWarned=true;bossWarnAt=survive;popup(W/2,360,BOSSES[themeIdx].icon+' 곧 '+BOSSES[themeIdx].name+'! 캔디를 챙기세요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}const hazardBusy=windWarn>0||windT>0||strikes.length>0||snowballs.length>0||gates.length>0||!!wallGap; // major transitions wait out an active hazard event instead of stacking boss entry / upgrade return on top of blizzard push, icicle impacts, a snowball lane, a gate line or a tree wall: every timed event already waits 6s after the wall pattern (longer than the wall takes to pass), but the boss/upgrade clocks bypassed that spacing and could land mid-wall
   /* a boss/upgrade due during a blizzard used to spawn the very frame the
      wind ended: the countdown row is hidden behind the wind row, so the
      transition arrived with no visible warning at all. Hold the due time
@@ -1695,7 +1706,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      hidden behind the wind row), so it finally landed long after the
      only popup/beep. Re-warn once the warning is 8s old while the
      transition is still held within 1s of landing. */
-  if(hazardBusy&&bossWarned&&!boss&&nextBoss-survive<=1&&survive-bossWarnAt>=8){bossWarnAt=survive;popup(W/2,360,'👑 곧 눈사람 왕! 캔디를 챙기세요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}
+  if(hazardBusy&&bossWarned&&!boss&&nextBoss-survive<=1&&survive-bossWarnAt>=8){bossWarnAt=survive;popup(W/2,360,BOSSES[themeIdx].icon+' 곧 '+BOSSES[themeIdx].name+'! 캔디를 챙기세요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}
   if(hazardBusy&&upgradeWarned&&!choosing&&!boss&&nextUpgrade-survive<=1&&survive-upgradeWarnAt>=8){upgradeWarnAt=survive;popup(W/2,360,'⬆️ 곧 강화 선택! 안전한 곳으로','#ffe9a8',true);beep(1319,.12,'triangle',.06,262);}
   if(survive>=nextBoss&&!boss&&!hazardBusy){nextBoss+=90;bossWarned=false;bossWarnAt=-99;lastEvent=survive;spawnBoss();}if(!upgradeWarned&&!choosing&&!boss&&nextUpgrade-survive<=5&&nextUpgrade-survive>0){upgradeWarned=true;upgradeWarnAt=survive;popup(W/2,360,'⬆️ 곧 강화 선택! 안전한 곳으로','#ffe9a8',true);beep(1319,.12,'triangle',.06,262);}if(survive>=nextUpgrade&&!choosing&&!boss&&!hazardBusy){openUpgrade();return;}dist+=speed*dt/46;score+=(dt*18+speed*dt*.10)*scoreMult*mode().score*(feverT>0?2:1)*(1+Math.min(nearChain,10)*.05);
   const ms=Math.floor(survive/30);
@@ -1757,8 +1768,8 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   const chainEnd=[]; /* multiplier chains expired silently: near>=5 (shockwave + score mult), coin>=5 (x2 coins) and kill>=3 (x2 kills) just reset, so the next near/coin/kill read as x1 out of nowhere — same silent-expiry class as mix 2/3. Announce meaningful chains only, combined into one popup so a same-frame triple expiry cannot evict itself under the 2-popup cap */
   if(nearChain>0){nearT-=pdt;if(nearT<=0){if(nearChain>=5)chainEnd.push('아슬'+nearChain);nearChain=0;}}
   if(threadCd>0)threadCd-=pdt;if(threadFxT>0)threadFxT-=pdt;threadPasses=threadPasses.filter(tp=>survive-tp.at<=.24); // threading: slip between two shots passing on both sides at once
-  const th=Math.floor(survive/60)%3;
-  if(th!==themeIdx){themeIdx=th;setBanner(['크리스마스 마을','소나무 숲','얼음 호수'][th],'배경이 바뀌었어요 — 속도는 계속 빨라져요',1.8,1);}
+  const th=(startSeason+Math.floor(survive/45))%4;
+  if(th!==themeIdx){themeIdx=th;seasonBanner={txt:SEASONS[th].title,sub:SEASONS[th].sub,t:2.8};beep(784,.16,'triangle',.07,196);}
   if(weapon>0){weapon-=pdt;if(weapon<=.55&&weapon>0&&!finaleWarned){finaleWarned=true;popup(P.x,P.y-178,'🍬 피날레 탄! 적 관통','#ffd94d',true);beep(1568,.16,'triangle',.09,392);}if(weapon<=0){weapon=0;weaponExtendN=0;finaleWarned=false;popup(P.x,P.y-150,'🍬 반격 종료!','#ffb7d9',false);beep(523,.18,'triangle',.06,-180);}} // weapon-end notice: counter-fire silently expiring mid-boss was unreadable
   if(coinChainT>0){coinChainT-=pdt;if(coinChainT<=0){if(coinChain>=5)chainEnd.push('코인'+coinChain);coinChain=0;}}
   if(killChainT>0){killChainT-=pdt;if(killChainT<=0){if(killChain>=3)chainEnd.push('격추'+killChain);killChain=0;}}if(interceptCd>0)interceptCd-=pdt;if(interceptChainT>0){interceptChainT-=pdt;if(interceptChainT<=0){if(interceptChain>=3)chainEnd.push('요격'+interceptChain);interceptChain=0;}}if(ccShieldT>0){ccShieldT-=pdt;if(ccShieldT<=0){if(ccShieldLv>=3)chainEnd.push('엄폐'+ccShieldLv);ccShieldLv=0;}} /* secondary chains had the same silent expiry loop 408 fixed for the multiplier chains: intercept>=3, stun-cover>=3 and weave>=3 (below) just reset, so the next intercept/cover/crossing read as x1 — collected into the same one popup, emitted after the weave timer further down */
@@ -2176,7 +2187,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         if(Math.hypot(e.knockX,e.knockY)<40){e.knockX=0;e.knockY=0;}}
       return e.pat==='cross'?(e.x>-130&&e.x<W+130&&e.y<H+110):e.y<H+110;} // stunned: drifts slowly, cannot move or fire
     if(e.pat==='boss'){
-      if(!e.retreat&&e.t>36){e.retreat=true;e.fire=999;e.volleyWait=false;shots=[];bullets.forEach(b=>{if(b.lock===e)b.lock=null;});score+=600;setBanner('👑 왕 물러남! +600 하트','버텨낸 보상 · 다음엔 격추해 보세요',2.2,2) /* heart drop was subtitle-only, so the reward fell past unannounced */;dropCore('heart',e.x,e.y+90,0);beep(523,.35,'triangle',.12,262);vibe(40);}
+      if(!e.retreat&&e.t>36){e.retreat=true;e.fire=999;e.volleyWait=false;shots=[];bullets.forEach(b=>{if(b.lock===e)b.lock=null;});score+=600;setBanner(BOSSES[themeIdx].icon+' '+BOSSES[themeIdx].name+' 물러남! +600 하트','버텨낸 보상 · 다음엔 격추해 보세요',2.2,2) /* heart drop was subtitle-only, so the reward fell past unannounced */;dropCore('heart',e.x,e.y+90,0);beep(523,.35,'triangle',.12,262);vibe(40);}
       if(e.retreat){e.y-=260*dt;e.x+=Math.sin(e.t*2.2)*90*dt;}
       else{e.y=Math.min(240,e.y+e.vy*dt);e.x+=Math.sin(e.t*.85)*210*dt;e.x=clamp(e.x,110,W-110);
         e.candyT-=dt;if(e.candyT<=0){if(weapon<=0&&!items.some(i=>i.kind==='candy')){dropCore('candy',P.x,-40,0);popup(W/2,330,'🍬 반격 캔디 보급!','#ffb7d9',true);e.candyT=3;}else e.candyT=weapon>0?Math.min(3,weapon+.5):1.5;}}} /* resupply used to recheck only every 11s: a check landing while counter-fire was still active (or while a candy was falling past, about to be missed) reset the full 11s, so the weapon then expired — or the candy scrolled away — and the boss was unhittable for up to ~11s of dead time. Recheck just after the weapon lapses, shortly after a falling candy should have been collected or missed, and 3s after an actual drop (long enough for it to reach the banana or scroll off) */
@@ -2271,7 +2282,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         popup(e.x,e.y-150,'💤 재기절 ×'+grogLv+'! '+(gpts<180?gpts+'점':'+'+gpts) /* re-stun level 1 pays 160 and was suppressed the same way: tackling a groggy enemy back down — a deliberate timing play — paid with no notice */,'#c4b5fd',true);
         beep(880+grogLv*110,.2,'triangle',.12,440);}
       beep(392,.18,'triangle',.13,392);vibe(34);return e.y<H+110;}
-    if(!e.retreat&&!(e.wakeT>0)&&invuln<=0&&segDist(P.px-e.px,P.py-e.py,P.x-e.x,P.y-e.y,0,0)<(e.type==='boss'?78:47)){hurt(e.x,e.y,e.type==='boss'?'눈사람 왕에게 부딪혔어요':e.type==='snowman'?'눈사람에게 부딪혔어요':e.type==='bat'?'박쥐에게 부딪혔어요':e.type==='owl'?'부엉이에게 부딪혔어요':e.type==='penguin'?'펭귄 레이서에게 부딪혔어요':'까마귀에게 부딪혔어요');burst(e.x,e.y,'#ffd94d',18,300);return e.type==='boss';} // boss survives contact (else boss ref leaks and spawns stall forever)
+    if(!e.retreat&&!(e.wakeT>0)&&invuln<=0&&segDist(P.px-e.px,P.py-e.py,P.x-e.x,P.y-e.y,0,0)<(e.type==='boss'?78:47)){hurt(e.x,e.y,e.type==='boss'?BOSSES[themeIdx].name+'에게 부딪혔어요':e.type==='snowman'?'눈사람에게 부딪혔어요':e.type==='bat'?'박쥐에게 부딪혔어요':e.type==='owl'?'부엉이에게 부딪혔어요':e.type==='penguin'?'펭귄 레이서에게 부딪혔어요':'까마귀에게 부딪혔어요');burst(e.x,e.y,'#ffd94d',18,300);return e.type==='boss';} // boss survives contact (else boss ref leaks and spawns stall forever)
     if(e.type==='boss'&&e.retreat&&e.y<-150){boss=null;nextUpgrade=Math.max(nextUpgrade,survive+12);if(nextUpgrade-survive>5)upgradeWarned=false; /* deferring the upgrade past the boss left the 5s warning latch set from before the fight, so the rescheduled choice approached with no second warning popup/beep — re-arm it like the finale latch */nextWind=Math.max(nextWind,survive+10);deferEventsAfterBoss();return false;}
     return e.type==='boss'?true:e.pat==='cross'?(e.x>-130&&e.x<W+130&&e.y<H+110):e.y<H+110;
   });
@@ -2307,7 +2318,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
           if(e.coreN>=4&&e.hp>0){e.coreN=0;e.coreBreaks=(e.coreBreaks||0)+1;const cpts=350+(e.coreBreaks-1)*150;score+=cpts;addFever(16);const coreDash=refundDash();hitstop=Math.max(hitstop,.08);shake=Math.max(shake,9);e.fire=Math.max(e.fire,2.4);e.volleyWait=false;shots=shots.filter(sh=>Math.hypot(sh.x-e.x,sh.y-e.y)>430);
             waves.push({x:e.x,y:e.y+78,r:150,t:.65},{x:P.x,y:P.y,r:82,t:.55});burst(e.x,e.y+78,'#ff4d6d',46,480);burst(e.x,e.y+78,'#ffffff',24,360);
             popup(e.x,e.y+150,'💎 코어 균열! +'+(cpts+(coreDash==='대시 +60'?60:0))+' · 경직','#ff4d6d',true); /* the dash label lived only in the banner subtitle, which never renders: a converted +60 paid silently and the popup understated the crack reward */
-            setBanner('💎 코어 균열!','눈사람 왕 경직 · 발사 중단 · '+coreDash,1.9,2);beep(784,.3,'triangle',.14,784);vibe(46);}
+            setBanner('💎 코어 균열!',BOSSES[themeIdx].name+' 경직 · 발사 중단 · '+coreDash,1.9,2);beep(784,.3,'triangle',.14,784);vibe(46);}
           else popup(e.x,e.y+132,'💎 약점! 피해2 균열'+Math.min(e.coreN,4)+'/4','#ff4d6d',true); /* '약점 명중! 피해 2 · 균열 3/4' truncated to '균열 3…' — the crack progress toward stagger never showed */
           beep(1568,.12,'triangle',.1,392);vibe(16);} /* boss core: aligning directly under the fan to hit the belly jewel deals double damage — positioning under the boss is the risk, faster kill is the reward */
         if(e.hp<=0){e.dead=true;hitstop=Math.max(hitstop,.04);kills++;missionAdd('kill');killChain=killChainT>0?killChain+1:1;killChainT=2.8;const kmult=e.type==='boss'?1:Math.min(1+(killChain-1)*.5,3);addFever((e.type==='boss'?40:10)+Math.min(killChain-1,4)*2);const base=e.type==='boss'?1500:e.type==='snowman'?400:(e.type==='owl'||e.type==='penguin')?350:300;const pts=Math.round(base*kmult);score+=pts;
@@ -2535,7 +2546,7 @@ function drawTree(x,y,s,rot,danger,decor){
   ctx.fillStyle=danger?'rgba(255,60,60,.34)':'rgba(24,42,96,.28)';ctx.beginPath();ctx.ellipse(0,54,danger?56:42,13,0,0,TAU);ctx.fill();
   if(decor&&seed>=.30){const spill=ctx.createRadialGradient(0,34,4,0,42,72);spill.addColorStop(0,'rgba(255,205,105,.20)');spill.addColorStop(1,'rgba(255,205,105,0)');ctx.fillStyle=spill;ctx.beginPath();ctx.ellipse(0,44,72,24,0,0,TAU);ctx.fill();}
   if(danger){ctx.strokeStyle='rgba(255,70,70,.92)';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,54,56,15,0,0,TAU);ctx.stroke();ctx.setLineDash([9,8]);ctx.lineDashOffset=-t*40;ctx.beginPath();ctx.arc(0,0,48,0,TAU);ctx.stroke();ctx.setLineDash([]);}
-  if(danger){const _tImg=art('tree_danger');if(_tImg){ctx.drawImage(_tImg,-82,-98,165,165);ctx.restore();return;}}
+  if(danger){const _tImg=art(['tree_danger','obs_tree_spring','obs_tree_summer','obs_tree_autumn'][themeIdx]||'tree_danger');if(_tImg){ctx.drawImage(_tImg,-82,-98,165,165);ctx.restore();return;}}
   const tg=ctx.createLinearGradient(-8,0,8,0);tg.addColorStop(0,'#4a2c17');tg.addColorStop(.5,'#7c4a24');tg.addColorStop(1,'#3c2412');
   ctx.fillStyle=tg;rr(-8,24,16,34,5);ctx.fill();ctx.strokeStyle='rgba(64,32,14,.85)';ctx.lineWidth=3.4;rr(-8,24,16,34,5);ctx.stroke();
   const layers=decor?(seed<.34?[['#1d7a6b','#35b39a'],['#22967f','#43c9a8'],['#2bb392','#5adbb4']]:seed<.67?[['#1f8a5c','#35b37c'],['#27a86b','#43c98a'],['#32c47e','#5add9c']]:[['#177a4c','#2ba866'],['#1f965c','#35c476'],['#27b46b','#4ade8c']]):[['#147a44','#22a85e'],['#1a9652','#2bc46e'],['#22b464','#3ede84']];
@@ -2565,95 +2576,108 @@ function drawTree(x,y,s,rot,danger,decor){
 function drawBackground(){
   // deep winter indigo / ice blue palettes — the field is dimmed & desaturated so the
   // banana, red shots, gold coins and help items are the only high-chroma things on screen
+  // 4-season palettes — dimmed & low-contrast in the centre so the banana, red shots, gold coins and help items stay the only high-chroma things on screen
   const TH=[
-    {sky:['#141233','#1f2952','#2b3a6d'],field:['#26325e','#324475','#3f5688'],road:['#33608c','#4479a6','#558fba'],
-     mtn:['rgba(74,66,140,.85)','rgba(52,46,110,.9)','rgba(42,40,96,.9)'],ridge:'rgba(16,46,58,.88)',bank:'rgba(206,224,248,.30)'},
-    {sky:['#0c2430','#123842','#1b5054'],field:['#1b363f','#274a55','#345f6a'],road:['#245564','#307184','#3f8994'],
-     mtn:['rgba(30,78,86,.85)','rgba(22,60,70,.9)','rgba(20,54,62,.9)'],ridge:'rgba(8,36,32,.88)',bank:'rgba(200,232,238,.26)'},
-    {sky:['#0c1b3c','#132d58','#1d477c'],field:['#1d335f','#2b497c','#3a6098'],road:['#285486','#346ba0','#4280b5'],
-     mtn:['rgba(34,70,120,.85)','rgba(24,52,98,.9)','rgba(20,46,90,.9)'],ridge:'rgba(10,30,54,.88)',bank:'rgba(204,224,252,.28)'}
+    {sky:['#141233','#1f2952','#2b3a6d'],field:['#26325e','#324475','#3f5688'],road:['#33608c','#4479a6','#558fba'], // 0 winter: deep winter indigo / ice blue
+     mtn:['rgba(74,66,140,.85)','rgba(52,46,110,.9)','rgba(42,40,96,.9)'],ridge:'rgba(16,46,58,.88)',bank:'rgba(206,224,248,.30)',
+     cap:'rgba(226,236,255,.60)',fog:'200,214,250',track:'220,240,255',spark:'#e8f2ff',drift:'214,228,250',shade:'10,16,52',glow:'190,214,255',
+     auro:['96,220,170','126,200,255'],moon:['#fff6dc','#f1ddab','#d3b678','255,243,196'],house:['#5e3b2c','#40281f','#dbe6ff']},
+    {sky:['#1a1234','#31204c','#4b2e66'],field:['#2e2650','#3f3164','#52417b'],road:['#463669','#5b4682','#72579b'], // 1 spring: twilight sakura purple / pink
+     mtn:['rgba(88,54,126,.85)','rgba(68,42,100,.9)','rgba(56,34,84,.9)'],ridge:'rgba(36,18,52,.88)',bank:'rgba(255,196,224,.26)',
+     cap:'rgba(255,208,230,.42)',fog:'255,196,230',track:'255,220,240',spark:'#ffe1f0',drift:'255,196,224',shade:'22,8,44',glow:'255,190,225',
+     auro:['255,150,210','178,140,255'],moon:['#fff2f6','#f4cfe2','#d4a2c4','255,220,240'],house:['#553a5e','#3d2848','#ffe0ef']},
+    {sky:['#071c30','#0b2f48','#104560'],field:['#0e3044','#13415b','#195573'],road:['#124b65','#1a6381','#237a99'], // 2 summer: midnight tropical teal / navy
+     mtn:['rgba(24,80,102,.85)','rgba(16,60,82,.9)','rgba(12,46,66,.9)'],ridge:'rgba(6,28,38,.88)',bank:'rgba(160,240,232,.25)',
+     cap:'rgba(150,232,228,.30)',fog:'160,230,235',track:'190,246,242',spark:'#c8fbf4',drift:'150,232,228',shade:'4,20,34',glow:'150,235,230',
+     auro:['80,220,220','60,170,255'],moon:['#eafcff','#b9e8f2','#8ac4d6','190,245,255'],house:['#1f4a54','#143440','#c8f2f2']},
+    {sky:['#24120e','#371d14','#502c19'],field:['#33201a','#462b1f','#5a3826'],road:['#472b1e','#5d3a28','#744b33'], // 3 autumn: deep amber forest
+     mtn:['rgba(104,58,32,.85)','rgba(78,42,24,.9)','rgba(60,34,20,.9)'],ridge:'rgba(26,12,6,.88)',bank:'rgba(255,196,130,.24)',
+     cap:'rgba(255,200,140,.28)',fog:'255,196,140',track:'255,220,180',spark:'#ffe0b0',drift:'240,170,110',shade:'24,9,4',glow:'255,190,130',
+     auro:['255,170,90','255,120,70'],moon:['#fff0d0','#f5c98e','#c9924e','255,200,130'],house:['#5a3520','#3c2214','#ffe2b8']}
   ][themeIdx];
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,TH.sky[0]);g.addColorStop(.42,TH.sky[1]);g.addColorStop(1,TH.sky[2]);
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   // stars: half of them, softer
-  starsBg.forEach((st,i)=>{if(i%2)return;const tw=.20+.38*Math.abs(Math.sin(t*1.4+st.ph));ctx.globalAlpha=tw;ctx.fillStyle='#dbe8ff';
+  starsBg.forEach((st,i)=>{if(i%2)return;const tw=.20+.38*Math.abs(Math.sin(t*1.4+st.ph))*(themeIdx===2?.8:themeIdx===1?.6:themeIdx===3?.5:1);ctx.globalAlpha=tw;ctx.fillStyle=TH.spark;
     ctx.beginPath();ctx.arc(st.x,st.y,st.r*.85,0,TAU);ctx.fill();});ctx.globalAlpha=1;
   // aurora: low-opacity curtains, mood only
   for(let k=0;k<2;k++){const base=52+k*44;
     for(let pass=0;pass<2;pass++){ctx.save();ctx.globalAlpha=(.085-k*.025)*(1-pass*.35);
       const ag=ctx.createLinearGradient(0,base-30,0,base+96);
-      ag.addColorStop(0,k?'rgba(126,200,255,0)':'rgba(96,220,170,0)');ag.addColorStop(.45,k?'rgba(126,200,255,.8)':'rgba(96,220,170,.85)');ag.addColorStop(1,'rgba(170,170,250,0)');
+      ag.addColorStop(0,'rgba('+TH.auro[k]+',0)');ag.addColorStop(.45,'rgba('+TH.auro[k]+','+(k?.8:.85)+')');ag.addColorStop(1,'rgba('+TH.auro[1]+',0)');
       ctx.fillStyle=ag;ctx.beginPath();for(let x=0;x<=W;x+=30){const y=base+Math.sin(x/135+t*.55+k*1.7)*24+pass*6;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
       for(let x=W;x>=0;x-=30){const y=base+70+Math.sin(x/135+t*.55+k*1.7)*24+pass*6;ctx.lineTo(x,y);}ctx.closePath();ctx.fill();ctx.restore();}}
   // moon: muted halo
-  {const mg=ctx.createRadialGradient(650,84,6,650,84,70);mg.addColorStop(0,'rgba(255,243,196,.30)');mg.addColorStop(.45,'rgba(255,243,196,.09)');mg.addColorStop(1,'rgba(255,243,196,0)');
+  {const _mc=TH.moon;const mg=ctx.createRadialGradient(650,84,6,650,84,70);mg.addColorStop(0,'rgba('+_mc[3]+',.30)');mg.addColorStop(.45,'rgba('+_mc[3]+',.09)');mg.addColorStop(1,'rgba('+_mc[3]+',0)');
    ctx.fillStyle=mg;ctx.beginPath();ctx.arc(650,84,70,0,TAU);ctx.fill();
-   const mb=ctx.createRadialGradient(638,70,5,650,84,32);mb.addColorStop(0,'#fff6dc');mb.addColorStop(.72,'#f1ddab');mb.addColorStop(1,'#d3b678');
+   const mb=ctx.createRadialGradient(638,70,5,650,84,32);mb.addColorStop(0,_mc[0]);mb.addColorStop(.72,_mc[1]);mb.addColorStop(1,_mc[2]);
    ctx.fillStyle=mb;ctx.beginPath();ctx.arc(650,84,29,0,TAU);ctx.fill();
-   ctx.fillStyle='rgba(170,140,80,.28)';[[640,72,6],[660,94,7],[643,98,5],[662,68,4]].forEach(c=>{ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,TAU);ctx.fill();});}
+   ctx.fillStyle='rgba(110,80,60,.26)';[[640,72,6],[660,94,7],[643,98,5],[662,68,4]].forEach(c=>{ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,TAU);ctx.fill();});}
   // distant mountains: deep silhouettes
   for(let L=0;L<2;L++){const baseY=218;
     for(let x=-60;x<W+60;x+=120){const peak=110+L*36+((x*7+L*53)%58),cx=x+60;
       const mg2=ctx.createLinearGradient(cx-72,peak,cx+72,baseY);mg2.addColorStop(0,TH.mtn[L]);mg2.addColorStop(1,TH.mtn[2]);
       ctx.fillStyle=mg2;ctx.beginPath();ctx.moveTo(cx-76,baseY);ctx.lineTo(cx,peak);ctx.lineTo(cx+76,baseY);ctx.closePath();ctx.fill();
       ctx.fillStyle='rgba(10,14,44,.30)';ctx.beginPath();ctx.moveTo(cx,peak);ctx.lineTo(cx+76,baseY);ctx.lineTo(cx+8,baseY);ctx.closePath();ctx.fill();
-      ctx.fillStyle='rgba(226,236,255,.60)';ctx.beginPath();ctx.moveTo(cx-17,peak+22);ctx.lineTo(cx,peak);ctx.lineTo(cx+17,peak+22);ctx.lineTo(cx+7,peak+17);ctx.lineTo(cx,peak+24);ctx.lineTo(cx-7,peak+17);ctx.closePath();ctx.fill();}}
+      ctx.fillStyle=TH.cap;ctx.beginPath();ctx.moveTo(cx-17,peak+22);ctx.lineTo(cx,peak);ctx.lineTo(cx+17,peak+22);ctx.lineTo(cx+7,peak+17);ctx.lineTo(cx,peak+24);ctx.lineTo(cx-7,peak+17);ctx.closePath();ctx.fill();}}
   // christmas village: dimmer walls, a couple of soft windows
   houses.forEach(hs=>{const hy=210;
-    ctx.fillStyle='#5e3b2c';rr(hs.x,hy-hs.h,hs.w,hs.h,4);ctx.fill();ctx.strokeStyle='rgba(24,14,30,.7)';ctx.lineWidth=2.4;rr(hs.x,hy-hs.h,hs.w,hs.h,4);ctx.stroke();
-    ctx.fillStyle='#40281f';ctx.fillRect(hs.x+hs.w-17,hy-hs.h-30,10,20);ctx.fillStyle='#dfe8ff';ctx.fillRect(hs.x+hs.w-18,hy-hs.h-33,12,5);
-    ctx.fillStyle='#dbe6ff';ctx.beginPath();ctx.moveTo(hs.x-7,hy-hs.h+2);ctx.lineTo(hs.x+hs.w/2,hy-hs.h-26);ctx.lineTo(hs.x+hs.w+7,hy-hs.h+2);ctx.closePath();ctx.fill();
+    ctx.fillStyle=TH.house[0];rr(hs.x,hy-hs.h,hs.w,hs.h,4);ctx.fill();ctx.strokeStyle='rgba(24,14,30,.7)';ctx.lineWidth=2.4;rr(hs.x,hy-hs.h,hs.w,hs.h,4);ctx.stroke();
+    ctx.fillStyle=TH.house[1];ctx.fillRect(hs.x+hs.w-17,hy-hs.h-30,10,20);ctx.fillStyle=TH.house[2];ctx.fillRect(hs.x+hs.w-18,hy-hs.h-33,12,5);
+    ctx.fillStyle=TH.house[2];ctx.beginPath();ctx.moveTo(hs.x-7,hy-hs.h+2);ctx.lineTo(hs.x+hs.w/2,hy-hs.h-26);ctx.lineTo(hs.x+hs.w+7,hy-hs.h+2);ctx.closePath();ctx.fill();
     for(const wx of[hs.x+9,hs.x+hs.w-20]){const lit=Math.sin(t*1.2+hs.ph+wx)>0;
       if(lit){ctx.fillStyle='rgba(255,214,130,.55)';rr(wx-2,hy-hs.h+15,14,17,3);ctx.fill();}
       ctx.fillStyle='rgba(16,20,52,.85)';rr(wx,hy-hs.h+17,10,13,2);ctx.fill();}});
-  // distant pine ridge
+  // distant treeline: winter = pine ridge, other seasons = soft rounded canopy
   ctx.fillStyle=TH.ridge;
-  for(let x=-30;x<W+40;x+=50){const ph=44+((x*13)%30);ctx.beginPath();ctx.moveTo(x,214);ctx.lineTo(x+15,214-ph);ctx.lineTo(x+24,214-ph+22);ctx.lineTo(x+34,214-ph+34);ctx.lineTo(x+44,214);ctx.closePath();ctx.fill();}
-  {const fog=ctx.createLinearGradient(0,150,0,238);fog.addColorStop(0,'rgba(150,180,235,0)');fog.addColorStop(.8,'rgba(190,206,250,.13)');fog.addColorStop(1,'rgba(200,214,250,.20)');ctx.fillStyle=fog;ctx.fillRect(0,150,W,88);}
+  if(themeIdx===0){for(let x=-30;x<W+40;x+=50){const ph=44+((x*13)%30);ctx.beginPath();ctx.moveTo(x,214);ctx.lineTo(x+15,214-ph);ctx.lineTo(x+24,214-ph+22);ctx.lineTo(x+34,214-ph+34);ctx.lineTo(x+44,214);ctx.closePath();ctx.fill();}}
+  else{for(let x=-40;x<W+50;x+=54){const ph=36+((x*13)%26);ctx.beginPath();ctx.arc(x+20,214,ph*.62,Math.PI,TAU);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(x+44,214,ph*.42,Math.PI,TAU);ctx.closePath();ctx.fill();}}
+  {const fog=ctx.createLinearGradient(0,150,0,238);fog.addColorStop(0,'rgba('+TH.fog+',0)');fog.addColorStop(.8,'rgba('+TH.fog+',.12)');fog.addColorStop(1,'rgba('+TH.fog+',.19)');ctx.fillStyle=fog;ctx.fillRect(0,150,W,88);}
   // snow field: muted deep indigo-blue drift plane (no bright lavender)
   const fg=ctx.createLinearGradient(0,190,0,H);fg.addColorStop(0,TH.field[0]);fg.addColorStop(.28,TH.field[1]);fg.addColorStop(1,TH.field[2]);
   ctx.fillStyle=fg;ctx.fillRect(0,196,W,H-196);
-  {const side=ctx.createLinearGradient(0,0,W,0);side.addColorStop(0,'rgba(6,10,40,.36)');side.addColorStop(.24,'rgba(6,10,40,0)');side.addColorStop(.76,'rgba(6,10,40,0)');side.addColorStop(1,'rgba(6,10,40,.36)');ctx.fillStyle=side;ctx.fillRect(0,196,W,H-196);}
+  {const side=ctx.createLinearGradient(0,0,W,0);side.addColorStop(0,'rgba('+TH.shade+',.36)');side.addColorStop(.24,'rgba('+TH.shade+',0)');side.addColorStop(.76,'rgba('+TH.shade+',0)');side.addColorStop(1,'rgba('+TH.shade+',.36)');ctx.fillStyle=side;ctx.fillRect(0,196,W,H-196);}
   // soft drift shadows only
   const gap=200,off=scroll%gap;
   for(let y=-gap+off;y<H;y+=gap){const yy=y+196,sc=.55+clamp((yy-196)/900,0,1)*.9;
-    ctx.fillStyle='rgba(10,16,52,.16)';ctx.beginPath();ctx.ellipse(W/2-190*sc,yy,W*.40*sc,15*sc,0,0,TAU);ctx.fill();
-    ctx.fillStyle='rgba(190,214,255,.05)';ctx.beginPath();ctx.ellipse(W/2+205*sc,yy+34,W*.36*sc,13*sc,0,0,TAU);ctx.fill();}
+    ctx.fillStyle='rgba('+TH.shade+',.16)';ctx.beginPath();ctx.ellipse(W/2-190*sc,yy,W*.40*sc,15*sc,0,0,TAU);ctx.fill();
+    ctx.fillStyle='rgba('+TH.glow+',.055)';ctx.beginPath();ctx.ellipse(W/2+205*sc,yy+34,W*.36*sc,13*sc,0,0,TAU);ctx.fill();}
   // icy track: a clean, slightly lighter ice-blue ribbon
   const road=ctx.createLinearGradient(0,196,0,H);road.addColorStop(0,TH.road[0]);road.addColorStop(.55,TH.road[1]);road.addColorStop(1,TH.road[2]);
   ctx.fillStyle=road;ctx.beginPath();ctx.moveTo(196,H);ctx.lineTo(296,196);ctx.lineTo(424,196);ctx.lineTo(524,H);ctx.closePath();ctx.fill();
-  const sheen=ctx.createLinearGradient(0,196,0,H);sheen.addColorStop(0,'rgba(205,232,255,.08)');sheen.addColorStop(1,'rgba(220,240,255,.14)');
+  const sheen=ctx.createLinearGradient(0,196,0,H);sheen.addColorStop(0,'rgba('+TH.track+',.08)');sheen.addColorStop(1,'rgba('+TH.track+',.14)');
   ctx.fillStyle=sheen;ctx.beginPath();ctx.moveTo(338,H);ctx.lineTo(352,196);ctx.lineTo(368,196);ctx.lineTo(382,H);ctx.closePath();ctx.fill();
   ctx.fillStyle='rgba(4,18,48,.26)';ctx.beginPath();ctx.moveTo(196,H);ctx.lineTo(296,196);ctx.lineTo(322,196);ctx.lineTo(258,H);ctx.closePath();ctx.fill();
   ctx.beginPath();ctx.moveTo(398,196);ctx.lineTo(424,196);ctx.lineTo(524,H);ctx.lineTo(462,H);ctx.closePath();ctx.fill();
   // snow banks hugging the track edges: soft, slim, no bright white rails
   for(const sd of[-1,1]){
-    const bg3=ctx.createLinearGradient(W/2+sd*60,0,W/2+sd*230,0);bg3.addColorStop(0,TH.bank);bg3.addColorStop(.5,'rgba(206,226,250,.15)');bg3.addColorStop(1,'rgba(206,226,250,0)');
+    const bg3=ctx.createLinearGradient(W/2+sd*60,0,W/2+sd*230,0);bg3.addColorStop(0,TH.bank);bg3.addColorStop(.5,'rgba('+TH.glow+',.14)');bg3.addColorStop(1,'rgba('+TH.glow+',0)');
     ctx.fillStyle=bg3;ctx.beginPath();ctx.moveTo(W/2+sd*62,196);ctx.lineTo(W/2+sd*168,H);ctx.lineTo(W/2+sd*238,H);ctx.lineTo(W/2+sd*104,196);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(226,240,255,.30)';ctx.lineWidth=2.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(W/2+sd*64,196);ctx.lineTo(W/2+sd*170,H);ctx.stroke();}
+    ctx.strokeStyle='rgba('+TH.track+',.30)';ctx.lineWidth=2.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(W/2+sd*64,196);ctx.lineTo(W/2+sd*170,H);ctx.stroke();}
   // track texture: two slim grooves, five soft bands, six faint strokes
-  for(const sd of[-1,1]){ctx.strokeStyle='rgba(8,30,60,.22)';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(W/2+sd*26,196);ctx.lineTo(W/2+sd*74,H);ctx.stroke();}
+  for(const sd of[-1,1]){ctx.strokeStyle='rgba('+TH.shade+',.24)';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(W/2+sd*26,196);ctx.lineTo(W/2+sd*74,H);ctx.stroke();}
   for(let i=0;i<5;i++){const yy=230+((i*263+scroll*1.05)%(H-200)),pr=clamp((yy-196)/(H-196),0,1),hw=52+104*pr;
-    ctx.fillStyle='rgba(220,240,255,'+(.035+.03*pr)+')';ctx.beginPath();ctx.ellipse(W/2,yy,hw,10+16*pr,0,0,TAU);ctx.fill();}
+    ctx.fillStyle='rgba('+TH.track+','+(.035+.03*pr)+')';ctx.beginPath();ctx.ellipse(W/2,yy,hw,10+16*pr,0,0,TAU);ctx.fill();}
   // chevrons: only 4, cool and faint (never read as gold coins)
   for(let i=0;i<4;i++){const yy=196+((i*330+scroll*1.22)%(H-110)),sc=.35+clamp((yy-196)/980,0,1),a=.09+.09*sc;
-    ctx.fillStyle='rgba(200,228,255,'+a+')';ctx.beginPath();ctx.moveTo(W/2-22*sc,yy);ctx.lineTo(W/2,yy+15*sc);ctx.lineTo(W/2+22*sc,yy);ctx.lineTo(W/2+22*sc,yy+12*sc);ctx.lineTo(W/2,yy+27*sc);ctx.lineTo(W/2-22*sc,yy+12*sc);ctx.closePath();ctx.fill();}
+    ctx.fillStyle='rgba('+TH.track+','+a+')';ctx.beginPath();ctx.moveTo(W/2-22*sc,yy);ctx.lineTo(W/2,yy+15*sc);ctx.lineTo(W/2+22*sc,yy);ctx.lineTo(W/2+22*sc,yy+12*sc);ctx.lineTo(W/2,yy+27*sc);ctx.lineTo(W/2-22*sc,yy+12*sc);ctx.closePath();ctx.fill();}
   // faint footprints (5)
   for(let i=0;i<5;i++){const yy=226+((i*277+scroll*1.12)%(H-180)),pr=clamp((yy-196)/(H-196),0,1),sc=.34+pr*.9,sd=i%2?1:-1,fx=W/2+sd*(16+30*pr)+Math.sin(i*1.9)*10*pr;
-    ctx.save();ctx.translate(fx,yy);ctx.rotate(sd*.14);ctx.fillStyle='rgba(10,32,66,.16)';ctx.beginPath();ctx.ellipse(0,0,8.5*sc,13*sc,0,0,TAU);ctx.fill();ctx.restore();}
+    ctx.save();ctx.translate(fx,yy);ctx.rotate(sd*.14);ctx.fillStyle='rgba('+TH.shade+',.17)';ctx.beginPath();ctx.ellipse(0,0,8.5*sc,13*sc,0,0,TAU);ctx.fill();ctx.restore();}
   ctx.save();ctx.lineCap='round';
   for(let i=0;i<6;i++){const y=214+((i*271+scroll*1.08)%(H-170)),sc=.35+clamp((y-196)/980,0,1),x=W/2+Math.sin(i*2.7)*92*sc;
-    ctx.strokeStyle='rgba(220,240,255,'+(.05+.06*sc)+')';ctx.lineWidth=1.6+2*sc;ctx.beginPath();ctx.moveTo(x-30*sc,y);ctx.lineTo(x+26*sc,y+7*sc);ctx.stroke();}
+    ctx.strokeStyle='rgba('+TH.track+','+(.05+.06*sc)+')';ctx.lineWidth=1.6+2*sc;ctx.beginPath();ctx.moveTo(x-30*sc,y);ctx.lineTo(x+26*sc,y+7*sc);ctx.stroke();}
   ctx.restore();
   // ice cracks (3), faint
   for(let i=0;i<3;i++){const yy=250+((i*421+scroll*1.02)%(H-220)),pr=clamp((yy-196)/(H-196),0,1),sc=.4+pr,cx=W/2+Math.sin(i*3.1)*86*pr;
-    ctx.strokeStyle='rgba(214,236,255,'+(.07+.09*pr)+')';ctx.lineWidth=1.4+1.2*pr;ctx.beginPath();ctx.moveTo(cx-52*sc,yy);ctx.lineTo(cx-18*sc,yy+9*sc);ctx.lineTo(cx+8*sc,yy+2*sc);ctx.lineTo(cx+34*sc,yy+14*sc);ctx.lineTo(cx+58*sc,yy+8*sc);ctx.stroke();}
+    ctx.strokeStyle='rgba('+TH.track+','+(.07+.09*pr)+')';ctx.lineWidth=1.4+1.2*pr;ctx.beginPath();ctx.moveTo(cx-52*sc,yy);ctx.lineTo(cx-18*sc,yy+9*sc);ctx.lineTo(cx+8*sc,yy+2*sc);ctx.lineTo(cx+34*sc,yy+14*sc);ctx.lineTo(cx+58*sc,yy+8*sc);ctx.stroke();}
   // lantern pools: 3 per side, dim and small
   for(const sd of[-1,1])for(let i=0;i<3;i++){const yy=250+((i*420+scroll+(sd>0?210:0))%(H-170)),pr=clamp((yy-196)/(H-196),0,1),ex=W/2+sd*(88+104*pr),lr=2+5*pr;
     const pool=ctx.createRadialGradient(ex,yy,2,ex,yy,40*pr+12);pool.addColorStop(0,'rgba(255,196,110,.16)');pool.addColorStop(1,'rgba(255,196,110,0)');
     ctx.fillStyle=pool;ctx.beginPath();ctx.ellipse(ex,yy,(40*pr+12)*1.3,(40*pr+12)*.4,0,0,TAU);ctx.fill();
     ctx.save();ctx.shadowColor='#ffcf7a';ctx.shadowBlur=5*pr+2;ctx.fillStyle='rgba(255,224,168,.78)';ctx.beginPath();ctx.arc(ex,yy-6*pr,lr,0,TAU);ctx.fill();ctx.restore();
     ctx.strokeStyle='rgba(20,18,40,.5)';ctx.lineWidth=1.5+1.5*pr;ctx.beginPath();ctx.moveTo(ex,yy-3*pr);ctx.lineTo(ex,yy+7*pr);ctx.stroke();}
+  if(themeIdx===0){ // winter-only candy props + candy-cane marker posts (other seasons rely on their own trees/particles)
   // roadside candy props: 1 muted prop per side only (desaturated so items own the bright colours)
   ctx.save();ctx.globalAlpha=.32;
   for(const sd of[-1,1]){const yy=420+((scroll*.82+(sd>0?380:0))%(H-460)),pr=clamp((yy-196)/(H-196),0,1),sc=.34+pr*.5,px=sd<0?48+pr*16:W-48-pr*16;
@@ -2667,14 +2691,20 @@ function drawBackground(){
     ctx.save();ctx.translate(px,yy);ctx.scale(sc,sc);ctx.globalAlpha=.62;
     ctx.lineCap='round';ctx.strokeStyle='#dbe6f5';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-60);ctx.quadraticCurveTo(0,-80,16,-80);ctx.stroke();
     ctx.strokeStyle='#a33a3a';ctx.lineWidth=12;ctx.setLineDash([12,14]);ctx.lineDashOffset=6;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-60);ctx.quadraticCurveTo(0,-80,16,-80);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
+  }
   // snow sparkle: sparse
   for(let i=0;i<12;i++){const x=(i*317+((scroll*(.35+(i%4)*.09))%W))%W,y=230+((i*401+scroll*(.8+(i%3)*.16))%(H-260));
-    ctx.globalAlpha=.14+.30*Math.abs(Math.sin(t*2.6+i*1.7));ctx.fillStyle='#e8f2ff';ctx.beginPath();ctx.arc(x,y,1.5+(i%2),0,TAU);ctx.fill();}
+    ctx.globalAlpha=.14+.30*Math.abs(Math.sin(t*2.6+i*1.7));ctx.fillStyle=TH.spark;ctx.beginPath();ctx.arc(x,y,1.5+(i%2),0,TAU);ctx.fill();}
   ctx.globalAlpha=1;
   // background pines: dimmed far layer
-  ctx.globalAlpha=.46;trees.forEach(tr=>drawTree(tr.x,tr.y,tr.s*.50,Math.sin(t+tr.ph)*.02,false,true));ctx.globalAlpha=1;
-  if(state==='play'&&diff()>.25&&!REDUCED){ctx.strokeStyle='rgba(210,230,255,'+(.05+diff()*.10)+')';ctx.lineWidth=2.4;ctx.lineCap='round';
+  ctx.globalAlpha=.46;
+  {const _bt=themeIdx>0?art(SEASON_BG[themeIdx-1]):null;
+   trees.forEach(tr=>{if(_bt){const _ts=tr.s*.56;ctx.save();ctx.translate(tr.x,tr.y);ctx.scale(_ts,_ts);ctx.drawImage(_bt,-120,-128,240,240);ctx.restore();}
+     else drawTree(tr.x,tr.y,tr.s*.50,Math.sin(t+tr.ph)*.02,false,true);});}
+  ctx.globalAlpha=1;
+  if(state==='play'&&diff()>.25&&!REDUCED){ctx.strokeStyle='rgba('+TH.track+','+(.05+diff()*.10)+')';ctx.lineWidth=2.4;ctx.lineCap='round';
     for(let i=0;i<9;i++){const x=((i*173)%W),y=((i*311+scroll*1.7)%(H+160))-80;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+48+diff()*80);ctx.stroke();}}
+  if(themeIdx===0){ // string lights: winter-only
   // string lights: calmer glow, fewer bulbs
   for(let r=0;r<2;r++){ctx.strokeStyle='rgba(8,10,32,.5)';ctx.lineWidth=2;ctx.beginPath();
     for(let x=0;x<=W;x+=24){const y=26+r*38+Math.sin(x/W*Math.PI)*22;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();
@@ -2682,20 +2712,26 @@ function drawBackground(){
     for(let i=0;i<12;i++){const x=30+i*60,y=26+r*38+Math.sin(x/W*Math.PI)*22;
       ctx.save();ctx.globalAlpha=.72;ctx.shadowColor=cols[(i+r)%5];ctx.shadowBlur=5;ctx.fillStyle=cols[(i+r)%5];ctx.beginPath();ctx.ellipse(x,y+13,4,5.6,0,0,TAU);ctx.fill();ctx.restore();}}
   ctx.globalAlpha=1;
-  const topShade=ctx.createLinearGradient(0,0,0,230);topShade.addColorStop(0,'rgba(6,8,30,.42)');topShade.addColorStop(1,'rgba(6,8,30,0)');ctx.fillStyle=topShade;ctx.fillRect(0,0,W,230);
+  }
+  const topShade=ctx.createLinearGradient(0,0,0,230);topShade.addColorStop(0,'rgba('+TH.shade+',.42)');topShade.addColorStop(1,'rgba('+TH.shade+',0)');ctx.fillStyle=topShade;ctx.fillRect(0,0,W,230);
   const vg=ctx.createRadialGradient(W/2,H*.46,H*.34,W/2,H*.52,H*.78);vg.addColorStop(0,'rgba(4,8,30,0)');vg.addColorStop(1,'rgba(4,8,30,.30)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   // foreground bokeh (2) + corner drifts
   if(!REDUCED)for(let i=0;i<2;i++){const bx=(i*397+((scroll*.16)%W))%W,by=180+((i*463+scroll*.42)%(H-120)),br=13+(i%3)*6;
-    const bg4=ctx.createRadialGradient(bx,by,1,bx,by,br);bg4.addColorStop(0,'rgba(226,240,255,.12)');bg4.addColorStop(1,'rgba(226,240,255,0)');ctx.fillStyle=bg4;ctx.beginPath();ctx.arc(bx,by,br,0,TAU);ctx.fill();}
+    const bg4=ctx.createRadialGradient(bx,by,1,bx,by,br);bg4.addColorStop(0,'rgba('+TH.track+',.12)');bg4.addColorStop(1,'rgba('+TH.track+',0)');ctx.fillStyle=bg4;ctx.beginPath();ctx.arc(bx,by,br,0,TAU);ctx.fill();}
   for(const sd of[-1,1]){const fx=sd<0?-30:W+30;const dg=ctx.createRadialGradient(fx,H+40,30,fx,H+40,330);
-    dg.addColorStop(0,'rgba(214,228,250,.78)');dg.addColorStop(.62,'rgba(160,186,228,.42)');dg.addColorStop(1,'rgba(160,186,228,0)');
+    dg.addColorStop(0,'rgba('+TH.drift+',.78)');dg.addColorStop(.62,'rgba('+TH.glow+',.42)');dg.addColorStop(1,'rgba('+TH.glow+',0)');
     ctx.fillStyle=dg;ctx.beginPath();ctx.ellipse(fx,H+46,300,150,0,0,TAU);ctx.fill();}
 }
 function drawPlayer(){
   if(invuln>0&&state==='play'&&Math.floor(t*14)%2===0&&shield===0)ctx.globalAlpha=.35;
-  const air=jumpT>0?Math.sin((1.15-jumpT)/1.15*Math.PI):0;ctx.save();ctx.translate(P.x,P.y-air*95);ctx.rotate(P.tilt-.06);const sq=clamp(Math.abs(P.vx)/2600,0,.16),asc=1.10*(1+air*.38);ctx.scale(asc*1.17*(1+sq),asc*.95*(1-sq*.7));ctx.transform(1,0,-.05,1,3,0);
+  const air=jumpT>0?Math.sin((1.15-jumpT)/1.15*Math.PI):0;
+  // cross-step run cycle: f1 ↔ f2 flip on every footfall half-cycle (same π boundary as the snow-kick footfall sync); jump holds f1
+  const _fph=P.flap/Math.PI-Math.floor(P.flap/Math.PI),_pumping=state==='play'&&jumpT<=0;
+  const _sqz=_pumping?.04*Math.cos(_fph*Math.PI):0; // foot-strike squash ↔ mid-stride stretch (±4%)
+  ctx.save();ctx.translate(P.x,P.y-air*95);ctx.rotate(P.tilt-.06);const sq=clamp(Math.abs(P.vx)/2600,0,.16),asc=1.10*(1+air*.38);ctx.scale(asc*1.17*(1+sq)*(1+_sqz),asc*.95*(1-sq*.7)*(1-_sqz));ctx.transform(1,0,-.05,1,3,0);
   const runAmp=(REDUCED?.35:1)*(hurtT>0?.4:dashT>0?1.3:1)*(jumpT>0?.55:1),run=Math.sin(P.flap),bob=-Math.abs(run)*7*runAmp+Math.sin(P.flap*2)*1.6*runAmp; // two bounces per stride cycle
-  const _pImg=art(['player_santa','player_rudolph','player_mint','player_gold'][profile.skin]||'player_santa');
+  const _skinBase=['player_santa','player_rudolph','player_mint','player_gold'][profile.skin]||'player_santa';
+  const _pImg=art(_pumping&&Math.floor(P.flap/Math.PI)%2===1?_skinBase+'_f2':_skinBase)||art(_skinBase);
   if(_pImg){ctx.fillStyle='rgba(10,18,52,'+Math.max(0,.42-air*.22)+')';ctx.beginPath();ctx.ellipse(4,100+air*72,50-air*16,14-air*4,0,0,TAU);ctx.fill();}
   else{ctx.fillStyle='rgba(16,26,74,'+(.40-air*.20)+')';ctx.beginPath();ctx.ellipse(0,64+air*76,44-air*15,13-air*4,0,0,TAU);ctx.fill();}
   if(_pImg){
@@ -3021,23 +3057,26 @@ function drawEnemy(e){
   ctx.save();ctx.translate(e.x,e.y);if(e.slipT>0)ctx.rotate(Math.sin(t*18)*.7);const es=(.55+.45*Math.min(1,e.t*3))*(e.type==='boss'?1.85:e.type==='penguin'?1.18:1);ctx.scale(es,es);
   ctx.fillStyle='rgba(16,26,74,.36)';ctx.beginPath();ctx.ellipse(0,54,42,11,0,0,TAU);ctx.fill();
   const flap=Math.sin(t*16+e.ph)*.5;
-  const _enImg=art(e.type==='crow'?'enemy_crow':e.type==='bat'?'enemy_bat':e.type==='owl'?'enemy_owl':e.type==='penguin'?'enemy_penguin':e.type==='boss'?'boss_snowman_king':'enemy_snowman');
+  const _pat=e.type==='crow'?'sweep':e.type==='bat'?'dive':e.type==='owl'?'cross':e.type==='penguin'?'slide':'turret';
+  let _enImg=e.type==='boss'?art(['boss_snowman_king','boss_spring','boss_summer','boss_autumn'][themeIdx]||'boss_snowman_king'):(themeIdx>0?art('enemy_'+['','spring','summer','autumn'][themeIdx]+'_'+_pat):null);
+  if(!_enImg)_enImg=art(e.type==='crow'?'enemy_crow':e.type==='bat'?'enemy_bat':e.type==='owl'?'enemy_owl':e.type==='penguin'?'enemy_penguin':e.type==='boss'?'boss_snowman_king':'enemy_snowman');
   if(_enImg){
     if(e.type==='crow'){ctx.drawImage(_enImg,-85,-81,170,170);}
     else if(e.type==='bat'){ctx.drawImage(_enImg,-85,-83,170,170);}
-    else if(e.type==='owl'){const _dir=e.vx>=0?1:-1;ctx.save();ctx.scale(-_dir,1);ctx.drawImage(_enImg,-90,-88,180,180);ctx.restore();} // owl sprite faces left → flip to match travel direction
+    else if(e.type==='owl'){const _dir=e.vx>=0?1:-1;ctx.save();ctx.scale(themeIdx===0?-_dir:_dir,1);ctx.drawImage(_enImg,-90,-88,180,180);ctx.restore();} // winter owl faces left (flip when vx>=0); spring/summer/autumn cross sprites face right (flip when vx<0)
     else if(e.type==='penguin'){const _dir=e.vx>=0?1:-1;ctx.save();ctx.scale(_dir,1);ctx.rotate(.10+Math.sin(t*10+e.ph)*.05);ctx.drawImage(_enImg,-86,-82,172,172);ctx.restore();} // penguin sprite faces right, same as racer logic
     else if(e.type==='boss'){
       ctx.drawImage(_enImg,-92,-100,184,184);
-      // belly gem weak point: gold ring + pulsing red halo + crack marks by coreN at the sprite's chest gem.
+      // chest gem weak point: gold ring + themed pulsing halo + crack marks by coreN (gem center differs per boss sprite).
       // A retreating boss is already settled and candy passes through it (loop 302),
       // so the pulsing weak-point ring must not keep promising a crit that cannot land.
-      const cn=e.coreN||0;ctx.save();ctx.translate(2,2);
+      const _bx=[2,2,1,1][themeIdx]||2,_by=[2,0,6,6][themeIdx]||2,_br=[18,20,19,20][themeIdx]||18;
+      const cn=e.coreN||0;ctx.save();ctx.translate(_bx,_by);
       const _cp=settings.calm||REDUCED?1:1+Math.sin(t*6)*.08;ctx.scale(_cp,_cp);
-      if(!e.retreat){ctx.strokeStyle='rgba(255,217,77,.92)';ctx.lineWidth=2.8;ctx.beginPath();ctx.arc(0,0,18,0,TAU);ctx.stroke();
-      ctx.strokeStyle='rgba(255,90,120,.72)';ctx.lineWidth=1.8;ctx.setLineDash([6,5]);ctx.lineDashOffset=-t*30;ctx.beginPath();ctx.arc(0,0,22,0,TAU);ctx.stroke();ctx.setLineDash([]);}
-      if(cn>0){ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2.2;ctx.lineCap='round';ctx.beginPath();
-        ctx.moveTo(0,-11);ctx.lineTo(-3.6,-1.8);ctx.lineTo(1.8,5.5);if(cn>=2){ctx.moveTo(-3.6,-1.8);ctx.lineTo(-10,2.8);}if(cn>=3){ctx.moveTo(1.8,5.5);ctx.lineTo(8.2,10);ctx.moveTo(-3.6,-1.8);ctx.lineTo(5.4,-6.4);}ctx.stroke();}
+      if(!e.retreat){ctx.strokeStyle='rgba(255,217,77,.92)';ctx.lineWidth=2.8;ctx.beginPath();ctx.arc(0,0,_br,0,TAU);ctx.stroke();
+      ctx.strokeStyle=BOSSES[themeIdx].core;ctx.lineWidth=1.8;ctx.setLineDash([6,5]);ctx.lineDashOffset=-t*30;ctx.beginPath();ctx.arc(0,0,_br+4,0,TAU);ctx.stroke();ctx.setLineDash([]);}
+      if(cn>0){ctx.save();ctx.scale(_br/18,_br/18);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2.2;ctx.lineCap='round';ctx.beginPath();
+        ctx.moveTo(0,-11);ctx.lineTo(-3.6,-1.8);ctx.lineTo(1.8,5.5);if(cn>=2){ctx.moveTo(-3.6,-1.8);ctx.lineTo(-10,2.8);}if(cn>=3){ctx.moveTo(1.8,5.5);ctx.lineTo(8.2,10);ctx.moveTo(-3.6,-1.8);ctx.lineTo(5.4,-6.4);}ctx.stroke();ctx.restore();}
       ctx.restore();}
     else{ctx.drawImage(_enImg,-80,-90,160,160);}
   } else {
@@ -3454,8 +3493,8 @@ function drawHUD(){
      and a slim fever bar. Combo/grade/chain pills no longer take screen. */
   const bossWarn=!!boss&&boss.hp>0, windWarnRow=windWarn>0||windT>0;
   if(bossWarn){infoBar(110,222,W-220,46,23,'rgba(96,20,48,.88)');
-    ctx.fillStyle='rgba(255,255,255,.35)';rr(120,252,W-240,8,4);ctx.fill();ctx.fillStyle='#ff4d6d';rr(120,252,(W-240)*clamp(boss.hp/boss.maxHp,0,1),8,4);ctx.fill();
-    text(boss.retreat?'👑 물러남':'👑 HP'+Math.max(0,boss.hp)+' · '+Math.max(0,Math.ceil(36-boss.t))+'초 '+'◆'.repeat(boss.coreN||0)+'◇'.repeat(4-(boss.coreN||0)),W/2,240,25,'#ffd7e2','center',900);}
+    ctx.fillStyle='rgba(255,255,255,.35)';rr(120,252,W-240,8,4);ctx.fill();ctx.fillStyle=BOSSES[themeIdx].bar;rr(120,252,(W-240)*clamp(boss.hp/boss.maxHp,0,1),8,4);ctx.fill();
+    text(boss.retreat?BOSSES[themeIdx].icon+' 물러남':BOSSES[themeIdx].icon+' HP'+Math.max(0,boss.hp)+' · '+Math.max(0,Math.ceil(36-boss.t))+'초 '+'◆'.repeat(boss.coreN||0)+'◇'.repeat(4-(boss.coreN||0)),W/2,240,25,'#ffd7e2','center',900);}
   const calmAlpha=1-.55*focusT;ctx.save();ctx.globalAlpha=calmAlpha;
   infoBar(18,18,228,86,20,'rgba(44,28,96,.78)');
   {const _im=art('hud_star');if(_im){ctx.drawImage(_im,30,44,36,36);text(String(Math.floor(score)),74,62,36,'#fff','left',900,150);}else text('⭐ '+Math.floor(score),40,62,38,'#fff','left',900);}
@@ -3532,7 +3571,7 @@ function drawHUD(){
      now reads '곧' until it actually lands; the boss row wins the slot so
      the two rows never overlap. */
   {const bl=nextBoss-survive;if(state==='play'&&!boss&&!windWarnRow&&bl<=10){
-    infoBar(198,222,324,42,21,'rgba(200,30,70,.90)');text('👑 왕 '+(bl>0?Math.ceil(bl)+'초':'곧'),W/2,244,24,'#fff','center',900);}}
+    infoBar(198,222,324,42,21,'rgba(200,30,70,.90)');text(BOSSES[themeIdx].icon+' 왕 '+(bl>0?Math.ceil(bl)+'초':'곧'),W/2,244,24,'#fff','center',900);}}
   {const ul=nextUpgrade-survive;if(state==='play'&&!choosing&&!boss&&!windWarnRow&&ul<=10&&nextBoss-survive>10){
     infoBar(218,222,284,42,21,'rgba(196,130,16,.90)');text('⬆ 강화 '+(ul>0?Math.ceil(ul)+'초':'곧'),W/2,244,24,'#fff','center',900);}}
   if(lives===1&&state==='play'&&!REDUCED){const a=.08+.07*Math.sin(t*6);const lg=ctx.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.72);
@@ -3578,6 +3617,11 @@ function drawTitle(){
   side(24,448,'📅',dailyDone?'도전 완료':'오늘 도전',dailyDone?['#57c785','#2f9e57','#1d7a44','#0f4d2a']:['#ffb26b','#e07b2a','#b85a14','#6e3408']);
   side(604,340,'🎄',mode().name,['#3ec6b8','#1d9e8f','#127a6e','#0a4d45']);
   side(604,448,muted?'🔇':'🔊','소리',['#ff9ec4','#e85d9e','#c23a78','#701c46']);
+  // start-season selector: compact 4 pills above the toast line (hit box 45+i*160, 816..862)
+  infoBar(W/2-58,779,116,30,15,'rgba(44,28,96,.86)');text('시작 계절',W/2,794,18,'#cfe2ff','center',800,100);
+  {for(let i=0;i<SEASONS.length;i++){const sx=45+i*160,sy=816,sel=startSeason===i;
+     candyChip(sx,sy,150,46,23,sel?'#2f9e57':'rgba(44,28,96,.92)',sel?'#a7f3d0':'#ffd94d');
+     text(SEASONS[i].icon+' '+SEASONS[i].name,sx+75,sy+22,22,sel?'#dcfce7':'#ffe9a8','center',900,140);}}
   // toast line only when something happened, above the bottom row
   if(titleMsgT>0){const w=Math.min(560,textW(titleMsg,24,800)+64);infoBar(W/2-w/2,1152,w,48,24,'rgba(44,28,96,.90)');text(titleMsg,W/2,1177,24,'#ffe9a8','center',800,w-40);}
   // bottom row: character square · huge PLAY · mission square
@@ -3660,9 +3704,14 @@ function draw(){
     ctx.strokeStyle='#ffd94d';ctx.lineWidth=10;ctx.lineCap='round';
     for(const a of[-.9,-.3,.3,.9]){ctx.beginPath();ctx.moveTo(0,6);ctx.quadraticCurveTo(Math.sin(a)*28,-18,Math.sin(a)*42,8);ctx.stroke();}
     ctx.fillStyle='#8a5a12';ctx.beginPath();ctx.arc(0,6,7,0,TAU);ctx.fill();ctx.restore();});
-  for(let i=0;i<26;i++){const sx=(i*197)%W,sy=((i*263+scroll*.92)%(H-190))+190;ctx.globalAlpha=.25+.5*Math.abs(Math.sin(t*3+i));ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx,sy,2.2,0,TAU);ctx.fill();}ctx.globalAlpha=1;
-  snows.forEach((s,i)=>{if(quality<.6&&i%2)return;ctx.globalAlpha=.85;ctx.fillStyle='#fff';
-    ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,TAU);ctx.fill();});
+  for(let i=0;i<26;i++){const sx=(i*197)%W,sy=((i*263+scroll*.92)%(H-190))+190;ctx.globalAlpha=.25+.5*Math.abs(Math.sin(t*3+i));ctx.fillStyle=SEASON_SPARK[themeIdx];ctx.beginPath();ctx.arc(sx,sy,2.2,0,TAU);ctx.fill();}ctx.globalAlpha=1;
+  // seasonal weather particles: winter snow / spring cherry petals / summer fireflies / autumn maple leaves
+  snows.forEach((s,i)=>{if(quality<.6&&i%2)return;
+    if(themeIdx===0){ctx.globalAlpha=.85;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,TAU);ctx.fill();}
+    else if(themeIdx===1){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(t*1.6+s.ph);ctx.globalAlpha=.78;ctx.fillStyle=i%3?'#ffb7d5':'#ffd7e8';ctx.beginPath();ctx.ellipse(0,0,s.r*1.8,s.r*.95,0,0,TAU);ctx.fill();ctx.restore();}
+    else if(themeIdx===2){ctx.save();ctx.globalAlpha=.5+.42*Math.abs(Math.sin(t*2.2+s.ph));ctx.fillStyle='#aef7ee';if(quality>=.7){ctx.shadowColor='#5eead4';ctx.shadowBlur=8;}ctx.beginPath();ctx.arc(s.x,s.y,s.r*.9,0,TAU);ctx.fill();ctx.restore();}
+    else{ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.sin(t*1.4+s.ph)*.9+s.ph);ctx.globalAlpha=.82;ctx.fillStyle=i%3===0?'#ff8a3d':i%3===1?'#ffb347':'#e85d3a';ctx.beginPath();ctx.moveTo(0,-s.r*1.8);ctx.quadraticCurveTo(s.r*1.7,0,0,s.r*1.6);ctx.quadraticCurveTo(-s.r*1.7,0,0,-s.r*1.8);ctx.fill();ctx.restore();}
+  });
   ctx.globalAlpha=1;
   rings.forEach(rg=>{ctx.save();if(rg.passed)ctx.globalAlpha=.45;ctx.translate(rg.x,rg.y);const pulse=1+Math.sin(t*6+rg.ph)*.05;ctx.scale(pulse,pulse);
     ctx.shadowColor='#ffd94d';ctx.shadowBlur=26;ctx.strokeStyle='#ffd94d';ctx.lineWidth=14;ctx.beginPath();ctx.arc(0,0,rg.r,0,TAU);ctx.stroke();
@@ -3880,6 +3929,10 @@ function draw(){
     ctx.globalAlpha=a*.88;infoBar(142,by,W-284,62,24,'rgba(150,80,200,.84)');ctx.globalAlpha=a;
     text(banner.txt,W/2,by+32,banner.txt.length>15?30:34,'#ffd94d','center',900);ctx.globalAlpha=1;
 }
+  if(seasonBanner&&seasonBanner.t>0&&state==='play'&&!paused&&!choosing){const _sa=clamp(Math.min(seasonBanner.t,2.8-seasonBanner.t)*3.2,0,1),sbY=356;
+    ctx.save();ctx.globalAlpha=_sa*.94;infoBar(64,sbY,W-128,88,28,'rgba(36,28,86,.88)');ctx.globalAlpha=_sa;
+    text(seasonBanner.txt,W/2,sbY+32,34,'#ffd94d','center',900,W-150);
+    text(seasonBanner.sub,W/2,sbY+68,22,'#eaf6ff','center',800,W-150);ctx.restore();}
 
   if(perfNoticeT>0&&state==='play'&&!paused&&!choosing){ctx.save();ctx.globalAlpha=clamp(perfNoticeT,0,1);infoBar(W/2-170,1114,340,42,21,'rgba(90,60,160,.86)');text('⚙ '+Math.round(perfScale*100)+'%',W/2,1136,21,'#bdefff','center',800);ctx.restore();}
   if(resumeT>0&&state==='play'){ctx.fillStyle='rgba(43,18,74,.38)';ctx.fillRect(0,0,W,H);infoBar(210,548,300,104,30,'rgba(90,50,150,.90)');text('준비…',W/2,602,58,'#ffd94d','center',900);}
@@ -3979,6 +4032,7 @@ function frameStep(now){
   if(state!=='title')titleMsgT=0;else if(titleMsgT>0)titleMsgT-=baseDt;
   if(!paused)pauseMsgT=0;else if(pauseMsgT>0)pauseMsgT-=baseDt;
   if(!choosing)chooseMsgT=0;else if(chooseMsgT>0)chooseMsgT-=baseDt;
+  if(seasonBanner&&seasonBanner.t>0&&state==='play'&&!paused&&!choosing)seasonBanner.t-=baseDt;
   let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
   /* adaptive quality must see genuinely slow frames: at 10fps rawMs is
      100, which the old <=80 gate treated as a tab switch and reset the
