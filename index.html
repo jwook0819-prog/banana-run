@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="cv" width="720" height="1280" tabindex="0" role="application" aria-label="한 판 더! 바나나런. 드래그로 이동, 두 번 탭이나 스페이스로 대시, P로 일시정지"></canvas><div id="srStatus" class="sr-only" aria-live="polite"></div></div>
+<div id="wrap"><canvas id="cv" width="720" height="1280" tabindex="0" role="application" aria-label="한 판 더! 바나나런. 드래그로 이동, 두 번 탭이나 스페이스로 대시, P로 일시정지, F로 전체화면"></canvas><div id="srStatus" class="sr-only" aria-live="polite"></div></div>
 <script>
 "use strict";
 const W=720,H=1280,cv=document.getElementById('cv'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true}),wrap=document.getElementById('wrap');
@@ -39,6 +39,24 @@ function rebaseDragAfterResize(){if(!drag||drag.clientX==null)return;
 addEventListener('resize',fit);addEventListener('orientationchange',fit);
 if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit);}
 fit();
+/* fullscreen: F key and the gamepad Select button were dead inputs.
+   Desktop/Verse8 players get a true full screen; iPhone Safari has no
+   element-fullscreen API, so there this quietly does nothing instead of
+   throwing. An iframe without allowfullscreen rejects the promise —
+   swallow it so the game never breaks over a display preference. */
+function toggleFullscreen(){
+  try{
+    if(document.fullscreenElement||document.webkitFullscreenElement){
+      const ex=document.exitFullscreen||document.webkitExitFullscreen;
+      if(ex){const r=ex.call(document);if(r&&r.catch)r.catch(()=>{});}
+    }else{
+      const el=document.documentElement,req=el.requestFullscreen||el.webkitRequestFullscreen;
+      if(req){const r=req.call(el);if(r&&r.catch)r.catch(()=>{});vibe(14);}
+    }
+  }catch(e){}
+}
+document.addEventListener('fullscreenchange',()=>{fit();last=performance.now();});
+document.addEventListener('webkitfullscreenchange',()=>{fit();last=performance.now();});
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 const segDist=(ax,ay,bx,by,x,y)=>{const sx=bx-ax,sy=by-ay,s2=sx*sx+sy*sy;
   const tt=s2?clamp(((x-ax)*sx+(y-ay)*sy)/s2,0,1):0;
@@ -751,6 +769,7 @@ const keyName=e=>{const c=e.code||''; // physical position, not the typed charac
   return (e.key||'').toLowerCase();};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // browser/OS shortcuts (Ctrl+R, Ctrl+S, Alt+Arrow…) must never revive, share, change difficulty or steer
   const k=keyName(e);keys[k]=true;
+  if(k==='f'&&!e.repeat){toggleFullscreen();return;}
   if(state==='title'&&infoPopup){if(!e.repeat){audio();infoPopup=null;SFX.item();vibe(12);}e.preventDefault();return;}
   if(state==='title'&&skinPopup){ // modal: keys act on the popup only, never on title buttons behind it
     if(!e.repeat){audio();
@@ -810,6 +829,7 @@ function pollPad(){
   const edge=i=>btn(i)&&!padPrev[i];
   const anyEdge=[0,1,2,3,8,9,12,13,14,15].some(edge);
   if(anyEdge){padUsed=true;audio();}
+  if(edge(8))toggleFullscreen();
   if(state==='title'&&infoPopup){if(edge(0)||edge(1)||edge(9)){infoPopup=null;SFX.item();vibe(12);}}
   else if(state==='title'&&skinPopup){
     if(edge(14)||edge(15)||sL||sR){skinView=(skinView+((edge(14)||sL)?-1:1)+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
