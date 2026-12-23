@@ -306,7 +306,12 @@ function addFever(n){if(state!=='play')return;
 function refundDash(){if(dashCd>0){dashCd=0;dashReadyT=.55;return '대시 충전';}score+=60;dashReadyT=.55;return '대시 +60';} /* returns its label: every claiming popup/banner used to say '대시 충전' even when the dash was already ready and the refund had converted to +60, promising a recharge that never happened and hiding the points */
 // overcharge: a pickup collected at its cap is converted instead of wasted — score, fever and an instant dash recharge
 function overcharge(x,y,label,pts,feverN){score+=pts;addFever(feverN);const dr=refundDash();waves.push({x:P.x,y:P.y,r:64,t:.5});
-  popup(x,y-46,'⚡ '+label+' 과충전! +'+pts+' · '+dr,'#ffd94d',true);burst(x,y,'#ffd94d',34,400);beep(1319,.24,'triangle',.13,659);vibe(36);return true;}
+  /* long labels (핫초코/점프 패드) pushed the converted dash label past
+     shortTxt's 22-char cut, so the popup truncated to '대시+…'/'대…' while
+     the +60 still paid; fold the conversion into the shown total for those,
+     like the finale/ember popups, and keep the explicit label where it fits */
+  const conv=dr==='대시 +60'&&label.length>2;
+  popup(x,y-46,'⚡ '+label+' 과충전! +'+(pts+(conv?60:0))+(conv?'':' · '+dr),'#ffd94d',true);burst(x,y,'#ffd94d',34,400);beep(1319,.24,'triangle',.13,659);vibe(36);return true;}
 function gainShield(x,y){if(shield<2){shield++;return false;}return overcharge(x,y,'실드',250,20);}
 function gainLife(x,y){if(lives<5){lives++;return false;}return overcharge(x,y,'목숨',300,15);}
 let missions=(()=>{const raw=store.get('bananaMissions',null);
