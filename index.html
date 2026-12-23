@@ -1392,7 +1392,7 @@ function drawPlayer(){
   ctx.fillStyle='rgba(16,26,74,'+(.40-air*.20)+')';ctx.beginPath();ctx.ellipse(0,64+air*76,44-air*15,13-air*4,0,0,TAU);ctx.fill();
   // running legs + chunky shoes (sole, toe cap, highlight) — read at phone size
   for(const sd of[-1,1]){
-    const lift=sd<0?run:-run,fx=sd*40+lift*6,fy=74+lift*9;
+    const lift=sd<0?run:-run,fx=sd*36+lift*6,fy=74+lift*9;
     ctx.strokeStyle='#5b3200';ctx.lineWidth=13;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(sd*13,34+bob);ctx.quadraticCurveTo(sd*24,44+bob,fx,fy-4);ctx.stroke();
     ctx.strokeStyle='#c98a2e';ctx.lineWidth=5;
@@ -1414,36 +1414,35 @@ function drawPlayer(){
   for(const sd of[-1,1])for(let k=0;k<2;k++){
     const sway=Math.sin(P.flap*1.5+sd+k)*3.4;
     const rootX=sd*(24+k*6), rootY=30-k*16;
-    const tipX=sd*(74-k*10)+sway, tipY=-2-k*26+sway*.4;
+    const tipX=sd*(67-k*9)+sway, tipY=-6-k*24+sway*.4;
     const pg=ctx.createLinearGradient(rootX,rootY,tipX,tipY);
-    pg.addColorStop(0,'#ffe066');pg.addColorStop(.55,'#f7b733');pg.addColorStop(1,'#e08a1e');
+    pg.addColorStop(0,'#ffe98a');pg.addColorStop(.55,'#ffc93d');pg.addColorStop(1,'#eda51f');
     ctx.fillStyle=pg;ctx.beginPath();
     ctx.moveTo(rootX,rootY);
-    ctx.quadraticCurveTo(sd*(58-k*6),rootY-6-k*14,tipX,tipY+14);
+    ctx.quadraticCurveTo(sd*(50-k*6),rootY-4-k*12,tipX,tipY+13);
     ctx.quadraticCurveTo(tipX+sd*8,tipY+2,tipX-sd*6,tipY-8);
-    ctx.quadraticCurveTo(sd*(52-k*8),rootY-26-k*12,sd*(30+k*4),rootY-14);
+    ctx.quadraticCurveTo(sd*(45-k*7),rootY-24-k*11,sd*(30+k*4),rootY-14);
     ctx.quadraticCurveTo(rootX+sd*2,rootY-6,rootX,rootY);
     ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(122,66,6,.88)';ctx.lineWidth=4.6;ctx.lineJoin='round';ctx.stroke();
     // pale inner peel face along the curl
     ctx.fillStyle='rgba(255,243,196,.62)';ctx.beginPath();
     ctx.moveTo(sd*(32+k*5),rootY-6);
-    ctx.quadraticCurveTo(sd*(54-k*7),rootY-16-k*12,tipX-sd*12,tipY+2);
-    ctx.quadraticCurveTo(sd*(48-k*7),rootY-24-k*10,sd*(34+k*4),rootY-13);
+    ctx.quadraticCurveTo(sd*(47-k*7),rootY-14-k*11,tipX-sd*11,tipY+2);
+    ctx.quadraticCurveTo(sd*(42-k*7),rootY-22-k*9,sd*(34+k*4),rootY-13);
     ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2.6;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(rootX+sd*5,rootY-4);ctx.quadraticCurveTo(sd*(54-k*6),rootY-14-k*12,tipX-sd*9,tipY);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(rootX+sd*5,rootY-4);ctx.quadraticCurveTo(sd*(47-k*6),rootY-12-k*11,tipX-sd*8,tipY);ctx.stroke();
   }
   const bg=ctx.createLinearGradient(-46,-70,48,76);
   bg.addColorStop(0,'#fffbe0');bg.addColorStop(.30,'#ffe98a');bg.addColorStop(.66,'#ffcf3d');bg.addColorStop(1,'#f39c12');
   ctx.fillStyle=bg;
   ctx.beginPath();
-  ctx.moveTo(30,-88);                                  // top tip, leaning like a real banana
-  ctx.bezierCurveTo(56,-58,56,-2,42,36);               // right outer curve
-  ctx.bezierCurveTo(30,64,14,82,-2,86);                // bottom tapers to the banana point between the legs
-  ctx.bezierCurveTo(-34,66,-46,30,-38,-4);             // concave inner curve sweeping to the point
-  ctx.bezierCurveTo(-34,-18,-31,-24,-29,-22);
-  ctx.bezierCurveTo(-13,-54,8,-82,30,-88);             // inner upper to tip
+  ctx.moveTo(26,-90);                                  // top tip, leaning like a real banana
+  ctx.bezierCurveTo(58,-56,59,4,46,42);                // plump right outer curve (chibi roundness)
+  ctx.bezierCurveTo(36,70,16,84,-8,80);                // rounded U bottom — never a pizza point
+  ctx.bezierCurveTo(-32,70,-44,36,-38,-4);             // concave inner curve keeps the crescent read
+  ctx.bezierCurveTo(-37,-38,-14,-79,26,-90);           // inner upper sweeping to the tip
   ctx.closePath();ctx.fill();
   ctx.strokeStyle='#5b3200';ctx.lineWidth=7;ctx.lineJoin='round';ctx.stroke();
   // warm shade on the right flank + cool rim light on the left
@@ -1457,24 +1456,24 @@ function drawPlayer(){
   ctx.restore();
   // peel ridges following the crescent
   ctx.strokeStyle='rgba(176,110,8,.62)';ctx.lineWidth=4;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(-10,-68);ctx.bezierCurveTo(-26,-30,-25,30,-14,62);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(23,-62);ctx.bezierCurveTo(35,-26,32,30,15,62);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-14,-68);ctx.bezierCurveTo(-32,-30,-31,32,-17,63);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(24,-63);ctx.bezierCurveTo(38,-25,35,32,16,64);ctx.stroke();
   ctx.strokeStyle='rgba(255,255,255,.72)';ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(-17,-58);ctx.bezierCurveTo(-29,-26,-27,24,-17,54);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-22,-58);ctx.bezierCurveTo(-35,-26,-33,26,-22,55);ctx.stroke();
   // glossy highlight
   ctx.fillStyle='rgba(255,255,255,.55)';
   ctx.beginPath();ctx.ellipse(-25,-40,7.5,22,-.3,0,TAU);ctx.fill();
   ctx.beginPath();ctx.arc(-30,-62,4,0,TAU);ctx.fill();
   // brown stem + bottom tip
   ctx.fillStyle='#7a4a16';
-  ctx.save();ctx.translate(7,-76);ctx.rotate(.35);rr(-6,-16,13,20,5);ctx.fill();ctx.restore();
-  ctx.fillStyle='#8a5a1e';ctx.beginPath();ctx.ellipse(-3,71,9,6,0,0,TAU);ctx.fill();
+  ctx.save();ctx.translate(3,-80);ctx.rotate(.28);rr(-6,-16,13,20,5);ctx.fill();ctx.restore();
+  ctx.fillStyle='rgba(138,90,30,.75)';ctx.beginPath();ctx.ellipse(-4,74,7,4.6,0,0,TAU);ctx.fill();
   ctx.fillStyle='rgba(146,96,10,.35)';
   [[-28,34,4],[30,44,3.4],[24,-42,3]].forEach(sp=>{ctx.beginPath();ctx.arc(sp[0],sp[1],sp[2],0,TAU);ctx.fill();});
   // small Christmas bow at the neck: festive accent that does not
   // swallow the body or turn the peel into a dress
   if(profile.skin!==2){const sway=Math.sin(P.flap*1.5)*4;
-    ctx.save();ctx.translate(0,32);ctx.rotate(sway*.01);ctx.scale(1.22,1.22);
+    ctx.save();ctx.translate(0,36);ctx.rotate(sway*.01);ctx.scale(1.12,1.12);
     for(const sd of[-1,1]){const bg2=ctx.createLinearGradient(0,-12,sd*30,12);
       bg2.addColorStop(0,'#ff7a6b');bg2.addColorStop(1,'#b91c1c');ctx.fillStyle=bg2;
       ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(sd*24,-15,sd*31,-4);
@@ -1488,11 +1487,11 @@ function drawPlayer(){
     ctx.restore();}
   // waving arms: tapered sleeves ending in red mittens with thumbs
   for(const sd of[-1,1]){
-    const hx=sd*64, hy=12+(sd<0?-run:run)*15;
+    const hx=sd*60, hy=20+(sd<0?-run:run)*13;
     ctx.strokeStyle='#5b3200';ctx.lineWidth=15;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(sd*36,12);ctx.quadraticCurveTo(sd*56,10,hx,hy);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(sd*38,16);ctx.quadraticCurveTo(sd*52,24,hx,hy);ctx.stroke();
     ctx.strokeStyle='#f5c542';ctx.lineWidth=9;
-    ctx.beginPath();ctx.moveTo(sd*36,11);ctx.quadraticCurveTo(sd*55,9,hx-sd*3,hy);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(sd*38,15);ctx.quadraticCurveTo(sd*51,23,hx-sd*3,hy);ctx.stroke();
     ctx.save();ctx.translate(hx,hy);ctx.rotate(sd*.35+(sd<0?-run:run)*.18);
     const mg=ctx.createRadialGradient(-4,-5,2,0,0,15);mg.addColorStop(0,'#ff8a7a');mg.addColorStop(1,'#c62828');
     ctx.fillStyle=mg;ctx.beginPath();ctx.ellipse(0,0,15,17,0,0,TAU);ctx.fill();
