@@ -2880,13 +2880,19 @@ function drawEnemy(e){
     text(label,clamp(e.x,100,W-100),ly+4,23,urgent?'#ffe3ec':'#fff','center',900);
     ctx.restore();}
   if(state==='play'&&e.type!=='boss'&&(e.wakeT||0)>0&&!((e.stunT||0)>0||(e.slipT||0)>0)){
-    /* re-stun call-to-action only while a dash can actually fire before the
+    /* re-stun call-to-action only while a dash can actually reach before the
        wake grace ends: dashCd<=.38 alone promised it with wakeT .1 left,
-       when the dash could not come off cooldown in time. dashCd runs on
-       player-time and wakeT on world-time, so bullet time (world at .45x)
-       stretches the real wake window — convert before comparing. */
+       when the dash could not come off cooldown in time, and cooldown alone
+       still promised it for an enemy hundreds of px beyond the 210px dash
+       landing plus its 58px tackle radius. dashCd runs on player-time and
+       wakeT on world-time, so bullet time (world at .45x) stretches the
+       real wake window — convert before comparing, then charge the
+       cooldown against that window and credit only the spring travel
+       (stiffness 26 while dashing) the remaining time can actually cover. */
     const wakeReal=slowT>0?(e.wakeT<=slowT*.45?e.wakeT/.45:slowT+(e.wakeT-slowT*.45)):e.wakeT;
-    const canRestun=!paused&&!choosing&&dashCd<=wakeReal-.03;
+    const dashWindow=Math.max(0,wakeReal-dashCd);
+    const reach=58+210*(1-Math.exp(-26*dashWindow));
+    const canRestun=!paused&&!choosing&&dashCd<=wakeReal-.03&&Math.hypot(e.x-P.x,e.y-P.y)<=reach;
     ctx.save();ctx.strokeStyle='rgba(196,181,253,.95)';ctx.lineWidth=6;ctx.setLineDash([10,8]);ctx.lineDashOffset=-t*60;
     ctx.beginPath();ctx.arc(e.x,e.y,66,0,TAU);ctx.stroke();ctx.setLineDash([]);
     const ly=clamp(e.y+92,250,H-42);ctx.fillStyle='rgba(62,40,120,.88)';rr(clamp(e.x-92,8,W-192),ly-24,184,38,19);ctx.fill();
