@@ -58,16 +58,21 @@ let best=safeInt(store.get('bananaDashBest',0),0,0,999999999);
 let bestTime=safeNum(store.get('bananaDashBestTime',0),0,0,86400);
 
 /* ---------- audio (tiny synth, starts on first tap) ---------- */
-let AC=null,muted=safeBool(store.get('bananaMuted',false),false);
+let AC=null,muted=safeBool(store.get('bananaMuted',false),false),masterOut=null,activeVoices=0; // voice cap + master compressor: dense events must not pile up oscillators into crackle / frame drops
 function setMuted(v){muted=!!v;store.set('bananaMuted',muted);} // mute choice survives reloads and Verse8 re-entry
 function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();
+    const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=6;comp.connect(AC.destination);
+    masterOut=AC.createGain();masterOut.gain.value=.9;masterOut.connect(comp);
     AC.onstatechange=()=>{if(AC.state==='interrupted')interruptPause();};}catch(e){}}
   if(AC&&(AC.state==='suspended'||AC.state==='interrupted')){try{const r=AC.resume();if(r&&r.catch)r.catch(()=>{});}catch(e){}}}
 function beep(f,d,type,g,slide,pan){if(!AC||muted||AC.state==='interrupted'||AC.state==='closed')return; // never pile notes into a frozen interrupted context
+  if(activeVoices>=24||(activeVoices>=16&&(g||.12)<.04))return; // drop quiet BGM-layer notes first, keep hit/item feedback audible
+  activeVoices++;
   const t=AC.currentTime,o=AC.createOscillator(),v=AC.createGain();
   o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
   v.gain.setValueAtTime(g||.12,t);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v);
-  if(pan&&AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=clamp(pan,-.85,.85);v.connect(pn).connect(AC.destination);}else v.connect(AC.destination);
+  if(pan&&AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=clamp(pan,-.85,.85);v.connect(pn).connect(masterOut||AC.destination);}else v.connect(masterOut||AC.destination);
+  o.onended=()=>{activeVoices=Math.max(0,activeVoices-1);};
   o.start(t);o.stop(t+d);}
 const SFX={shoot:()=>beep(880,.07,'square',.03,-500),hit:()=>beep(160,.25,'sawtooth',.16,-90),
   boom:()=>{beep(220,.18,'triangle',.16,-160);beep(90,.25,'sine',.18,-40)},
