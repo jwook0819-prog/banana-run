@@ -1410,7 +1410,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(survive>=nextRing&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0){lastEvent=survive;nextRing=survive+rnd(17,23);rings.push({x:rnd(130,W-130),y:-90,r:74,ph:rnd(0,TAU),passed:false});popup(W/2,300,'✨ 황금 링 통과!','#ffd94d',true);beep(1319,.18,'triangle',.09,260);}
   rings=rings.filter(rg=>{const prevY=rg.y;rg.y+=speed*.92*dt;rg.x+=Math.sin(t*1.7+rg.ph)*34*dt;rg.x=clamp(rg.x,110,W-110);
     if(!rg.passed&&prevY<P.y&&rg.y>=P.y){rg.passed=true;const dx=Math.abs(P.x-rg.x);
-      if(dx<rg.r-18){ringCombo++;const perfect=dx<30,pts=(250+Math.min(ringCombo,5)*50)*(perfect?2:1)*(feverT>0?2:1);score+=pts;addFever(perfect?22:14);
+      /* invulnerable/airborne pass-through, same as the candy gate: lining
+         up on the ring while revive/return invuln (or a jump pad) lets the
+         banana ignore every shot on the way paid the perfect bonus and
+         grew the combo for a line that carried no risk. Ghost through
+         instead — no pay, and the combo is neither grown nor reset. */
+      if(invuln>0||jumpT>0){}
+      else if(dx<rg.r-18){ringCombo++;const perfect=dx<30,pts=(250+Math.min(ringCombo,5)*50)*(perfect?2:1)*(feverT>0?2:1);score+=pts;addFever(perfect?22:14);
         popup(rg.x,P.y-150,(perfect?'🎯 링 퍼펙트! ':'✨ 링 통과! ')+'+'+pts+(ringCombo>1?' ×'+ringCombo+'콤보':''),'#ffd94d',true);
         burst(rg.x,P.y,'#ffd94d',36,380);beep(1047,.22,'triangle',.12,523);vibe(30);}
       else if(dx<rg.r+34){ringCombo=0;popup(rg.x,P.y-130,'아깝다! 링 가장자리','#ffe9a8',true);beep(659,.16,'sine',.08,-120);}
