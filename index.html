@@ -305,15 +305,15 @@ function addFever(n){if(state!=='play')return;
    compensation, not rewards, and stay plain. */
 function refundDash(){if(dashCd>0){dashCd=0;dashReadyT=.55;return '대시 충전';}score+=60;dashReadyT=.55;return '대시 +60';} /* returns its label: every claiming popup/banner used to say '대시 충전' even when the dash was already ready and the refund had converted to +60, promising a recharge that never happened and hiding the points */
 // overcharge: a pickup collected at its cap is converted instead of wasted — score, fever and an instant dash recharge
-function overcharge(x,y,label,pts,feverN){score+=pts;addFever(feverN);const dr=refundDash();waves.push({x:P.x,y:P.y,r:64,t:.5});
+function overcharge(x,y,label,pts,feverN,base){score+=pts;addFever(feverN);const dr=refundDash();waves.push({x:P.x,y:P.y,r:64,t:.5});
   /* long labels (핫초코/점프 패드) pushed the converted dash label past
      shortTxt's 22-char cut, so the popup truncated to '대시+…'/'대…' while
      the +60 still paid; fold the conversion into the shown total for those,
      like the finale/ember popups, and keep the explicit label where it fits */
   const conv=dr==='대시 +60'&&label.length>2;
-  popup(x,y-46,'⚡ '+label+' 과충전! +'+(pts+(conv?60:0))+(conv?'':' · '+dr),'#ffd94d',true);burst(x,y,'#ffd94d',34,400);beep(1319,.24,'triangle',.13,659);vibe(36);return true;}
-function gainShield(x,y){if(shield<2){shield++;return false;}return overcharge(x,y,'실드',250,20);}
-function gainLife(x,y){if(lives<5){lives++;return false;}return overcharge(x,y,'목숨',300,15);}
+  popup(x,y-46,'⚡ '+label+' 과충전! +'+(pts+(base||0)+(conv?60:0))+(conv?'':' · '+dr),'#ffd94d',true);burst(x,y,'#ffd94d',34,400);beep(1319,.24,'triangle',.13,659);vibe(36);return true;}
+function gainShield(x,y,base){if(shield<2){shield++;return false;}return overcharge(x,y,'실드',250,20,base);}
+function gainLife(x,y,base){if(lives<5){lives++;return false;}return overcharge(x,y,'목숨',300,15,base);}
 let missions=(()=>{const raw=store.get('bananaMissions',null);
   const base=[{k:'near',n:20},{k:'item',n:15},{k:'kill',n:10}];
   if(raw===null)return base.map(m=>({...m,done:0}));
@@ -2199,34 +2199,34 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       if(it.kind==='coin'){coins++;profile.coins++;if(profile.coins%10===0)saveProfile();coinChain++;coinChainT=5;runMaxCoin=Math.max(runMaxCoin,coinChain);addFever(4);const mult=(coinChain>=8?3:coinChain>=5?2:1)*(feverT>0?2:1),pts=15*mult;score+=pts;
         popup(it.x,it.y-28,'🪙 +'+pts+(mult>1?' ×'+mult:''),'#ffd94d',mult>1);beep(784*Math.pow(2,[0,2,4,7,9,12,14,16,19,21,24][Math.min(Math.max(coinChain-1,0),10)]/12),.09,'sine',.09);
         if(coinChain%5===0){score+=50;popup(P.x,P.y-140,'코인 체인 '+coinChain+'! +50','#ffd94d',true);}if(buddyD<64&&buddyD<=playerD&&buddyD<=twinD){buddyCoins++; /* the buddy's shield gift counts coins the buddy itself vacuumed: banana/twin pickups on the far side of the road used to fill buddyCoins too, so the gift arrived whether the buddy collected anything or not — same collector-identity rule as the dash-coin sweep */if(buddyCoins%25===0){if(!gainShield(buddy.x,buddy.y))popup(buddy.x,buddy.y-92,'⛄ 눈친구 실드 선물!','#7ee2ff',true);burst(buddy.x,buddy.y,'#bdefff',30,320);}}coinGroupCollect(it);if(dashT>0&&playerD<64){dashCoinN++; /* dash-coin sweep is the banana dashing through coins: buddy/twin collecting on the other side of the road during a dash used to fill the 3-coin sweep for free */if(dashCoinN===3){dashCoinLv++;const dp=120+dashCoinLv*60;score+=dp;addFever(10);waves.push({x:P.x,y:P.y,r:80,t:.5});popup(P.x,P.y-196,'💨 대시 코인 쓸기 ×'+dashCoinLv+'! +'+dp,'#ffd94d',true);burst(P.x,P.y,'#ffd94d',30,380);beep(1175,.2,'triangle',.12,587);vibe(30);}else if(dashCoinN<3)popup(it.x,it.y-64,'💨 대시 코인 '+dashCoinN+'/3','#ffe9a8',true);}if(it.ember===emberSeq&&emberTotal>0){emberGot++;if(emberGot>=emberTotal){emberLv++;const ep=250+emberLv*150;score+=ep;addFever(16);const emberDash=refundDash();waves.push({x:P.x,y:P.y,r:60,t:.6});popup(P.x,P.y-196,'🔥 잔불 쓸어담기 ×'+emberLv+'! +'+(ep+(emberDash==='대시 +60'?60:0)),'#ff9f1a',true);burst(P.x,P.y,'#ff9f1a',38,430);beep(1319,.26,'triangle',.13,392);vibe(42);emberTotal=0;emberGot=0;}else popup(it.x,it.y-64,'🔥 잔불 '+emberGot+'/'+emberTotal,'#ffb347',true);}}
-      else if(it.kind==='star'){const oc=gainShield(it.x,it.y);
+      else if(it.kind==='star'){const oc=gainShield(it.x,it.y,30);
         shots.forEach(s=>burst(s.x,s.y,'#bdefff',4,140));
         if(shots.length)popup(P.x,P.y-120,'공격 상쇄!','#7ee2ff',true);
         shots=[];if(!oc)popup(it.x,it.y-30,'실드!','#7ee2ff',true);}
-      else if(it.kind==='candy'){if(weapon>=7)overcharge(it.x,it.y,'반격',200,14);else popup(it.x,it.y-30,'반격 캔디!','#ff9ad5',true);weapon=Math.max(weapon,8);weaponExtendN=0;finaleWarned=false;}
-      else if(it.kind==='heart'){if(!gainLife(it.x,it.y))popup(it.x,it.y-30,'목숨 +1','#ff8a8a',true);}
-      /* duration refresh waste: re-grabbing cocoa/clock/twin while nearly full used to gain <1s and vanish; convert to overcharge like candy/peel */else if(it.kind==='cocoa'){const oc=cocoaT>=6&&overcharge(it.x,it.y,'핫초코',180,12);cocoaT=7;if(!oc)popup(it.x,it.y-40,'☕ 핫초코! 눈보라·빙판 면역 7초','#ffbe78',true);burst(it.x,it.y,'#ffbe78',40,420);beep(587,.3,'triangle',.12,294);vibe(30);}
-  else if(it.kind==='peel'){if(peelCharge>=3)overcharge(it.x,it.y,'껍질',180,12);else{peelCharge++;popup(it.x,it.y-30,'🍌 껍질 +1 (대시로 투하)','#ffe9a8',true);}}
+      else if(it.kind==='candy'){if(weapon>=7)overcharge(it.x,it.y,'반격',200,14,30);else popup(it.x,it.y-30,'반격 캔디!','#ff9ad5',true);weapon=Math.max(weapon,8);weaponExtendN=0;finaleWarned=false;}
+      else if(it.kind==='heart'){if(!gainLife(it.x,it.y,30))popup(it.x,it.y-30,'목숨 +1','#ff8a8a',true);}
+      /* duration refresh waste: re-grabbing cocoa/clock/twin while nearly full used to gain <1s and vanish; convert to overcharge like candy/peel */else if(it.kind==='cocoa'){const oc=cocoaT>=6&&overcharge(it.x,it.y,'핫초코',180,12,30);cocoaT=7;if(!oc)popup(it.x,it.y-40,'☕ 핫초코! 눈보라·빙판 면역 7초','#ffbe78',true);burst(it.x,it.y,'#ffbe78',40,420);beep(587,.3,'triangle',.12,294);vibe(30);}
+  else if(it.kind==='peel'){if(peelCharge>=3)overcharge(it.x,it.y,'껍질',180,12,30);else{peelCharge++;popup(it.x,it.y-30,'🍌 껍질 +1 (대시로 투하)','#ffe9a8',true);}}
       else if(it.kind==='ornament'){ornaments++;const cols=['#ff5a5a','#ffd94d','#57e6a9','#7ee2ff','#ff9ad5'];burst(it.x,it.y,cols[ornaments-1],30,360);
         if(ornaments>=5){ornaments=0;treeSets++;const pts=600+treeSets*200;score+=pts;const treeShieldOc=gainShield(P.x,P.y-80);addFever(35);hitstop=Math.max(hitstop,.06);shake=Math.max(shake,5);
-          setBanner('🎄 트리 점등! +'+pts+(treeShieldOc?'':' 실드+1'),'',2,2); /* shield claim lived in the never-rendered subtitle; a capped shield pops its own overcharge label instead */cols.forEach((c,i)=>burst(P.x+(i-2)*70,P.y-120-Math.abs(i-2)*-18,c,22,380));beep(1047,.35,'triangle',.14,523);vibe(55);}
+          setBanner('🎄 트리 점등! +'+(pts+30)+(treeShieldOc?'':' 실드+1'),'',2,2); /* shield claim lived in the never-rendered subtitle; a capped shield pops its own overcharge label instead */cols.forEach((c,i)=>burst(P.x+(i-2)*70,P.y-120-Math.abs(i-2)*-18,c,22,380));beep(1047,.35,'triangle',.14,523);vibe(55);}
         else popup(it.x,it.y-34,'🎄 오너먼트 '+ornaments+'/5','#a7f3c9',true);}
-      else if(it.kind==='clock'){const oc=slowT>=2.7&&overcharge(it.x,it.y,'시계',200,12);slowT=Math.max(slowT,3.2);if(!oc)popup(it.x,it.y-30,'⏰ 세상만 느려짐! 바나나는 그대로','#c4b5fd',true);burst(it.x,it.y,'#c4b5fd',36,380);beep(880,.4,'sine',.12,-440);}
-      /* pad refresh waste: chaining a second pad while still airborne used to gain <0.25s and vanish; convert to overcharge like cocoa/clock/twin */else if(it.kind==='pad'){const oc=jumpT>=.9&&overcharge(it.x,it.y,'점프 패드',180,12);jumpT=1.15;invuln=Math.max(invuln,1.25);if(!oc)popup(it.x,it.y-40,'🦘 점프 패드! 공중 무적','#57e6a9',true);burst(it.x,it.y,'#57e6a9',40,420);beep(523,.35,'triangle',.13,784);vibe(35);}
-      else if(it.kind==='twin'){const oc=twinT>=8&&overcharge(it.x,it.y,'분신',220,14);twinT=9;twin.x=clamp(W-P.x,74,W-74);twin.y=P.y;if(!oc)popup(it.x,it.y-40,'👥 바나나 분신! 9초','#c4b5fd',true);burst(it.x,it.y,'#c4b5fd',40,420);beep(784,.3,'triangle',.13,392);vibe(35);}
+      else if(it.kind==='clock'){const oc=slowT>=2.7&&overcharge(it.x,it.y,'시계',200,12,30);slowT=Math.max(slowT,3.2);if(!oc)popup(it.x,it.y-30,'⏰ 세상만 느려짐! 바나나는 그대로','#c4b5fd',true);burst(it.x,it.y,'#c4b5fd',36,380);beep(880,.4,'sine',.12,-440);}
+      /* pad refresh waste: chaining a second pad while still airborne used to gain <0.25s and vanish; convert to overcharge like cocoa/clock/twin */else if(it.kind==='pad'){const oc=jumpT>=.9&&overcharge(it.x,it.y,'점프 패드',180,12,30);jumpT=1.15;invuln=Math.max(invuln,1.25);if(!oc)popup(it.x,it.y-40,'🦘 점프 패드! 공중 무적','#57e6a9',true);burst(it.x,it.y,'#57e6a9',40,420);beep(523,.35,'triangle',.13,784);vibe(35);}
+      else if(it.kind==='twin'){const oc=twinT>=8&&overcharge(it.x,it.y,'분신',220,14,30);twinT=9;twin.x=clamp(W-P.x,74,W-74);twin.y=P.y;if(!oc)popup(it.x,it.y-40,'👥 바나나 분신! 9초','#c4b5fd',true);burst(it.x,it.y,'#c4b5fd',40,420);beep(784,.3,'triangle',.13,392);vibe(35);}
       /* the gold banana is also a shield source, but its popup named only
          the +500: every other shield gain (star/gift/buddy/century/tree)
          names the +1, and a capped shield already pops its own overcharge
          label instead of claiming one here */
-      else if(it.kind==='gold'){score+=500;const goldOc=gainShield(it.x,it.y);popup(it.x,it.y-30,'황금 바나나 +500'+(goldOc?'!':' 실드+1!'),'#ffd94d',true);burst(it.x,it.y,'#ffd94d',36,380);}
+      else if(it.kind==='gold'){score+=500;const goldOc=gainShield(it.x,it.y);popup(it.x,it.y-30,'황금 바나나 +530'+(goldOc?'!':' 실드+1!'),'#ffd94d',true);burst(it.x,it.y,'#ffd94d',36,380);}
   else if(it.kind==='gift'){const roll=Math.random();burst(it.x,it.y,'#ff9ad5',44,420);hitstop=Math.max(hitstop,.05);
-        if(roll<.3){score+=400;popup(it.x,it.y-40,'🎁 선물! +400점','#ff9ad5',true);}
+        if(roll<.3){score+=400;popup(it.x,it.y-40,'🎁 선물! +430점','#ff9ad5',true);}
         /* the gift shield also clears every shot, but the label claimed
            the cancel even with no shots on screen, and named nothing at
            all when the shield was capped (overcharge popup only) while
            the shots still vanished — claim the cancel only when shots
            actually cleared, like the star item does */
-        else if(roll<.55){const cleared=shots.length;const oc=gainShield(it.x,it.y);shots=[];
+        else if(roll<.55){const cleared=shots.length;const oc=gainShield(it.x,it.y,30);shots=[];
           if(!oc)popup(it.x,it.y-40,'🎁 선물! 실드 +1'+(cleared?' 상쇄':''),'#7ee2ff',true); /* '실드 +1' with the space: the small-bonus suppression strips count +N only in that form, so '실드+1' read as a +1 score bonus and the whole popup vanished */
           else if(cleared)popup(P.x,P.y-120,'공격 상쇄!','#7ee2ff',true);}
         else if(roll<.8){/* the gift is the other +45 fever source: loop 348 named
@@ -2235,13 +2235,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
            'N점' not '+N', or the small-bonus popup suppression swallows it. */
           const waste=feverT>0?Math.max(0,45-(8-feverT)/.018):Math.max(0,fever+45-100);
           addFever(45);popup(it.x,it.y-40,'🎁 선물! 피버 충전'+(waste>=.5?' 과충전 '+Math.round(waste*2)+'점':''),'#ffd94d',true);}
-        else{if(!gainLife(it.x,it.y))popup(it.x,it.y-40,'🎁 선물! 목숨 +1','#ff8a8a',true);}}
+        else{if(!gainLife(it.x,it.y,30))popup(it.x,it.y-40,'🎁 선물! 목숨 +1','#ff8a8a',true);}}
       if(it.kind!=='coin'&&it.kind!=='ornament'){if(!mixKinds.includes(it.kind)){mixKinds.push(it.kind);mixT=9;
         if(mixKinds.length>=3){mixLv++;const pts=300+mixLv*150;score+=pts;addFever(18);const mixDash=refundDash();waves.push({x:P.x,y:P.y,r:76,t:.55});
           popup(P.x,P.y-196,'🌈 아이템 믹스 ×'+mixLv+'! +'+(pts+(mixDash==='대시 +60'?60:0))+(mixDash==='대시 +60'?'':' · '+mixDash),'#ffd94d',true);burst(P.x,P.y,'#ff9ad5',38,420);beep(1047,.28,'triangle',.13,523);vibe(42);mixKinds=[];mixT=0;}
         else popup(it.x,it.y-72,'🌈 믹스 '+mixKinds.length+'/3 · 다른 종류!','#ffd7e2',true); /* the gather instruction ran past the 22-char cut ('다른 아이템을…') */}}
       if(it.kind!=='coin'&&invuln<=0&&jumpT<=0&&shots.some(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<175)){score+=120;addFever(10);popup(P.x,P.y-150,'🎁 위험 수집 보너스! +120','#ffd94d',true);burst(P.x,P.y,'#ffd94d',24,360);beep(1047,.22,'triangle',.12,523);} // risk-grab pay only when nearby fire could actually hit
-      score+=30;return false;
+      score+=30;return false; /* pickup base: folded into the primary score label above (gold/gift/tree/overcharge show +30 more); secondary bonuses (mix/risk/mission/chain) stay component-exact, and non-score pickups keep it silent like the suppressed coin popup */
     }
     if(it.y>=H+100){if(it.kind==='coin'){coinGroupMiss(it);if(it.ember===emberSeq&&emberTotal>0){emberTotal=0;emberGot=0;popup(P.x,P.y-150,'🔥 잔불 하나 놓쳤어요','#ffb347',false);}}return false;}return true;
   });
