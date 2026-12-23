@@ -1921,11 +1921,17 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
        enemy you just tackled (instead of only finishing it) turns crowd control
        into cover; chained blocks escalate, boss excluded. */
     {const cover=enemies.find(e=>e.type!=='boss'&&!e.dead&&((e.stunT||0)>0||(e.slipT||0)>0||(e.wakeT||0)>0)&&segDist(prevX-(e.px==null?e.x:e.px),prevY-(e.py==null?e.y:e.py),s.x-e.x,s.y-e.y,0,0)<44);
-     if(cover){cover.flash=Math.max(cover.flash||0,.12);ccShieldLv=ccShieldT>0?ccShieldLv+1:1;ccShieldT=2.5;
-       const cpts=20+ccShieldLv*15;score+=cpts;addFever(3);
-       waves.push({x:s.x,y:s.y,r:38,t:.45});burst(s.x,s.y,'#7ee2ff',16,300);
-       popup(cover.x,cover.y-118,'🛡 기절 방패'+(ccShieldLv>=2?' ×'+ccShieldLv:'')+'! +'+cpts,'#7ee2ff',ccShieldLv>=2);
-       beep(988+Math.min(ccShieldLv,6)*110,.12,'triangle',.08,330);vibe(16);return false;}}
+     if(cover){cover.flash=Math.max(cover.flash||0,.12);
+       /* the body still stops the shot, but the bonus pays for hiding behind
+          it while a shot could actually hit you: during revive/return invuln
+          or airborne on a pad the shot would have flown through the banana
+          anyway, so no score/fever and no chain escalation then */
+       if(invuln<=0&&jumpT<=0){ccShieldLv=ccShieldT>0?ccShieldLv+1:1;ccShieldT=2.5;
+         const cpts=20+ccShieldLv*15;score+=cpts;addFever(3);
+         waves.push({x:s.x,y:s.y,r:38,t:.45});burst(s.x,s.y,'#7ee2ff',16,300);
+         popup(cover.x,cover.y-118,'🛡 기절 방패'+(ccShieldLv>=2?' ×'+ccShieldLv:'')+'! +'+cpts,'#7ee2ff',ccShieldLv>=2);
+         beep(988+Math.min(ccShieldLv,6)*110,.12,'triangle',.08,330);vibe(16);}
+       return false;}}
     if(threadCd<=0&&invuln<=0&&jumpT<=0&&dashT<=0&&s.vy>0&&prevY<P.y&&s.y>=P.y){const dx=s.x-P.x,adx=Math.abs(dx);
       if(adx>=52&&adx<=132){threadPasses.push({side:dx<0?-1:1,at:survive});
         if(threadPasses.some(tp=>tp.side<0)&&threadPasses.some(tp=>tp.side>0)){threadPasses=[];threadCd=4;threadFxT=.65;score+=180;addFever(14);
