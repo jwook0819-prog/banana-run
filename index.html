@@ -138,7 +138,14 @@ let profile=(()=>{const raw=store.get('bananaProfile',{}),o=plainObj(raw)?raw:{}
   return{runs:safeInt(o.runs,0,0,999999),coins:safeInt(o.coins,0,0,999999999),
     time:safeInt(o.time,0,0,999999999),kills:safeInt(o.kills,0,0,999999999),
     skin:safeInt(o.skin,0,0,99)};})();
-let countedRun=false,runsCounted=false,settledTime=0,settledKills=0;const saveProfile=()=>store.set('bananaProfile',profile);
+let countedRun=false,runsCounted=false,settledTime=0,settledKills=0;
+/* a skin changed in another tab queues in pendingSync during a live run,
+   but profile autosaves (every 10th coin, settle, achievements) wrote this
+   tab's old skin back over it — broadcasting the stale skin to the other
+   tab, which applied it at once and undid the player's choice there.
+   Write the queued skin into the stored copy while this run keeps its own;
+   pickSkin deletes the queue first, so an own choice still wins. */
+const saveProfile=()=>store.set('bananaProfile','skin' in pendingSync?{...profile,skin:pendingSync.skin}:profile);
 const SKINS=[{name:'산타 바나나',need:0,hat:'#e5322d',shoe:'#f43f35'},{name:'루돌프 바나나',need:80,hat:'#2e9e5b',shoe:'#7a4a16'},{name:'민트 바나나',need:200,hat:'#14b8a6',shoe:'#0d9488'},{name:'황금 바나나',need:400,hat:'#7c3aed',shoe:'#d97706'}];
 const skinUnlocked=i=>profile.coins>=SKINS[i].need;
 if(!SKINS[profile.skin]||!skinUnlocked(profile.skin)){if(profile.skin!==0)saveRecovered=true;profile.skin=0;}
