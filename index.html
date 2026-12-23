@@ -111,7 +111,19 @@ const ART_FILES={
   hud_star:'hud_star.png',hud_heart:'hud_heart.png',hud_shield:'hud_shield.png',hud_candy:'hud_candy.png',hud_coin:'hud_coin.png',hud_dash:'hud_dash.png',
   title_emblem:'title_emblem.png',title_keyart:'title_keyart.png'};
 const ART={};
-(function(){const base='assets/sprites/';for(const k in ART_FILES){const im=new Image();im.decoding='async';ART[k]=im;im.src=base+ART_FILES[k];}})();
+/* staged sprite loading: 37 PNGs (~6MB) must not compete with the title.
+   Key art, emblem, front-view skins and the coin icon load first; in-game
+   sprites follow in idle batches. Every draw path already falls back to
+   Canvas art until its PNG arrives, so starting early is always safe. */
+(function(){const base='assets/sprites/';
+  const first=['title_keyart','title_emblem','player_santa_front','player_rudolph_front','player_mint_front','player_gold_front','hud_coin'];
+  const rest=Object.keys(ART_FILES).filter(k=>!first.includes(k));
+  const load=k=>{const im=new Image();im.decoding='async';if('fetchPriority' in im)im.fetchPriority=first.includes(k)?'high':'low';ART[k]=im;im.src=base+ART_FILES[k];};
+  first.forEach(load);
+  let i=0;const batch=()=>{const end=Math.min(rest.length,i+8);while(i<end)load(rest[i++]);
+    if(i<rest.length)schedule();};
+  const schedule=()=>{if(window.requestIdleCallback)requestIdleCallback(batch,{timeout:1200});else setTimeout(batch,120);};
+  schedule();})();
 function art(n){const im=ART[n];return im&&im.complete&&im.naturalWidth>0?im:null;}
 let fever=0,feverT=0,revived=false,newBest=false,newBestTime=false;
 /* daily challenge: one date-seeded goal per day, reward once — a reason to come back tomorrow */
