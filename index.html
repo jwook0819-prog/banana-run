@@ -262,7 +262,11 @@ const fmtTime=sec=>{sec=Math.floor(sec);return Math.floor(sec/60)+':'+String(sec
 /* ---------- spawning ---------- */
 function spawnEnemy(){
   const roll=Math.random();
-  const type=survive>40&&roll<.14&&enemies.filter(e=>e.type==='owl').length<1?'owl':survive>48&&roll<.28&&enemies.filter(e=>e.type==='penguin').length<1?'penguin':survive>25&&roll<.46&&enemies.filter(e=>e.type==='snowman').length<2?'snowman':(survive>55&&roll<.70?'bat':'crow');
+  // pending arrivals already occupy their type slots: counting only live
+  // enemies let several owls/penguins/snowmen queue past their caps during
+  // the 0.65s telegraph and then enter together
+  const typeCount=kind=>enemies.filter(e=>e.type===kind).length+pendingSpawns.filter(p=>p.type===kind).length;
+  const type=survive>40&&roll<.14&&typeCount('owl')<1?'owl':survive>48&&roll<.28&&typeCount('penguin')<1?'penguin':survive>25&&roll<.46&&typeCount('snowman')<2?'snowman':(survive>55&&roll<.70?'bat':'crow');
   const fromLeft=Math.random()<.5;
   // spawn telegraph: mark the entry lane 0.65s ahead so nothing pops in unread —
   // the player plans around the next arrival instead of reacting to a surprise
@@ -272,9 +276,13 @@ function makeEnemy(p){
   const type=p.type,fromLeft=p.fromLeft;
   const pat=type==='crow'?'sweep':type==='bat'?'dive':type==='owl'?'cross':type==='penguin'?'slide':'turret';
   const maxHp=type==='snowman'?4:(type==='owl'||type==='penguin')?3:2;
+  // crow sweep is homeX+sin(t*2.6+ph)*150: a random phase teleported it up
+  // to 150px away from the telegraphed lane on its first frame. Start the
+  // sine at zero (direction from the entry side) so it enters where marked.
+  const ph=type==='crow'?(fromLeft?0:Math.PI):rnd(0,TAU);
   enemies.push({type,pat,x:p.x,y:p.y,hp:maxHp,maxHp,
     vx:type==='owl'?(fromLeft?1:-1)*rnd(300,380):type==='penguin'?(fromLeft?1:-1)*rnd(250,330):type==='bat'?rnd(-120,120):rnd(-40,40),vy:type==='owl'?55:(type==='snowman'?150:type==='bat'?300:type==='penguin'?205:250)*(1+.55*diff())+gameSpeed()*.22,
-    ph:rnd(0,TAU),fire:type==='penguin'?999:(survive<7?(7-survive)+rnd(.25,1.15):rnd(1.1,2.0)),t:0,flash:0,diving:0,homeX:0}); // no enemy fire during the safe opening; first shots are staggered, never simultaneous
+    ph,fire:type==='penguin'?999:(survive<7?(7-survive)+rnd(.25,1.15):rnd(1.1,2.0)),t:0,flash:0,diving:0,homeX:type==='crow'?p.x:0}); // no enemy fire during the safe opening; first shots are staggered, never simultaneous
 }
 /* short text rule: popup/banner copy is cut at the source so pills stay small */
 function shortTxt(t){if(!t)return t;let r=String(t)
