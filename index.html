@@ -183,7 +183,7 @@ const skinUnlocked=i=>profile.coinTotal>=SKINS[i].need;
 if(!SKINS[profile.skin]||!skinUnlocked(profile.skin)){if(profile.skin!==0)saveRecovered=true;profile.skin=0;}
 const curSkin=()=>SKINS[profile.skin];
 const SKIN_BACK=['player_santa','player_rudolph','player_mint','player_gold']; // in-game back-view sprite per skin
-/* ---------- art sprites: assets/sprites/*.png (62 files) ----------
+/* ---------- art sprites: assets/sprites/*.png (66 files) ----------
    Every draw path asks art(name) first; until the PNG finishes loading
    (& on any load failure) the original Canvas drawing runs as fallback.
    Gameplay, hitboxes, physics, demo hooks and saves are untouched. */
@@ -199,6 +199,7 @@ const ART_FILES={
   buddy_snowman:'buddy_snowman.png',event_sleigh:'event_sleigh.png',tree_danger:'tree_danger.png',hazard_snowball:'hazard_snowball.png',
   item_coin:'item_coin.png',item_gold:'item_gold.png',item_star:'item_star.png',item_candy:'item_candy.png',item_heart:'item_heart.png',item_gift:'item_gift.png',item_ornament:'item_ornament.png',item_clock:'item_clock.png',item_pad:'item_pad.png',item_cocoa:'item_cocoa.png',item_peel:'item_peel.png',
   hud_star:'hud_star.png',hud_heart:'hud_heart.png',hud_shield:'hud_shield.png',hud_candy:'hud_candy.png',hud_coin:'hud_coin.png',hud_dash:'hud_dash.png',
+  bg_road_winter:'bg_road_winter.png',bg_road_spring:'bg_road_spring.png',bg_road_summer:'bg_road_summer.png',bg_road_autumn:'bg_road_autumn.png', // top-down seamless road+terrain art per season (perspective scroll in drawRoadArt)
   title_emblem:'title_emblem.png',title_keyart:'title_keyart.png'};
 const ART={};let ensureArt=()=>{};
 /* staged sprite loading: 37 PNGs (~6MB) must not compete with the title.
@@ -210,7 +211,7 @@ const ART={};let ensureArt=()=>{};
   // the selected back-view skin must not wait for an idle batch: starting
   // immediately used to show the fallback banana until its PNG arrived
   const first=['title_keyart','title_emblem','player_santa_front','player_rudolph_front','player_mint_front','player_gold_front','hud_coin',backSkins[profile.skin]||backSkins[0]];
-  const prio=[...backSkins,'enemy_crow','enemy_snowman','enemy_bat','item_coin','item_star','item_heart','tree_danger'];
+  const prio=[...backSkins,'bg_road_winter','bg_road_spring','bg_road_summer','bg_road_autumn','enemy_crow','enemy_snowman','enemy_bat','item_coin','item_star','item_heart','tree_danger'];
   const rest=Object.keys(ART_FILES).filter(k=>!first.includes(k))
     .sort((a,b)=>{const pa=prio.indexOf(a),pb=prio.indexOf(b);return (pa<0?99:pa)-(pb<0?99:pb);});
   const attempts={},retrying=new Set(),retryTimers=new Map();
@@ -274,6 +275,7 @@ function art(n){const im=ART[n];return im&&im.complete&&im.naturalWidth>0?im:nul
    got its f2 frame. Unchosen seasons/skins stay held. */
 function ensureSeasonArt(i){const names=i===0?['enemy_crow','enemy_bat','enemy_owl','enemy_penguin','enemy_snowman','boss_snowman_king','tree_danger']
   :['sweep','dive','cross','slide','turret'].map(p=>'enemy_'+['','spring','summer','autumn'][i]+'_'+p).concat(['boss_'+['','spring','summer','autumn'][i],'obs_tree_'+['','spring','summer','autumn'][i]]);
+  names.push('bg_road_'+['winter','spring','summer','autumn'][i]); // the road backdrop must follow the picked season even under Data Saver
   names.forEach(k=>ensureArt(k));}
 function ensureSkinArt(i){ensureArt(SKIN_BACK[i]);ensureArt(SKIN_BACK[i]+'_f2');}
 let fever=0,feverT=0,revived=false,reviveN=0,newBest=false,newBestTime=false;
@@ -2683,6 +2685,54 @@ function drawTree(x,y,s,rot,danger,decor){
   ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?4.4:10.5,px=Math.cos(a)*r,py=-76+Math.sin(a)*r;k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.fill();ctx.restore();
   ctx.restore();
 }
+/* 4-season top-down road+terrain art (assets/sprites/bg_road_*.png) on the
+   ground plane y=196..H with perspective. Screen rows are horizontal strips:
+   the road band (45.5% of the tile, centred) projects to the perspective road
+   width — narrow at the horizon (y=196), full 196..524 at the bottom edge —
+   and the tile's outer terrain halves stretch out to the screen sides. Depth
+   follows a log curve g(p) so texture compresses toward the horizon while the
+   bottom edge scrolls at gameSpeed (1 tile = tile height). Tiles were
+   cross-blended top↔bottom, so `scroll` wraps with no visible seam.
+   Falls back to the procedural field/road until the PNG is loaded. */
+function drawRoadArt(img,TH){
+  const y0=196,span=H-y0,TW=img.naturalWidth,THt=img.naturalHeight;
+  const C=.25; // foreshortening: depth compresses (p+C)/C = 5x at the horizon vs the bottom
+  const XL=Math.round(TW*.2725),XR=Math.round(TW*.7275); // road band inside the tile
+  const HW=164; // road half-width at the bottom edge (same 196..524 ribbon as the procedural road)
+  const K=span*(1+C)/THt; // g(p)=K*ln((p+C)/C): p (0 horizon..1 bottom) -> tile v
+  const S=scroll/THt%1;
+  const hwAt=p=>HW*(p+C)/(1+C);
+  // one horizontal band: road band + left/right terrain, split when the source window crosses the tile wrap
+  const band=(sy,sh,destY,destH,hw)=>{
+    let rem=sh,src=sy,dy=destY,left=destH;
+    while(rem>1e-3&&left>0){
+      const part=Math.min(rem,THt-src),h=rem-part<1e-3?left:Math.round(left*part/rem);
+      const sh1=Math.max(1,part);
+      ctx.drawImage(img,XL,src,XR-XL,sh1,W/2-hw,dy,hw*2,h||1);
+      const gl=W/2-hw,gr=W-(W/2+hw);
+      if(gl>.5)ctx.drawImage(img,0,src,XL,sh1,0,dy,gl+.6,h||1);
+      if(gr>.5)ctx.drawImage(img,XR,src,TW-XR,sh1,W/2+hw-.6,dy,gr+.6,h||1);
+      dy+=h;left-=h;rem-=part;src=0;
+    }
+  };
+  let y=y0;
+  while(y<H){
+    const p0=(y-y0)/span,p1=Math.min(1,(y+Math.round(2+11*(y-y0)/span)-y0)/span),y2=Math.min(H,y+Math.round(2+11*(y-y0)/span));
+    const vA=S+K*Math.log((p0+C)/C),vB=S+K*Math.log((p1+C)/C);
+    const sy=(vA-Math.floor(vA))*THt,sh=(vB-vA)*THt;
+    band(sy,sh,y,y2-y,hwAt((p0+p1)/2));
+    y=y2;
+  }
+  // depth integration: darken toward the horizon (fades the compressed far field into the treeline)
+  const far=ctx.createLinearGradient(0,y0,0,y0+190);far.addColorStop(0,'rgba('+TH.shade+',.50)');far.addColorStop(.45,'rgba('+TH.shade+',.20)');far.addColorStop(1,'rgba('+TH.shade+',0)');ctx.fillStyle=far;ctx.fillRect(0,y0,W,190);
+  // horizon haze joins the fogged treeline
+  const hz=ctx.createLinearGradient(0,y0,0,y0+120);hz.addColorStop(0,'rgba('+TH.fog+',.30)');hz.addColorStop(.6,'rgba('+TH.fog+',.10)');hz.addColorStop(1,'rgba('+TH.fog+',0)');ctx.fillStyle=hz;ctx.fillRect(0,y0,W,120);
+  // side shade: same edge darkening the procedural field gets
+  const side=ctx.createLinearGradient(0,0,W,0);side.addColorStop(0,'rgba('+TH.shade+',.34)');side.addColorStop(.22,'rgba('+TH.shade+',0)');side.addColorStop(.78,'rgba('+TH.shade+',0)');side.addColorStop(1,'rgba('+TH.shade+',.34)');ctx.fillStyle=side;ctx.fillRect(0,y0,W,span);
+  // road-edge sheen: faint warm/cool light along the track keeping the eye on the runway
+  const sheen=ctx.createLinearGradient(0,y0,0,H);sheen.addColorStop(0,'rgba('+TH.track+',0)');sheen.addColorStop(.5,'rgba('+TH.track+',.045)');sheen.addColorStop(1,'rgba('+TH.track+',.07)');
+  ctx.fillStyle=sheen;ctx.beginPath();ctx.moveTo(W/2-HW,H);ctx.lineTo(W/2-hwAt(0),y0);ctx.lineTo(W/2+hwAt(0),y0);ctx.lineTo(W/2+HW,H);ctx.closePath();ctx.fill();
+}
 function drawBackground(){
   // deep winter indigo / ice blue palettes — the field is dimmed & desaturated so the
   // banana, red shots, gold coins and help items are the only high-chroma things on screen
@@ -2746,7 +2796,9 @@ function drawBackground(){
   // snow field: muted deep indigo-blue drift plane (no bright lavender)
   const fg=ctx.createLinearGradient(0,190,0,H);fg.addColorStop(0,TH.field[0]);fg.addColorStop(.28,TH.field[1]);fg.addColorStop(1,TH.field[2]);
   ctx.fillStyle=fg;ctx.fillRect(0,196,W,H-196);
+  const _roadImg=art(['bg_road_winter','bg_road_spring','bg_road_summer','bg_road_autumn'][themeIdx]); // 4-season road art; null until loaded -> procedural fallback below
   {const side=ctx.createLinearGradient(0,0,W,0);side.addColorStop(0,'rgba('+TH.shade+',.36)');side.addColorStop(.24,'rgba('+TH.shade+',0)');side.addColorStop(.76,'rgba('+TH.shade+',0)');side.addColorStop(1,'rgba('+TH.shade+',.36)');ctx.fillStyle=side;ctx.fillRect(0,196,W,H-196);}
+  if(_roadImg){drawRoadArt(_roadImg,TH);}else{
   // soft drift shadows only
   const gap=200,off=scroll%gap;
   for(let y=-gap+off;y<H;y+=gap){const yy=y+196,sc=.55+clamp((yy-196)/900,0,1)*.9;
@@ -2781,6 +2833,7 @@ function drawBackground(){
   // ice cracks (3), faint
   for(let i=0;i<3;i++){const yy=250+((i*421+scroll*1.02)%(H-220)),pr=clamp((yy-196)/(H-196),0,1),sc=.4+pr,cx=W/2+Math.sin(i*3.1)*86*pr;
     ctx.strokeStyle='rgba('+TH.track+','+(.07+.09*pr)+')';ctx.lineWidth=1.4+1.2*pr;ctx.beginPath();ctx.moveTo(cx-52*sc,yy);ctx.lineTo(cx-18*sc,yy+9*sc);ctx.lineTo(cx+8*sc,yy+2*sc);ctx.lineTo(cx+34*sc,yy+14*sc);ctx.lineTo(cx+58*sc,yy+8*sc);ctx.stroke();}
+  }
   // lantern pools: 3 per side, dim and small
   for(const sd of[-1,1])for(let i=0;i<3;i++){const yy=250+((i*420+scroll+(sd>0?210:0))%(H-170)),pr=clamp((yy-196)/(H-196),0,1),ex=W/2+sd*(88+104*pr),lr=2+5*pr;
     const pool=ctx.createRadialGradient(ex,yy,2,ex,yy,40*pr+12);pool.addColorStop(0,'rgba(255,196,110,.16)');pool.addColorStop(1,'rgba(255,196,110,0)');
@@ -2849,24 +2902,12 @@ function drawPlayer(){
     ctx.translate(0,bob);
     const _pg=ctx.createRadialGradient(0,-12,18,0,-12,118);_pg.addColorStop(0,'rgba(255,236,160,.20)');_pg.addColorStop(1,'rgba(255,236,160,0)');
     ctx.fillStyle=_pg;ctx.beginPath();ctx.arc(0,-12,118,0,TAU);ctx.fill();
-    // running motion without redrawing Pickle's sprite: draw it in limb/body slices and swing
-    // arms and legs in opposite phase around their shoulder/hip pivots, with bounce, hip sway
-    // and squash. Slice seams sit under the body bands, so the silhouette stays one character.
-    const _iw=_pImg.naturalWidth||512,_sc=250/_iw;
-    const _slice=(sx,sy,sw,sh,px,py,ang,dx,dy)=>{const lx=-125+px*_sc,ly=-140+py*_sc;
-      ctx.save();ctx.translate(lx,ly);ctx.rotate(ang);ctx.translate(-lx+dx,-ly+dy);
-      ctx.drawImage(_pImg,sx,sy,sw,sh,-125+sx*_sc,-140+sy*_sc,sw*_sc,sh*_sc);ctx.restore();};
-    const _liftL=Math.max(0,run),_liftR=Math.max(0,-run),_arm=.24*runAmp,_leg=.17*runAmp;
-    ctx.save();ctx.scale(1-.028*Math.cos(P.flap*2)*runAmp,1+.036*Math.cos(P.flap*2)*runAmp); // squash on footfall, stretch between
-    _slice(0,350,270,162,215,388,_leg*run,-5*run*runAmp,-10*_liftL*runAmp); // left leg steps
-    _slice(242,350,270,162,300,388,_leg*run,5*run*runAmp,-10*_liftR*runAmp); // right leg counter-steps
-    _slice(0,185,195,182,178,258,_arm*run,0,5*run*runAmp); // left arm swings against the left leg
-    _slice(317,185,195,182,334,258,_arm*run,0,-5*run*runAmp); // right arm counter-swings (same angle = opposite height when mirrored)
-    const _sway=run*.05*runAmp;
-    _slice(0,0,512,215,256,190,_sway*.7,run*2.2*runAmp,0); // hat/head band
-    _slice(145,190,222,205,256,300,_sway,run*3.4*runAmp,0); // torso/butt band covers limb roots
-    _slice(168,350,176,162,256,388,_sway*.6,run*2.4*runAmp,0); // hip band covers leg roots
-    ctx.restore();
+    // one clean sprite draw: the f1 ↔ f2 cross-step frames already alternate the limbs on every
+    // footfall half-cycle; run life comes from the bob above, the ±4% footfall squash/stretch
+    // baked into the outer transform (_sqz) and a small left/right lean + sway. The old 7-slice
+    // limb swing redrew the same sprite in overlapping bands and left ghost limbs, so it is gone.
+    ctx.rotate(run*0.045*runAmp);ctx.translate(run*2.4*runAmp,0); // lean/sway: sin(P.flap) * 0.045 * runAmp
+    ctx.drawImage(_pImg,-125,-140,250,250);
     // rear view has no face: hurt / danger / fever are shown as head-top & around-the-head effects
     const _scared=state==='play'&&dangerT>.25&&hurtT<=0,_hurt=hurtT>0,_fever=feverT>0&&!_hurt;
     const _star=(x,y,r,rot)=>{ctx.beginPath();for(let k=0;k<10;k++){const a=rot+k*Math.PI/5,rr=k%2?r*.45:r,px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();};
