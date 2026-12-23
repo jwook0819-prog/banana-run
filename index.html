@@ -300,7 +300,8 @@ let settings=(()=>{const raw=store.get('bananaSettings',{}),o=plainObj(raw)?raw:
     mode:[0,1,2].includes(o.mode)?o.mode:1,
     cb:safeBool(o.cb,false),calm:safeBool(o.calm,false)};})();
 const MODES=[{name:'쉬움',speed:.9,pace:165,spawn:1.18,score:.8},{name:'보통',speed:1,pace:128,spawn:.91,score:1},{name:'어려움',speed:1.13,pace:101,spawn:.74,score:1.3}]; // difficulty midway between pre-loop195 and loop195: relaxed opening, pressure tightens late
-const mode=()=>MODES[settings.mode];
+let runMode=settings.mode; // a run keeps the difficulty it started with: pausing to switch easy->hard (score) or hard->easy (survival) must not rewrite speed, spawn tempo or score rate mid-run
+const mode=()=>MODES[state==='play'?runMode:settings.mode];
 const saveSettings=()=>store.set('bananaSettings',settings);
 /* two tabs of the game must not clobber each other: records merge upward
    (best/coins/runs/time/kills/achievements/missions), the daily streak
@@ -392,6 +393,7 @@ for(let i=0;i<26;i++)trees.push({x:Math.random()<.5?rnd(8,86):rnd(W-86,W-8),y:rn
 for(let i=0;i<90;i++)snows.push({x:rnd(0,W),y:rnd(0,H),r:rnd(1.2,3.6),v:rnd(40,150),ph:rnd(0,TAU)});
 
 function reset(){
+  runMode=settings.mode; // difficulty changes made in pause apply from this next run
   clearInput();banner=null;bannerQ=null;aimSet.clear(); // a queued hazard banner from the last run must not open the next one
   score=0;dist=0;lives=3;shield=0;weapon=0;invuln=0;kills=0;survive=0;speedUpT=0;
   spawnE=1.35;spawnO=3.2;spawnI=2.6;introStar=true;shootT=0;shake=0;flash=0;hitDirT=0;nearChain=0;milestone=0;centuryLv=0;gradeLv=0;gradeFxT=0;overLv=0;overFxT=0;bestLive=false;paused=false;resumeT=0;invuln=1.2;runNear=0;runItems=0;runMaxNear=0;runMaxCoin=0;runFever=0;killChain=0;killChainT=0;interceptCd=0;interceptChain=0;interceptChainT=0;weaponExtendN=0;finaleWarned=false;slowT=0;bestWarn=false;patternT=14;deathCause='';
@@ -3074,8 +3076,8 @@ function draw(){
   if(paused){ctx.fillStyle='rgba(43,18,74,.66)';ctx.fillRect(0,0,W,H);
     panel(70,230,580,900,36,'#8b5cc9','#ffd94d');
     text('⏸ 일시정지',W/2,318,62,'#fff','center',900);
-    text(pauseMsgT>0?'버튼을 눌러줘':fmtTime(survive)+' · '+Math.floor(score)+'점',W/2,384,30,'#bdefff','center',700);
-    [['감도',settings.sens===0.95?'낮음':settings.sens===1.28?'보통':'높음'],['흔들림',settings.shake?'켬':'끔'],['진동',settings.haptics?'켬':'끔'],['난이도',mode().name],['색약 표시',settings.cb?'켬':'끔'],['번쩍임',settings.calm?'끔':'켬'],['소리',muted?'끔':'켬']].forEach((r,i)=>{
+    text(pauseMsgT>0?'버튼을 눌러줘':settings.mode!==runMode?'난이도는 다음 판부터':fmtTime(survive)+' · '+Math.floor(score)+'점',W/2,384,30,'#bdefff','center',700);
+    [['감도',settings.sens===0.95?'낮음':settings.sens===1.28?'보통':'높음'],['흔들림',settings.shake?'켬':'끔'],['진동',settings.haptics?'켬':'끔'],['난이도',MODES[settings.mode].name],['색약 표시',settings.cb?'켬':'끔'],['번쩍임',settings.calm?'끔':'켬'],['소리',muted?'끔':'켬']].forEach((r,i)=>{
       const y=430+i*64;
       candyChip(110,y,500,56,28,'rgba(44,28,96,.85)','rgba(255,255,255,.35)');
       text(r[0],140,y+29,27,'#eaf6ff','left',800,300);
