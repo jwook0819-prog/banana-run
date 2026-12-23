@@ -3015,7 +3015,29 @@ function syncSrStatus(){
     choosing?'강화 선택. Tab이나 방향키로 고르고 엔터로 선택':
     paused?'일시정지. Tab이나 방향키로 설정 고르고 엔터로 변경, 스페이스로 계속':'플레이 중. 드래그 이동, 스페이스 대시, P 일시정지';
 }
+/* A single unexpected exception in update/draw used to kill the rAF chain
+   for good: frozen last frame, no input response, run lost. Recover instead:
+   reset any half-drawn canvas state, bank + pause through the normal
+   interruption path, and keep the loop alive. Repeated failures back off
+   instead of spinning an error loop at full frame rate. */
+let frameErrors=0,frameErrorAt=0;
+function recoverFromError(){
+  const now=performance.now();
+  if(now-frameErrorAt>10000)frameErrors=0;
+  frameErrorAt=now;frameErrors++;last=now;
+  try{if(ctx.reset)ctx.reset();else{ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.setLineDash([]);}}catch(e){}
+  try{interruptPause();}catch(e){}
+}
+addEventListener('error',e=>{if(e.target&&e.target!==window)return; /* resource load failures are handled where they load */e.preventDefault();recoverFromError();});
+addEventListener('unhandledrejection',e=>{e.preventDefault();recoverFromError();});
 function frame(now){
+  try{frameStep(now);}catch(e){
+    recoverFromError();
+    if(frameErrors>5)setTimeout(()=>requestAnimationFrame(frame),250);
+    else requestAnimationFrame(frame);
+  }
+}
+function frameStep(now){
   syncSrStatus();
   if(canvasLost){last=now;requestAnimationFrame(frame);return;} // never advance an invisible world or accept menu input while the canvas is gone
   const rawMs=now-last;const baseDt=Math.min(.1,Math.max(0,rawMs/1000)); /* 100ms cap, substepped below: 10-19fps keeps real-time speed; longer hitches cannot teleport the world */if(shareMsgT>0)shareMsgT-=baseDt;if(titleMsgT>0)titleMsgT-=baseDt;if(pauseMsgT>0)pauseMsgT-=baseDt;if(chooseMsgT>0)chooseMsgT-=baseDt;let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
@@ -3350,7 +3372,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     banner={txt:'💎 코어 균열!',sub:'약점 4번이면 왕이 경직돼 발사가 멈춰요',t:9};freezeDemo=true;}
   if(demo==='over'||demo==='nextgoal'){lives=0;survive=132;score=5200;dist=1840;kills=23;runNear=41;runMaxNear=9;coins=86;runMaxCoin=12;runFever=3;revived=true;deathCause='고드름에 맞았어요';gameOver();}
   window.__demo={items:()=>items.map(i=>({kind:i.kind,x:Math.round(i.x),y:Math.round(i.y),safe:!!i.safe})),state:()=>state,score:()=>Math.floor(score),dash:()=>({dashCd,peelCharge,tapArmed:!!lastTapInfo}),
-    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,infoPopup,overChoice,titleChoice,pauseChoice,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,wake:!!wakeLock,wakePending:wakeLockPending,canvasLost,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
+    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,frameErrors,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,infoPopup,overChoice,titleChoice,pauseChoice,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,wake:!!wakeLock,wakePending:wakeLockPending,canvasLost,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
 }
 </script>
 </body>
