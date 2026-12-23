@@ -1296,7 +1296,7 @@ function pollPad(){
      the character/info popups, and Start did nothing during upgrade choice.
      X dashes with A/B, X/Y cycle characters, any face button closes info,
      and Start answers that a card must be picked instead of sitting dead. */
-  else if(state==='title'&&infoPopup){if(edge(0)||edge(1)||edge(2)||edge(3)||edge(9)){infoPopup=null;SFX.item();vibe(12);}}
+  else if(state==='title'&&infoPopup){if(edge(0)||edge(1)||edge(2)||edge(3)||edge(9)||edge(12)||edge(13)||edge(14)||edge(15)||sL||sR||sU||sD){infoPopup=null;SFX.item();vibe(12);}} // dpad/stick were the last dead pad inputs here: face/shoulder/stick-click already closed the panel (any-key closes on keyboard, arrows included), but a dpad press or stick flick sat silent
   else if(state==='title'&&skinPopup){
     if(edge(14)||edge(15)||sL||sR){skinView=(skinView+((edge(14)||sL)?-1:1)+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
     else if(edge(12)||edge(13)||sU||sD){skinView=(skinView+2)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
