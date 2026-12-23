@@ -720,7 +720,38 @@ function activatePause(i,e,p){
    though a thumb naturally lands there. In live play they steer and
    dash like the canvas; in menus they only answer/close popups, so a
    bar tap can never fire a hidden edge button by accident. */
-function pointerDown(e){if((e.pointerType==='mouse'||e.pointerType==='pen')&&e.button!==0)return; // right/middle click and pen eraser are not game buttons: they must not start, dash, pause or toggle settings
+/* mouse side buttons (back/forward) were dead in the game and worse,
+   the browser treated back as history navigation — one thumb slip left
+   the run entirely. They now mean back/confirm in every state, through
+   the same activation paths as touch, keyboard and pad, and the
+   navigation default is cancelled on pointerdown, mousedown and
+   auxclick so no browser order can still leave the page. */
+function sideButton(e){
+  if(e.pointerType!=='mouse'||(e.button!==3&&e.button!==4))return false;
+  e.preventDefault();audio();const back=e.button===3;
+  if(state==='title'&&infoPopup){infoPopup=null;SFX.item();vibe(12);}
+  else if(state==='title'&&skinPopup){
+    if(back){skinPopup=false;skinView=profile.skin;SFX.item();vibe(12);}
+    else pickSkin(skinView);}
+  else if(choosing){if(back){chooseMsgT=1.6;vibe(12);}else pickUpgrade(padChoice);}
+  else if(state==='play'&&paused){
+    if(back){paused=false;resumeT=.75;last=performance.now();SFX.item();vibe(12);}
+    else activatePause(pauseChoice>=0?pauseChoice:7);}
+  else if(state==='play'){
+    if(back){paused=true;pauseChoice=-1;clearInput();}
+    else tryDash();}
+  else if(state==='over'){
+    if(performance.now()-overAt<=800)vibe(12); // same 0.8s guard as every result input
+    else if(back)activateOver(2);
+    else activateOver(overChoice>=0&&!(overChoice===0&&revived)?overChoice:1);}
+  else if(state==='title'){
+    if(back){titleMsg='▶ 시작하기를 눌러줘';titleMsgT=1.6;vibe(12);}
+    else activateTitle(titleChoice>=0?titleChoice:5);}
+  return true;}
+addEventListener('mousedown',e=>{if(e.button===3||e.button===4)e.preventDefault();}); // history-nav guard only; the action fires once, on pointerdown
+addEventListener('auxclick',e=>{if(e.button===3||e.button===4)e.preventDefault();});
+function pointerDown(e){if(sideButton(e))return;
+  if((e.pointerType==='mouse'||e.pointerType==='pen')&&e.button!==0)return; // right/middle click and pen eraser are not game buttons: they must not start, dash, pause or toggle settings
   audio();const p=toGame(e),outside=p.x<0||p.x>W||p.y<0||p.y>H;
   if(outside&&!(state==='play'&&!paused&&!choosing)){
     if(menuPointerId!==null&&e.pointerId!==menuPointerId)return;menuPointerId=e.pointerId;
@@ -1015,7 +1046,7 @@ addEventListener('focus',()=>{fit();last=performance.now();});
    transform and creates gradients fresh every frame, so no stale state. */
 cv.addEventListener('contextlost',e=>{e.preventDefault();canvasLost=true;interruptPause();});
 cv.addEventListener('contextrestored',()=>{canvasLost=false;fit();last=performance.now();});
-cv.addEventListener('contextmenu',e=>e.preventDefault());
+wrap.addEventListener('contextmenu',e=>e.preventDefault()); // letterbox bars too: a right-click there used to open the browser menu over the game
 /* iOS Safari ignores user-scalable=no: pinch gesturestart and double-tap
    zoom must be cancelled or a fast double-tap dash zooms the page instead */
 document.addEventListener('gesturestart',e=>e.preventDefault());
