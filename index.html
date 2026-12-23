@@ -235,14 +235,17 @@ function settleRun(){if(!Number.isFinite(survive))return;
   if(state==='play')checkDaily();
   const t=Math.floor(survive),dt2=Math.max(0,t-settledTime),dk=Math.max(0,(kills||0)-settledKills);
   if(!countedRun||dt2>0||dk>0){if(!runsCounted&&t>=5){profile.runs++;runsCounted=true;}countedRun=true;
-    profile.time+=dt2;profile.kills+=dk;settledTime=t;settledKills=kills||0;saveProfile();}
+    profile.time+=dt2;profile.kills+=dk;settledTime=t;settledKills=kills||0;}
+  saveProfile(); // coins bank on every settle, not only every 10th coin / time slice
   checkAch();
-  if(Math.floor(score)>best){best=Math.floor(score);store.set('bananaDashBest',best);}
-  if(survive>bestTime){bestTime=survive;store.set('bananaDashBestTime',bestTime);
+  // a mid-run settle (tab close / app interrupt) can raise the records early;
+  // remember that so the result screen still calls it a new record
+  if(Math.floor(score)>best){best=Math.floor(score);newBest=true;store.set('bananaDashBest',best);}
+  if(survive>bestTime){bestTime=survive;newBestTime=true;store.set('bananaDashBestTime',bestTime);
     if(ghostRec.length>8){ghostBest=ghostRec;store.set('bananaGhost',ghostBest);}}}
 function gameOver(){clearInput();const prevBest=best,prevBestTime=bestTime;settleRun();
   state='over';overAt=performance.now();SFX.over();score=Math.floor(score);
-  newBest=score>prevBest;newBestTime=survive>prevBestTime;}
+  newBest=newBest||score>prevBest;newBestTime=newBestTime||survive>prevBestTime;}
 function setBanner(txt,sub,t,prio){prio=prio||1;
   // density rule: info/celebration banners (prio 1) never take the screen;
   // only real hazards and major rewards do, briefly and without a subtitle.
@@ -428,6 +431,10 @@ function toGame(e){const r=cv.getBoundingClientRect();
 function clearInput(){drag=null;activePointers.clear();secondTapFx=null;lastTapInfo=null;tapRing=null;
   for(const k in keys)keys[k]=false;}
 function interruptPause(){clearInput();dashBufferT=0;dashBufferTap=null;
+  // bank the run slice now: closing the tab / killing the app mid-run used to
+  // lose unbanked time, kills, records and up to 9 coins. settledTime/settledKills
+  // baselines make resuming after this settle double-count nothing.
+  if(state==='play')settleRun();
   if(state==='play'&&!choosing){paused=true;resumeT=0;} // upgrade choice already freezes the world; do not stack pause over it
   if(AC&&AC.state==='running'){try{const r=AC.suspend();if(r&&r.catch)r.catch(()=>{});}catch(e){}}}
 function rememberPointer(e,p,role){activePointers.set(e.pointerId,{id:e.pointerId,x:p.x,y:p.y,clientX:e.clientX,clientY:e.clientY,role});
