@@ -27,26 +27,42 @@ const keys={},activePointers=new Map();let lastDir={x:0,y:-1}; // pointer owners
 let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false,padStickDir='',padStickNext=0,padRef=null,padIndex=-1,pauseChoice=-1,titleChoice=-1,overChoice=-1;const padPrevMap={}; // titleChoice: keyboard/pad focus over ach/daily/difficulty/sound/character/play/mission (-1 = touch, no ring) // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons; pauseChoice: keyboard/pad focus over the 7 setting rows + continue/restart/title (-1 = touch, no ring)
 let renderScale=1,baseRenderScale=1,perfScale=1,perfCheckT=0,perfStableT=0,perfNoticeT=0,canvasLost=false; // dynamic resolution: sustained frame drops lower only the backing-store resolution, never game speed or hitboxes
 function applyRenderScale(){const rs=Math.max(.72,Math.min(1.6,baseRenderScale*perfScale));if(Math.abs(rs-renderScale)>.01){renderScale=rs;cv.width=Math.round(W*rs);cv.height=Math.round(H*rs);}}
-function fit(){const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
+function fit(){let vw=innerWidth,vh=innerHeight,ox=0,oy=0,hasVV=false;
+  /* visualViewport, safe-area insets and devicePixelRatio are optional
+     display hints, but fit() runs at load before the frame loop and the
+     global error recovery exist. A partial WebView bridge that throws on
+     one of these getters (or reports NaN) used to kill the whole script
+     or leave the 720x1280 canvas unscaled and mostly off-screen. Fall
+     back to the layout viewport / no insets / DPR 1 instead. */
+  try{const vv=window.visualViewport;
+    if(vv){const w=vv.width,h=vv.height;
+      if(Number.isFinite(w)&&w>0&&Number.isFinite(h)&&h>0){vw=w;vh=h;hasVV=true;
+        ox=Number.isFinite(vv.offsetLeft)?vv.offsetLeft:0;
+        oy=Number.isFinite(vv.offsetTop)?vv.offsetTop:0;}}}catch(e){}
   wrap.style.width=vw+'px';wrap.style.height=vh+'px';
-  wrap.style.transform=vv?'translate('+vv.offsetLeft+'px,'+vv.offsetTop+'px)':'';
+  wrap.style.transform=hasVV?'translate('+ox+'px,'+oy+'px)':'';
   /* viewport-fit=cover lets the page run under a notch / Dynamic Island /
      home indicator. Keep the whole 720x1280 stage inside the safe area so
      edge buttons (coin/best bars, pause, mute, bottom row) are never
      covered or hard to tap; pointer mapping already uses the canvas rect,
      and the letterbox bars outside stay live for steering. */
-  const cs=getComputedStyle(document.documentElement),px=n=>Math.max(0,parseFloat(cs.getPropertyValue(n))||0);
-  const sat=px('--sat'),sar=px('--sar'),sab=px('--sab'),sal=px('--sal');
+  let sat=0,sar=0,sab=0,sal=0;
+  try{const cs=getComputedStyle(document.documentElement),
+    px=n=>{try{return Math.max(0,parseFloat(cs.getPropertyValue(n))||0);}catch(e){return 0;}};
+    sat=px('--sat');sar=px('--sar');sab=px('--sab');sal=px('--sal');}catch(e){}
   wrap.style.padding=sat+'px '+sar+'px '+sab+'px '+sal+'px';
   const s=Math.min(Math.max(1,vw-sal-sar)/W,Math.max(1,vh-sat-sab)/H);cv.style.width=(W*s)+'px';cv.style.height=(H*s)+'px';
-  baseRenderScale=Math.max(1,Math.min(1.6,s*(window.devicePixelRatio||1)));applyRenderScale();
+  let dpr=1;try{dpr=window.devicePixelRatio||1;if(!Number.isFinite(dpr)||dpr<=0)dpr=1;}catch(e){}
+  baseRenderScale=Math.max(1,Math.min(1.6,s*dpr));applyRenderScale();
   rebaseDragAfterResize();} // browser chrome / rotation must not teleport the drag target
 function rebaseDragAfterResize(){if(!drag||drag.clientX==null)return;
   for(const a of activePointers.values()){const q=toGame({clientX:a.clientX,clientY:a.clientY});a.x=q.x;a.y=q.y;}
   const q=toGame({clientX:drag.clientX,clientY:drag.clientY});
   drag.sx=drag.cx=q.x;drag.sy=drag.cy=q.y;drag.px=P.tx;drag.py=P.ty;}
 addEventListener('resize',fit);addEventListener('orientationchange',fit);
-if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit);}
+try{const vv=window.visualViewport;
+  if(vv&&vv.addEventListener){try{vv.addEventListener('resize',fit);}catch(e){}
+    try{vv.addEventListener('scroll',fit);}catch(e){}}}catch(e){}
 fit();
 /* fullscreen: F key and the gamepad Select button were dead inputs.
    Desktop/Verse8 players get a true full screen; iPhone Safari has no
@@ -428,7 +444,34 @@ function applyPendingSync(force){
    outside a live run — arriving mid-run they queue in pendingSync and
    land when the run ends, so nothing shifts mid-dodge and nothing is
    silently dropped either */
-addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JSON.parse(e.newValue);}catch(err){return;}
+/* a synced value that is not even JSON used to be dropped here, leaving
+   the corrupted bytes in storage under this tab's valid records: loop 452
+   restored shape-broken values, but a non-JSON profile/best/settings write
+   still reset everything on the next reload if this tab closed before its
+   next autosave. Restore this tab's current value for every known key —
+   including a queued cross-tab skin/settings/mute, which is the newest
+   preference even while this run still plays with the old one. A removal
+   (newValue null) or a whole-storage clear (key null) from another tab
+   is the same loss with no bytes at all, and the handler used to return
+   before either could be restored. Unknown keys are not ours to rewrite. */
+const STORED_KEYS=['bananaDashBest','bananaDashBestTime','bananaProfile','bananaAch','bananaMissions','bananaStreak','bananaDailyDone','bananaDailyBest','bananaMuted','bananaSettings'];
+function restoreStoredValue(key){
+  switch(key){
+    case 'bananaDashBest':store.set(key,best);break;
+    case 'bananaDashBestTime':store.set(key,bestTime);break;
+    case 'bananaProfile':saveProfile();break;
+    case 'bananaAch':store.set(key,achDone);break;
+    case 'bananaMissions':store.set(key,missions);break;
+    case 'bananaStreak':refreshDaily(true);store.set(key,streakData);break;
+    case 'bananaDailyDone':refreshDaily(true);store.set(key,dailyDone?dailyKey:'');break;
+    case 'bananaDailyBest':refreshDaily(true);store.set(key,{day:dailyKey,n:dailyBest});break;
+    case 'bananaMuted':store.set(key,'muted' in pendingSync?pendingSync.muted:muted);break;
+    case 'bananaSettings':store.set(key,pendingSync.settings||settings);break;
+  }
+}
+addEventListener('storage',e=>{if(!e.key){STORED_KEYS.forEach(restoreStoredValue);return;}
+  if(e.newValue==null){restoreStoredValue(e.key);return;}
+  let v;try{v=JSON.parse(e.newValue);}catch(err){restoreStoredValue(e.key);return;}
   if(e.key==='bananaDashBest'){const prev=best;best=Math.max(best,safeInt(v,0,0,999999999));
     if(best>prev&&Math.floor(score||0)<=best)newBest=false;
     if(best!==v)store.set('bananaDashBest',best);} /* upward merge must reach storage too: a stale tab's lower record write otherwise stayed there, and closing this tab before its next settle lost the record it had just protected (same write-back as profile/missions, loop 444) */
