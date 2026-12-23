@@ -2136,10 +2136,10 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   P.x+=(P.tx-P.x)*stiff;P.y+=(P.ty-P.y)*stiff;
   P.vx=pdt>0?(P.x-ox)/pdt:0;P.vy=pdt>0?(P.y-oy)/pdt:0;
   P.tilt=lerp(P.tilt,clamp(P.vx/1500,-.42,.42),1-Math.exp(-10*pdt));
-  {const _adv=pdt*(8+gameSpeed()/45+Math.hypot(P.vx,P.vy)*.006)*(dashT>0?1.55:hurtT>0?.45:1),_pf=P.flap; // stride cadence follows world speed (faster run = faster limbs), dash flails harder, a hit stumbles slower; pause/choice freeze update so the pose freezes too
+  {const _adv=pdt*(5.5+gameSpeed()/95+Math.hypot(P.vx,P.vy)*.004)*(dashT>0?1.35:hurtT>0?.5:1),_pf=P.flap; // stride cadence: a full cycle is two steps, so the old 8+speed/45 meant 5-8 footfalls a second — limbs flailed faster than the road moved and the two poses just strobed. 5.5+speed/95 is ~2.9 steps/s at the start rising to ~4.3 late (Cookie Run / Subway Surfers read as a run, not a blur, because the cycle stays near 3 steps/s and speed comes from stride length); dash strides harder, a hit stumbles slower; pause/choice freeze update so the pose freezes too
    P.flap=(_pf+_adv)%TAU; // phase wraps so a long session never loses sin precision
-   // footfall sync: each half-cycle a foot plants — kick a little snow from that foot, alternating sides, so the flailing limbs visibly touch the ground. Airborne = no footfall.
-   if(jumpT<=0&&Math.floor(_pf/Math.PI)!==Math.floor((_pf+_adv)/Math.PI)){const _fs=Math.sin(P.flap)>=0?-1:1;for(let i=0;i<Math.max(1,Math.round(2*quality));i++)parts.push({x:P.x+_fs*26+rnd(-7,7),y:P.y+86,vx:_fs*rnd(15,55)-P.vx*.12,vy:rnd(70,150),t:rnd(.26,.44),r:rnd(2,4),col:'rgba(255,255,255,.92)'});}}
+   // footfall sync: each half-cycle a foot plants — kick a little snow from that foot, alternating sides, so the limbs visibly touch the ground. Airborne = no footfall. f1 (even half) plants the screen-right foot, f2 the left; the old sin() sign kicked from the trailing foot, opposite the plant.
+   if(jumpT<=0&&Math.floor(_pf/Math.PI)!==Math.floor((_pf+_adv)/Math.PI)){const _fs=Math.floor((_pf+_adv)/Math.PI)%2===0?1:-1;for(let i=0;i<Math.max(1,Math.round(2*quality));i++)parts.push({x:P.x+_fs*24+rnd(-7,7),y:P.y+78,vx:_fs*rnd(10,40)-P.vx*.12,vy:rnd(90,170),t:rnd(.26,.44),r:rnd(2,4),col:'rgba(255,255,255,.92)'});}}
   /* edge runner: hugging a wall leaves half the escape directions, so staying there pays
      escalating bonuses every 2.5s. Leaving for >0.6s (or getting hit) resets the streak.
      Wind-forced edge time and airborne time do not count — it must be a chosen risk. */
@@ -2977,24 +2977,53 @@ function drawPlayer(){
   const air=jumpT>0?Math.sin((1.15-jumpT)/1.15*Math.PI):0;
   // cross-step run cycle: f1 ↔ f2 flip on every footfall half-cycle (same π boundary as the snow-kick footfall sync); jump holds f1
   const _fph=P.flap/Math.PI-Math.floor(P.flap/Math.PI),_pumping=state==='play'&&jumpT<=0;
-  const _sqz=_pumping?.04*Math.cos(_fph*Math.PI):0; // foot-strike squash ↔ mid-stride stretch (±4%)
-  ctx.save();ctx.translate(P.x,P.y-air*95);ctx.rotate(P.tilt-.06);const sq=clamp(Math.abs(P.vx)/2600,0,.16),asc=1.10*(1+air*.38);ctx.scale(asc*1.17*(1+sq)*(1+_sqz),asc*.95*(1-sq*.7)*(1-_sqz));ctx.transform(1,0,-.05,1,3,0);
-  const runAmp=(REDUCED?.35:1)*(hurtT>0?.4:dashT>0?1.3:1)*(jumpT>0?.55:1),run=Math.sin(P.flap),bob=-Math.abs(run)*7*runAmp+Math.sin(P.flap*2)*1.6*runAmp; // two bounces per stride cycle
+  const _sqz=_pumping?.03*Math.cos((_fph-.22)*TAU):0; // squash at the down pose (u~.22, weight absorbed), stretch through the up/flight pose — run-cycle contact→down→pass→up, not a sine wobble
+  /* no constant -.06 lean / -.05 shear: that tilted the whole banana sideways
+     for the entire run, which read as falling over, not leaning forward.
+     Forward lean on a vertical road is vertical stretch (dash) plus the
+     velocity tilt. The old 1.17x horizontal widening also stretched the
+     side-view stride sideways; 1.02x foreshortens it toward the road. */
+  ctx.save();ctx.translate(P.x,P.y-air*95);ctx.rotate(P.tilt+(hurtT>0?Math.sin(t*30)*.05:0));const sq=clamp(Math.abs(P.vx)/2600,0,.16),asc=1.10*(1+air*.38),_dashK=dashT>0?1:0;ctx.scale(asc*1.02*(1+sq)*(1+_sqz)*(1-_dashK*.04),asc*1.0*(1-sq*.7)*(1-_sqz)*(1+_dashK*.08));
+  const runAmp=(REDUCED?.35:1)*(hurtT>0?.4:dashT>0?1.3:1)*(jumpT>0?.55:1),run=Math.cos(P.flap);
+  /* bob phased to the step: contact (u=0) level, down (u~.22) lowest as the
+     planted knee absorbs, up/flight (u~.72) highest before the next contact
+     (Adobe/Cookie Run run cycle: down lowest, passing/up highest). The old
+     -|sin| bob peaked mid-half-cycle with no down dip, so the body floated
+     up exactly while the planted foot should take weight. */
+  const bob=_pumping?(6*Math.exp(-Math.pow((_fph-.22)/.16,2))-9*Math.exp(-Math.pow((_fph-.72)/.22,2)))*runAmp:0;
   const _skinBase=['player_santa','player_rudolph','player_mint','player_gold'][profile.skin]||'player_santa';
   const _pImg=art(_pumping&&Math.floor(P.flap/Math.PI)%2===1?_skinBase+'_f2':_skinBase)||art(_skinBase);
-  if(_pImg){ctx.fillStyle='rgba(10,18,52,'+Math.max(0,.42-air*.22)+')';ctx.beginPath();ctx.ellipse(4,100+air*72,50-air*16,14-air*4,0,0,TAU);ctx.fill();}
+  if(_pImg){ctx.fillStyle='rgba(10,18,52,'+Math.max(0,.42-air*.22)+')';ctx.beginPath();ctx.ellipse(4,100+air*72,50-air*16+bob*.7,14-air*4,0,0,TAU);ctx.fill();} // shadow shrinks as the up/flight pose lifts the body, grows at the down pose — ground contact reads from the shadow, not just the feet
   else{ctx.fillStyle='rgba(16,26,74,'+(.40-air*.20)+')';ctx.beginPath();ctx.ellipse(0,64+air*76,44-air*15,13-air*4,0,0,TAU);ctx.fill();}
   if(_pImg){
     // sprite branch: same squash&stretch / tilt / bob / shear transform as the Canvas banana
     ctx.translate(0,bob);
     const _pg=ctx.createRadialGradient(0,-12,18,0,-12,118);_pg.addColorStop(0,'rgba(255,236,160,.20)');_pg.addColorStop(1,'rgba(255,236,160,0)');
     ctx.fillStyle=_pg;ctx.beginPath();ctx.arc(0,-12,118,0,TAU);ctx.fill();
-    // one clean sprite draw: the f1 ↔ f2 cross-step frames already alternate the limbs on every
-    // footfall half-cycle; run life comes from the bob above, the ±4% footfall squash/stretch
-    // baked into the outer transform (_sqz) and a small left/right lean + sway. The old 7-slice
-    // limb swing redrew the same sprite in overlapping bands and left ghost limbs, so it is gone.
-    ctx.rotate(run*0.045*runAmp);ctx.translate(run*2.4*runAmp,0); // lean/sway: sin(P.flap) * 0.045 * runAmp
-    ctx.drawImage(_pImg,-125,-140,250,250);
+    /* The f1/f2 sprites are a SIDE-view stride: feet split left-right with
+       toes pointing sideways, but the road runs up-screen, so a plain flip
+       read as running sideways (user: foot direction looks wrong). Without
+       redrawing Pickle's art, re-read the stride along the road: draw the
+       lower body in left/right halves (the butt centre seam is the split)
+       and offset each half vertically in opposite phase — the planting
+       foot rides up-screen (forward, farther up the road), the trailing
+       foot pushes down-screen (back, toe-off), swapping every half-cycle
+       with the frame flip. The upper body is drawn over the hip joint so
+       leg roots stay attached; no crossfade, so no ghost limbs. Arms in
+       the frames already oppose the legs (f1 right leg fwd / left arm fwd),
+       and the torso sway now weights over the planted foot (cos phase). */
+    ctx.rotate(-run*0.035*runAmp);ctx.translate(run*3*runAmp,0); // hip sway toward the planted side, shoulders counter-rotate
+    if(_pumping){
+      const _step=11*runAmp;
+      for(const sd of[-1,1]){
+        const fwd=sd>0?run:-run; // +1 = this foot forward/planting, -1 = trailing push-off
+        ctx.save();ctx.beginPath();ctx.rect(sd<0?-125:0,16,125,94);ctx.clip();
+        ctx.translate(-sd*3*Math.max(0,fwd),-fwd*_step);
+        ctx.drawImage(_pImg,-125,-140,250,250);ctx.restore();
+      }
+      ctx.save();ctx.beginPath();ctx.rect(-125,-140,250,184);ctx.clip();
+      ctx.drawImage(_pImg,-125,-140,250,250);ctx.restore();
+    }else ctx.drawImage(_pImg,-125,-140,250,250);
     // rear view has no face: hurt / danger / fever are shown as head-top & around-the-head effects
     const _scared=state==='play'&&dangerT>.25&&hurtT<=0,_hurt=hurtT>0,_fever=feverT>0&&!_hurt;
     const _star=(x,y,r,rot)=>{ctx.beginPath();for(let k=0;k<10;k++){const a=rot+k*Math.PI/5,rr=k%2?r*.45:r,px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();};
@@ -3025,7 +3054,7 @@ function drawPlayer(){
   } else {
   // running legs + chunky shoes (sole, toe cap, highlight) — read at phone size
   for(const sd of[-1,1]){
-    const lift=sd<0?run:-run,fx=sd*36+lift*6,fy=74+lift*9;
+    const lift=sd<0?-run:run,fx=sd*36-lift*4,fy=74+lift*10; // run=cos(flap): right foot plants forward (screen-down in the fallback's ground plane) at flap 0, left at pi — same phase as the sprite frames; feet pull slightly inward as they plant instead of splaying out
     ctx.strokeStyle='#5b3200';ctx.lineWidth=13;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(sd*13,34+bob);ctx.quadraticCurveTo(sd*24,44+bob,fx,fy-4);ctx.stroke();
     ctx.strokeStyle='#c98a2e';ctx.lineWidth=5;
