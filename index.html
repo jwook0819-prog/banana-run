@@ -22,7 +22,7 @@
 <script>
 "use strict";
 const W=720,H=1280,cv=document.getElementById('cv'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true}),wrap=document.getElementById('wrap');
-let drag=null,secondTapFx=null,menuPointerId=null,menuGuardUntil=0; // one menu finger owns the buttons: a second simultaneous thumb must not double-toggle, re-cycle, or spend a dash on the transition frame
+let drag=null,secondTapFx=null,menuPointerId=null,menuGuardUntil=0,startGuardUntil=0; // startGuardUntil: loop493 — tapping PLAY on a phone fires blur / AudioContext 'interrupted' right after start(), and interruptPause turned that into the pause/settings screen opening instead of the run. Spurious blur/audio interrupts inside 2s of start (page still visible) are ignored; real hides still pause // one menu finger owns the buttons: a second simultaneous thumb must not double-toggle, re-cycle, or spend a dash on the transition frame
 const keys={},activePointers=new Map();let lastDir={x:0,y:-1}; // pointer ownership: a held second thumb can take over steering without a dead input gap
 let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false,padStickDir='',padStickNext=0,padRef=null,padIndex=-1,pauseChoice=-1,titleChoice=-1,overChoice=-1;const padPrevMap={}; // titleChoice: keyboard/pad focus over ach/daily/difficulty/sound/character/play/mission/season pills/save chip (-1 = touch, no ring) // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons; pauseChoice: keyboard/pad focus over the 7 setting rows + continue/restart/title (-1 = touch, no ring)
 let renderScale=1,baseRenderScale=1,perfScale=1,perfCheckT=0,perfStableT=0,perfNoticeT=0,canvasLost=false; // dynamic resolution: sustained frame drops lower only the backing-store resolution, never game speed or hitboxes
@@ -121,7 +121,7 @@ function audio(){let closed=false;try{closed=!!AC&&AC.state==='closed';}catch(e)
   if(!AC){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();AC=ctx;
     const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=6;comp.connect(ctx.destination);
     masterOut=ctx.createGain();masterOut.gain.value=.9;masterOut.connect(comp);
-    ctx.onstatechange=()=>{try{if(AC===ctx&&ctx.state==='interrupted')interruptPause();}catch(e){}};}catch(e){AC=null;masterOut=null;}}
+    ctx.onstatechange=()=>{try{if(AC===ctx&&ctx.state==='interrupted')interruptPause('audio');}catch(e){}}; /* loop493: iOS fires 'interrupted' when the context is first created/resumed by the PLAY tap itself — that paused the run into settings before it began */}catch(e){AC=null;masterOut=null;}}
   resumeAudio(true);}
 function beep(f,d,type,g,slide,pan){if(!AC||muted)return;
   let counted=false,started=false;
@@ -735,7 +735,7 @@ function reset(){
   P.x=P.tx=W/2;P.y=P.ty=980;P.vx=P.vy=0;lastDir={x:0,y:-1}; /* a fresh run starts centred with no steering input yet, but lastDir kept the previous run's final drag/key direction: dashing before moving (Space/Shift/pad/wheel/second finger) sent the banana sideways or backward instead of forward, the direction a new run starts with */buddy.x=W/2-105;buddy.y=1055;buddy.vx=buddy.vy=0;buddyCoins=0;buddyThrowT=12;buddyWind=0;buddyTarget=null;buddyShots=[];
   setBanner('오래 살아남기! 패턴이 늘어나요','속도는 일정해요 — 새 적 패턴을 조심하세요',2.2,1); // constant run speed: difficulty is pattern composition, never acceleration
 }
-function start(){applyPendingSync(true);ensureSeasonArt(1);ensureSkinArt(profile.skin);audio();reset();state='play';SFX.start(); // a new run takes deferred cross-tab settings (difficulty included) before reset locks runMode
+function start(){startGuardUntil=performance.now()+2000;applyPendingSync(true);ensureSeasonArt(1);ensureSkinArt(profile.skin);audio();reset();state='play';SFX.start(); /* loop493: guard window starts before audio() so the tap's own audio/blur interrupts land inside it */ // a new run takes deferred cross-tab settings (difficulty included) before reset locks runMode
   if(!(isLocalDemo()))claimStreakBanner();}
 const isLocalDemo=()=>(location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname))&&new URLSearchParams(location.search).has('demo');
 function revive(){if(state!=='over'||!canRevive())return;const cost=reviveCost();reviveN++;if(cost>0){profile.coins-=cost;saveProfile();}revived=true;dailyReward=0;streakReward=0; /* the result line already named an unseen daily/streak reward (loops 375/377): keeping either queued announced the same coins again on the post-revive result, as if they had paid twice */lives=1;pressure=.75;noHurtT=0;shield=Math.max(shield,1);invuln=2.5;reviveT=2.5;hurtT=0;dashCd=0;dashReadyT=.55;peelCharge=Math.max(peelCharge,1);
@@ -877,16 +877,23 @@ const gameSpeed=()=>RUN_SPEED; // constant moderate speed start to finish (user 
    (y=196) to 1 at the bottom edge, so ground features accelerate toward
    the viewer exactly as fast as the texture under them. C=1.6 keeps the
    factor .62 at the horizon, .85 at the banana's row, 1.0 at the bottom —
-   mild enough that spawn-to-player timing barely moves. Radial drift
-   spreads x away from the vanishing centre at the same rate the road
-   edges widen, so lanes/props travel along the perspective, not straight
-   down. Distant sky/mountains/aurora stay slow parallax; flying enemies
-   keep their own velocity. */
+   mild enough that spawn-to-player timing barely moves. Loop492 removed
+   the radial x drift loop483 added on top: it spread a coin spawned at
+   x=560 to x=683 by the banana row (+123px) and x=200 to x=102, so
+   everything on the ground visibly fanned left/right as it approached —
+   the user called it out as suddenly spreading sideways. Subway Surfers'
+   trains/barriers/coins stay in their lane and come straight at the
+   runner (the lane you read two seconds ahead is the lane that arrives),
+   and Cookie Run's jellies/obstacles travel with the floor on a fixed
+   line. So ground objects now keep their x exactly and only their
+   down-screen speed follows the depth curve; lateral motion belongs to
+   patterns alone (penguin slide, owl crossing, crow sweep). Distant
+   sky/mountains/aurora stay slow parallax. */
 const GROUND_C=1.6,GROUND_Y0=196,GROUND_SPAN=H-GROUND_Y0;
 const groundP=y=>clamp((y-GROUND_Y0)/GROUND_SPAN,0,1);
 const groundFactor=y=>(groundP(y)+GROUND_C)/(1+GROUND_C);
 const groundVy=(y,speed)=>speed*groundFactor(y);
-const groundStep=(o,speed,dt)=>{const vy=groundVy(o.y,speed);o.x+=(o.x-W/2)/((groundP(o.y)+GROUND_C)*GROUND_SPAN)*vy*dt;o.y+=vy*dt;return vy;};
+const groundStep=(o,speed,dt)=>{const vy=groundVy(o.y,speed);o.y+=vy*dt;return vy;}; /* loop492: y only — x is the lane the object spawned in and never fans out (see groundVy note) */
 const ccLaunch=(e,vy)=>{e.knockY=Math.min(e.knockY||0,vy);}; /* loop489: a downed enemy rides the ground at ~447px/s past the banana row, so a stun applied at the row left zero seconds in the basic-bullet lane (spawn P.y-46, hit radius 46) and the stun-finish bonus loop488's ground-speed fix silently removed. Brotato knockback always pushes away from the player and fades; DOOM Eternal's stagger is a finish window you can actually reach. So crowd control launches the body forward (up-screen) with a fading impulse on top of the one world speed — the floor never slows, the body arcs ahead and the ground carries it back through the firing lane */
 /* screen y for a repeating ground decoration at scroll phase `ph` (px of
    world travel): invert the depth integral so a decoration's dy/dt equals
@@ -917,7 +924,7 @@ function makeEnemy(p){
   // sine at zero (direction from the entry side) so it enters where marked.
   const ph=type==='crow'?(fromLeft?0:Math.PI):rnd(0,TAU);
   enemies.push({type,pat,x:p.x,y:p.y,hp:maxHp,maxHp,
-    vx:type==='owl'?(fromLeft?1:-1)*rnd(300,380):type==='penguin'?(fromLeft?1:-1)*rnd(250,330):type==='bat'?rnd(-120,120):rnd(-40,40),vy:type==='owl'?55:type==='penguin'?0:(type==='snowman'?150:type==='bat'?300:250)*(1+.75*diff())+gameSpeed()*.22, /* penguin vy is 0: it rides groundStep (loop490), only the lateral slide is its own */
+    vx:type==='owl'?(fromLeft?1:-1)*rnd(300,380):type==='penguin'?(fromLeft?1:-1)*rnd(250,330):type==='bat'?rnd(-120,120):rnd(-40,40),vy:type==='owl'?55:0,fly:type==='bat'?55:type==='crow'?35:0, /* loop491: crow/bat kept a flat vy (crow 360 early to 547 late via diff()) against ground moving 308 at the horizon to 447 at the banana row, so early they fell behind the floor near the player and late they outran it everywhere — the relative speed flipped sign with depth and time, the flying version of the dizzy mismatch loops 483/488/490 removed from ground bodies, plus literal speed-up difficulty after the constant-speed order. Sky Force Reloaded's gunships fly set trajectories/hover patterns over the one scroll and gain health/fire rate with difficulty, not approach speed; Subway Surfers' track bodies share the one perspective world speed. So crow/bat now ride groundVy at their own depth plus a small constant flight component (crow +35, bat +55 — the bat is the later, stronger pattern), and difficulty stays in spawn density, fire tempo and HP */
     ph,fire:type==='penguin'?999:(survive<5.25?(5.25-survive)+rnd(.25,.9):rnd(.8,1.5)),t:0,flash:0,diving:0,diveWarn:0,diveVx:0,homeX:type==='crow'?p.x:0}); // no enemy fire during the safe opening; first shots are staggered, never simultaneous
 }
 /* short text rule: popup/banner copy is cut at the source so pills stay small */
@@ -1200,7 +1207,8 @@ function toGame(e){const r=cv.getBoundingClientRect();
 function clearInput(){drag=null;menuPointerId=null;activePointers.clear();secondTapFx=null;lastTapInfo=null;tapRing=null;
   dashBufferT=0;dashBufferTap=null; /* a buffered dash is a live-play press: every clearInput caller is leaving live play (manual pause, upgrade choice, game over, title, restart, tab-hide interrupt), but only the interrupt/choice paths cleared the buffer — pausing by hand within the 0.38s buffer window froze the reservation through the whole pause and fired a stale dash (peel spent, old tap direction) right after the resume grace, when the situation it was pressed for was long gone */
   for(const k in keys)keys[k]=false;}
-function interruptPause(){clearInput();dashBufferT=0;dashBufferTap=null;
+function interruptPause(why){if((why==='blur'||why==='audio')&&state==='play'&&performance.now()<startGuardUntil&&!document.hidden)return; /* loop493: the PLAY tap's own blur/audio-interrupt must not open settings; visibility/pagehide/error interrupts are unguarded and still pause instantly */
+  clearInput();dashBufferT=0;dashBufferTap=null;
   // bank the run slice now: closing the tab / killing the app mid-run used to
   // lose unbanked time, kills, records and up to 9 coins. settledTime/settledKills
   // baselines make resuming after this settle double-count nothing.
@@ -1829,7 +1837,7 @@ function pollPad(){
   for(const g of pads)padPrevMap[g.index]=g===gp?padPrev:Array.from({length:17},(_,i)=>pressed(g,i));
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptPause();});
-addEventListener('blur',interruptPause);
+addEventListener('blur',()=>interruptPause('blur')); /* loop493: named so the start guard can tell a tap-blur from a real hide */
 addEventListener('pagehide',interruptPause);
 addEventListener('pageshow',()=>{fit();last=performance.now();}); // return to the pause/choice screen, never straight into live bullets
 addEventListener('focus',()=>{fit();last=performance.now();});
@@ -1891,7 +1899,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   t+=dt;
   const speed=gameSpeed(); // title and run share the one constant speed — no lurch when the run starts
   scroll+=speed*dt;
-  trees.forEach(tr=>{groundStep(tr,speed,dt);if(tr.y>H+110||tr.x<-140||tr.x>W+140){tr.y=rnd(-140,-60);tr.x=W/2+(Math.random()<.5?-1:1)*rnd(210,320);}}); /* roadside trees ride the ground: same depth speed and outward perspective drift as the texture, respawning near the horizon edges instead of sliding down the screen sides at flat speed */
+  trees.forEach(tr=>{groundStep(tr,speed,dt);if(tr.y>H+110||tr.x<-140||tr.x>W+140){tr.y=rnd(-140,-60);tr.x=W/2+(Math.random()<.5?-1:1)*rnd(210,320);}}); /* roadside trees ride the ground: same depth speed as the texture, x fixed in its roadside column so trees never fan off-screen (loop492) */
   snows.forEach(s=>{s.y+=(s.v+speed*.55)*dt;s.x+=Math.sin(t*2+s.ph)*22*dt;
     if(s.y>H+6){s.y=-6;s.x=rnd(0,W);}if(s.x<-6)s.x=W+6;if(s.x>W+6)s.x=-6;});
   if(parts.length>260)parts.splice(0,parts.length-260);
@@ -2041,7 +2049,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
 
   /* golden ring: a positioning goal that rewards risky lines */
   if(survive>=nextRing&&survive-lastEvent>=6&&!stageGrace&&!boss&&windT<=0&&windWarn<=0){lastEvent=survive;nextRing=survive+rnd(17,23);rings.push({x:rnd(130,W-130),y:-90,r:74,ph:rnd(0,TAU),passed:false});popup(W/2,300,'✨ 황금 링 통과!','#ffd94d',true);beep(1319,.18,'triangle',.09,260);}
-  rings=rings.filter(rg=>{const prevRelY=rg.pry==null?rg.y-P.y:rg.pry,prevRelX=rg.prx==null?rg.x-P.x:rg.prx;groundStep(rg,speed,dt);rg.x=clamp(rg.x,110,W-110); /* ring is planted on the road: ground speed + perspective drift, no sideways sine swim */
+  rings=rings.filter(rg=>{const prevRelY=rg.pry==null?rg.y-P.y:rg.pry,prevRelX=rg.prx==null?rg.x-P.x:rg.prx;groundStep(rg,speed,dt);rg.x=clamp(rg.x,110,W-110); /* ring is planted on the road: ground speed straight down its lane, no sideways sine swim, no radial fan (loop492) */
     const relY=rg.y-P.y,relX=rg.x-P.x;rg.pry=relY;rg.prx=relX;
     /* hazards are checked before the banana moves, so comparing only the
        ring's own y against the current P.y missed a fast upward drag that
@@ -2443,12 +2451,12 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     else if(e.pat==='sweep'){ // crow: wide readable sine sweep across lanes
       if(!e.homeX)e.homeX=e.x;
       e.homeX+=Math.sin(e.t*.9+e.ph)*46*dt;e.homeX=clamp(e.homeX,90,W-90);
-      e.x=e.homeX+Math.sin(e.t*2.6+e.ph)*150;e.y+=e.vy*dt;
+      e.x=e.homeX+Math.sin(e.t*2.6+e.ph)*150;e.y+=(groundVy(e.y,speed)+(e.fly||35))*dt; /* loop491: depth speed + constant flight, see makeEnemy */
     }else if(e.pat==='dive'){ // bat: hover, telegraph, then dive at player's x
-      if(e.diving>0){e.diving-=dt;e.y+=(e.vy+430)*dt;e.x+=e.vx*dt;}
-      else if(e.diveWarn>0){e.diveWarn-=dt;e.y+=e.vy*.22*dt;e.x+=Math.sin(t*5+e.ph)*28*dt;
+      if(e.diving>0){e.diving-=dt;e.y+=(groundVy(e.y,speed)+(e.fly||55)+430)*dt;e.x+=e.vx*dt;} /* the dive burst stays a telegraphed pattern on top of the world speed, not a faster cruise */
+      else if(e.diveWarn>0){e.diveWarn-=dt;e.y+=groundVy(e.y,speed)*.3*dt;e.x+=Math.sin(t*5+e.ph)*28*dt; /* hangs back against the scroll while the lane locks — readable because the floor keeps moving under it */
         if(e.diveWarn<=0){e.diving=.85;e.vx=e.diveVx||0;beep(1180,.14,'sawtooth',.035,-650);}}
-      else{e.y+=e.vy*dt;e.x+=e.vx*dt+Math.sin(t*5+e.ph)*60*dt;
+      else{e.y+=(groundVy(e.y,speed)+(e.fly||55))*dt;e.x+=e.vx*dt+Math.sin(t*5+e.ph)*60*dt;
         /* dive telegraph: the dashed trajectory used to appear only after
            the bat was already diving, so the popup and the body hazard
            arrived together. Lock the dive lane and show that same line for
@@ -2463,7 +2471,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       if(e.x<62){e.x=62;e.vx=Math.abs(e.vx);beep(740,.1,'sine',.05,240);burst(e.x,e.y+34,'#bdefff',10,240);}
       if(e.x>W-62){e.x=W-62;e.vx=-Math.abs(e.vx);beep(740,.1,'sine',.05,240);burst(e.x,e.y+34,'#bdefff',10,240);}
       if(Math.random()<.75*quality*pf)parts.push({x:e.x-Math.sign(e.vx)*rnd(24,44),y:e.y+rnd(26,46),vx:-e.vx*rnd(.2,.4)+rnd(-40,40),vy:rnd(50,130),t:rnd(.28,.5),r:rnd(2,4.5),col:'rgba(255,255,255,.95)'});}
-    else{groundStep(e,speed,dt);e.x=clamp(e.x,56,W-56);} /* snowman turret is planted on the road: ground speed and perspective drift, no sideways sway against the floor */
+    else{groundStep(e,speed,dt);e.x=clamp(e.x,56,W-56);} /* snowman turret is planted on the road: ground speed straight down its lane, no sideways sway against the floor */
     if(e.slowT>0)e.slowT-=dt;const fireBefore=e.fire;e.fire-=dt*((e.slowT||0)>0?.5:1);
     /* telegraph guarantee: the fire timer used to keep expiring while the
        enemy was outside the firing zone (above the screen, or below the
@@ -2646,7 +2654,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* items & obstacles scroll toward the player */
   items=items.filter(it=>{if(state!=='play')return true; // a fatal tree cannot be followed by same-frame coin/heart collection
     const prevItX=it.x,prevItY=it.y; // substep start for relative swept pickup/tree checks
-    groundStep(it,speed,dt); /* coins/items/tree obstacles lie on the road: depth speed + perspective drift, same as the texture under them */
+    groundStep(it,speed,dt); /* coins/items/tree obstacles lie on the road: depth speed straight down their lane, x unchanged spawn to player row (loop492) */
     if(it.kind!=='tree'){const bd=Math.hypot(it.x-buddy.x,it.y-buddy.y),pd=Math.hypot(it.x-P.x,it.y-P.y);
       /* the buddy only wins a coin it can actually vacuum: it used to win
          by being merely closer, so a coin inside the banana's upgraded /
@@ -2963,18 +2971,18 @@ function drawBackground(){
   for(let i=0;i<4;i++){const yy=groundY(i*342+scroll+120),sc=.35+clamp((yy-196)/980,0,1),a=.09+.09*sc;
     ctx.fillStyle='rgba('+TH.track+','+a+')';ctx.beginPath();ctx.moveTo(W/2-22*sc,yy);ctx.lineTo(W/2,yy+15*sc);ctx.lineTo(W/2+22*sc,yy);ctx.lineTo(W/2+22*sc,yy+12*sc);ctx.lineTo(W/2,yy+27*sc);ctx.lineTo(W/2-22*sc,yy+12*sc);ctx.closePath();ctx.fill();}
   // faint footprints (5)
-  for(let i=0;i<5;i++){const yy=groundY(i*273+scroll+80),pr=groundP(yy),sc=.34+pr*.9,sd=i%2?1:-1,fx=W/2+sd*(16+30*pr)+Math.sin(i*1.9)*10*pr;
+  for(let i=0;i<5;i++){const yy=groundY(i*273+scroll+80),pr=groundP(yy),sc=.34+pr*.9,sd=i%2?1:-1,fx=W/2+sd*31+Math.sin(i*1.9)*5 /* loop492: fixed lane, only the print size grows with depth */;
     ctx.save();ctx.translate(fx,yy);ctx.rotate(sd*.14);ctx.fillStyle='rgba('+TH.shade+',.17)';ctx.beginPath();ctx.ellipse(0,0,8.5*sc,13*sc,0,0,TAU);ctx.fill();ctx.restore();}
   ctx.save();ctx.lineCap='round';
-  for(let i=0;i<6;i++){const y=groundY(i*228+scroll+40),sc=.35+clamp((y-196)/980,0,1),x=W/2+Math.sin(i*2.7)*92*sc;
+  for(let i=0;i<6;i++){const y=groundY(i*228+scroll+40),sc=.35+clamp((y-196)/980,0,1),x=W/2+Math.sin(i*2.7)*60 /* loop492: fixed lane */;
     ctx.strokeStyle='rgba('+TH.track+','+(.05+.06*sc)+')';ctx.lineWidth=1.6+2*sc;ctx.beginPath();ctx.moveTo(x-30*sc,y);ctx.lineTo(x+26*sc,y+7*sc);ctx.stroke();}
   ctx.restore();
   // ice cracks (3), faint
-  for(let i=0;i<3;i++){const yy=groundY(i*456+scroll+200),pr=groundP(yy),sc=.4+pr,cx=W/2+Math.sin(i*3.1)*86*pr;
+  for(let i=0;i<3;i++){const yy=groundY(i*456+scroll+200),pr=groundP(yy),sc=.4+pr,cx=W/2+Math.sin(i*3.1)*43 /* loop492: fixed lane */;
     ctx.strokeStyle='rgba('+TH.track+','+(.07+.09*pr)+')';ctx.lineWidth=1.4+1.2*pr;ctx.beginPath();ctx.moveTo(cx-52*sc,yy);ctx.lineTo(cx-18*sc,yy+9*sc);ctx.lineTo(cx+8*sc,yy+2*sc);ctx.lineTo(cx+34*sc,yy+14*sc);ctx.lineTo(cx+58*sc,yy+8*sc);ctx.stroke();}
   }
   // lantern pools: 3 per side, dim and small
-  for(const sd of[-1,1])for(let i=0;i<3;i++){const yy=groundY(i*456+scroll+(sd>0?228:0)),pr=groundP(yy),ex=W/2+sd*(70+130*pr),lr=2+5*pr; /* lanterns sit just outside the road edge at every depth and ride groundY, instead of flat 1.0x scroll crossing the edge */
+  for(const sd of[-1,1])for(let i=0;i<3;i++){const yy=groundY(i*456+scroll+(sd>0?228:0)),pr=groundP(yy),ex=W/2+sd*175,lr=2+5*pr; /* loop492: lantern column is a fixed x just outside the road's bottom edge (hw 164) and rides groundY straight down — the old 70+130*pr fanned each lantern 130px outward on approach */
     const pool=ctx.createRadialGradient(ex,yy,2,ex,yy,40*pr+12);pool.addColorStop(0,'rgba(255,196,110,.16)');pool.addColorStop(1,'rgba(255,196,110,0)');
     ctx.fillStyle=pool;ctx.beginPath();ctx.ellipse(ex,yy,(40*pr+12)*1.3,(40*pr+12)*.4,0,0,TAU);ctx.fill();
     ctx.save();ctx.shadowColor='#ffcf7a';ctx.shadowBlur=5*pr+2;ctx.fillStyle='rgba(255,224,168,.78)';ctx.beginPath();ctx.arc(ex,yy-6*pr,lr,0,TAU);ctx.fill();ctx.restore();
@@ -2982,14 +2990,14 @@ function drawBackground(){
   if(themeIdx===0){ // winter-only candy props + candy-cane marker posts (other seasons rely on their own trees/particles)
   // roadside candy props: 1 muted prop per side only (desaturated so items own the bright colours)
   ctx.save();ctx.globalAlpha=.32;
-  for(const sd of[-1,1]){const yy=groundY(scroll+(sd>0?684:0)),pr=groundP(yy),sc=.34+pr*.5,px=W/2+sd*(245+95*pr);
+  for(const sd of[-1,1]){const yy=groundY(scroll+(sd>0?684:0)),pr=groundP(yy),sc=.34+pr*.5,px=W/2+sd*290 /* loop492: fixed roadside column */;
     ctx.save();ctx.translate(px,yy);ctx.scale(sc,sc);
     ctx.fillStyle='rgba(8,12,40,.34)';ctx.beginPath();ctx.ellipse(2,6,30,8,0,0,TAU);ctx.fill();
     ctx.fillStyle=sd<0?'#6e5aa8':'#3f7a9a';ctx.beginPath();ctx.moveTo(-32,4);ctx.quadraticCurveTo(-30,-40,0,-58);ctx.quadraticCurveTo(30,-40,32,4);ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(14,16,44,.8)';ctx.lineWidth=4;ctx.stroke();ctx.restore();}
   ctx.restore();
   // candy-cane marker posts: 2 per side only, dimmer
-  for(const sd of[-1,1])for(let i=0;i<2;i++){const yy=groundY(i*684+scroll+(sd>0?342:0)),pr=groundP(yy),sc=.22+pr*.42,px=W/2+sd*(265+80*pr);
+  for(const sd of[-1,1])for(let i=0;i<2;i++){const yy=groundY(i*684+scroll+(sd>0?342:0)),pr=groundP(yy),sc=.22+pr*.42,px=W/2+sd*305 /* loop492: fixed roadside column */;
     ctx.save();ctx.translate(px,yy);ctx.scale(sc,sc);ctx.globalAlpha=.62;
     ctx.lineCap='round';ctx.strokeStyle='#dbe6f5';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-60);ctx.quadraticCurveTo(0,-80,16,-80);ctx.stroke();
     ctx.strokeStyle='#a33a3a';ctx.lineWidth=12;ctx.setLineDash([12,14]);ctx.lineDashOffset=6;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-60);ctx.quadraticCurveTo(0,-80,16,-80);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
@@ -3329,7 +3337,7 @@ function drawEnemy(e){
        bat actually flies — at full diveVx the shown lane sat ~80-90px
        sideways from the real path 300px down, so stepping off the line
        could step into the dive. Same 330px length as the aim lines. */
-    const dvx=e.diving>0?e.vx:(e.diveVx||0),dvy=e.vy+430,dl=Math.hypot(dvx,dvy)||1;
+    const dvx=e.diving>0?e.vx:(e.diveVx||0),dvy=groundVy(e.y,gameSpeed())+(e.fly||55)+430,dl=Math.hypot(dvx,dvy)||1; /* loop491: dive velocity is world speed + flight + burst now, so the line reads the same sum the movement integrates */
     ctx.beginPath();ctx.moveTo(e.x,e.y+44);ctx.lineTo(e.x+dvx/dl*330,e.y+44+dvy/dl*330);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
   if(state==='play'&&e.type!=='penguin'&&e.fire<.38&&e.y>40&&e.y<P.y-120&&aimSet.has(e)){
     ctx.save();ctx.globalAlpha=.16+.14*Math.sin(t*26);ctx.strokeStyle='#ff5a5a';ctx.lineWidth=3;ctx.setLineDash([8,12]);
