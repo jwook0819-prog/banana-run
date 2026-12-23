@@ -208,13 +208,15 @@ const skinUnlocked=i=>profile.coinTotal>=SKINS[i].need;
 if(!SKINS[profile.skin]||!skinUnlocked(profile.skin)){if(profile.skin!==0)saveRecovered=true;profile.skin=0;}
 const curSkin=()=>SKINS[profile.skin];
 const SKIN_BACK=['player_santa','player_rudolph','player_mint','player_gold']; // in-game back-view sprite per skin
-/* ---------- art sprites: assets/sprites/*.png (66 files) ----------
+/* ---------- art sprites: assets/sprites/*.png (74 files) ----------
    Every draw path asks art(name) first; until the PNG finishes loading
    (& on any load failure) the original Canvas drawing runs as fallback.
    Gameplay, hitboxes, physics, demo hooks and saves are untouched. */
 const ART_FILES={
   player_santa:'player_santa.png',player_rudolph:'player_rudolph.png',player_mint:'player_mint.png',player_gold:'player_gold.png',
   player_santa_f2:'player_santa_f2.png',player_rudolph_f2:'player_rudolph_f2.png',player_mint_f2:'player_mint_f2.png',player_gold_f2:'player_gold_f2.png', // cross-step run frame (f1 ↔ f2 alternate while running)
+  player_santa_left:'player_santa_left.png',player_rudolph_left:'player_rudolph_left.png',player_mint_left:'player_mint_left.png',player_gold_left:'player_gold_left.png',
+  player_santa_left_f2:'player_santa_left_f2.png',player_rudolph_left_f2:'player_rudolph_left_f2.png',player_mint_left_f2:'player_mint_left_f2.png',player_gold_left_f2:'player_gold_left_f2.png', // dedicated left-moving run art (2 frames per skin, drawn while moving left)
   player_santa_front:'player_santa_front.png',player_rudolph_front:'player_rudolph_front.png',player_mint_front:'player_mint_front.png',player_gold_front:'player_gold_front.png', // front view for title stage + character button/popup; in-game keeps the back view above
   enemy_crow:'enemy_crow.png',enemy_bat:'enemy_bat.png',enemy_owl:'enemy_owl.png',enemy_penguin:'enemy_penguin.png',enemy_snowman:'enemy_snowman.png',boss_snowman_king:'boss_snowman_king.png',
   enemy_spring_sweep:'enemy_spring_sweep.png',enemy_spring_dive:'enemy_spring_dive.png',enemy_spring_cross:'enemy_spring_cross.png',enemy_spring_slide:'enemy_spring_slide.png',enemy_spring_turret:'enemy_spring_turret.png',boss_spring:'boss_spring.png',
@@ -235,8 +237,9 @@ const ART={};let ensureArt=()=>{};
   const backSkins=['player_santa','player_rudolph','player_mint','player_gold'];
   // the selected back-view skin must not wait for an idle batch: starting
   // immediately used to show the fallback banana until its PNG arrived
-  const first=['title_keyart','title_emblem','player_santa_front','player_rudolph_front','player_mint_front','player_gold_front','hud_coin',backSkins[profile.skin]||backSkins[0]];
-  const prio=[...backSkins,'bg_road_winter','bg_road_spring','bg_road_summer','bg_road_autumn','enemy_crow','enemy_snowman','enemy_bat','item_coin','item_star','item_heart','tree_danger'];
+  const selBack=backSkins[profile.skin]||backSkins[0];
+  const first=['title_keyart','title_emblem','player_santa_front','player_rudolph_front','player_mint_front','player_gold_front','hud_coin',selBack,selBack+'_left',selBack+'_left_f2'];
+  const prio=[...backSkins,...backSkins.map(k=>k+'_left'),...backSkins.map(k=>k+'_left_f2'),'bg_road_winter','bg_road_spring','bg_road_summer','bg_road_autumn','enemy_crow','enemy_snowman','enemy_bat','item_coin','item_star','item_heart','tree_danger'];
   const rest=Object.keys(ART_FILES).filter(k=>!first.includes(k))
     .sort((a,b)=>{const pa=prio.indexOf(a),pb=prio.indexOf(b);return (pa<0?99:pa)-(pb<0?99:pb);});
   const attempts={},retrying=new Set(),retryTimers=new Map();
@@ -293,6 +296,12 @@ const ART={};let ensureArt=()=>{};
     batchQueued=false;batchTimer=null;batchIdle=null;schedule();});}catch(e){}
   schedule();})();
 function art(n){const im=ART[n];return im&&im.complete&&im.naturalWidth>0?im:null;}
+/* run-facing art pick: moving left draws the dedicated left-run frame (_left / _left_f2),
+   moving right (and idle) the original right-run frames. If the left frame has not
+   decoded yet (or failed) the right sprite is drawn instead, so the banana never blanks. */
+function runArt(base,f2,left){const r=base+(f2?'_f2':'');
+  if(left)return art(base+'_left'+(f2?'_f2':''))||art(base+'_left')||art(r)||art(base);
+  return art(r)||art(base);}
 /* an explicit season/skin pick (or pressing PLAY in the saved season) is a
    request for that art, like the skin pick ensureArt already served: under
    Data Saver/2G the idle batches stay held, so without this the chosen
@@ -302,7 +311,7 @@ function ensureSeasonArt(i){const names=i===0?['enemy_crow','enemy_bat','enemy_o
   :['sweep','dive','cross','slide','turret'].map(p=>'enemy_'+['','spring','summer','autumn'][i]+'_'+p).concat(['boss_'+['','spring','summer','autumn'][i],'obs_tree_'+['','spring','summer','autumn'][i]]);
   names.push('bg_road_'+['winter','spring','summer','autumn'][i]); // the road backdrop must follow the picked season even under Data Saver
   names.forEach(k=>ensureArt(k));}
-function ensureSkinArt(i){ensureArt(SKIN_BACK[i]);ensureArt(SKIN_BACK[i]+'_f2');}
+function ensureSkinArt(i){ensureArt(SKIN_BACK[i]);ensureArt(SKIN_BACK[i]+'_f2');ensureArt(SKIN_BACK[i]+'_left');ensureArt(SKIN_BACK[i]+'_left_f2');}
 let fever=0,feverT=0,revived=false,reviveN=0,newBest=false,newBestTime=false;
 const REVIVE_COST=50,START_SHIELD_COST=30; /* second coin sink: 30 coins (~30s of coin lines) buys a shield for the next run only, so coins keep a use between revives without stacking power */
 function buyStartShield(){if(profile.startShield){skinPopupMsg='🛡 시작 실드 준비됨 · 다음 판 적용';}
@@ -3024,6 +3033,7 @@ function drawBackground(){
     dg.addColorStop(0,'rgba('+TH.drift+',.78)');dg.addColorStop(.62,'rgba('+TH.glow+',.42)');dg.addColorStop(1,'rgba('+TH.glow+',0)');
     ctx.fillStyle=dg;ctx.beginPath();ctx.ellipse(fx,H+46,300,150,0,0,TAU);ctx.fill();}
 }
+let runDir=1; // 1 = right-facing run art (default), -1 = left-facing run art; set with hysteresis in drawPlayer
 function drawPlayer(){
   if(invuln>0&&state==='play'&&Math.floor(t*14)%2===0&&shield===0)ctx.globalAlpha=.35;
   const air=jumpT>0?Math.sin((1.15-jumpT)/1.15*Math.PI):0;
@@ -3044,7 +3054,11 @@ function drawPlayer(){
      up exactly while the planted foot should take weight. */
   const bob=_pumping?(6*Math.exp(-Math.pow((_fph-.22)/.16,2))-9*Math.exp(-Math.pow((_fph-.72)/.22,2)))*runAmp:0;
   const _skinBase=['player_santa','player_rudolph','player_mint','player_gold'][profile.skin]||'player_santa';
-  const _pImg=art(_pumping&&Math.floor(P.flap/Math.PI)%2===1?_skinBase+'_f2':_skinBase)||art(_skinBase);
+  /* facing hysteresis (±70 px/s): a drag that reverses or wobbles near centre keeps its
+     current side until it clearly moves the other way, so the left/right art never flickers */
+  if(P.vx<-70)runDir=-1;else if(P.vx>70)runDir=1;
+  const _left=runDir<0,_f2=_pumping&&Math.floor(P.flap/Math.PI)%2===1;
+  const _pImg=runArt(_skinBase,_f2,_left);
   if(_pImg){ctx.fillStyle='rgba(10,18,52,'+Math.max(0,.42-air*.22)+')';ctx.beginPath();ctx.ellipse(4,100+air*72,50-air*16+bob*.7,14-air*4,0,0,TAU);ctx.fill();} // shadow shrinks as the up/flight pose lifts the body, grows at the down pose — ground contact reads from the shadow, not just the feet
   else{ctx.fillStyle='rgba(16,26,74,'+(.40-air*.20)+')';ctx.beginPath();ctx.ellipse(0,64+air*76,44-air*15,13-air*4,0,0,TAU);ctx.fill();}
   if(_pImg){
@@ -3064,11 +3078,12 @@ function drawPlayer(){
        leg roots stay attached; no crossfade, so no ghost limbs. Arms in
        the frames already oppose the legs (f1 right leg fwd / left arm fwd),
        and the torso sway now weights over the planted foot (cos phase). */
-    ctx.rotate(-run*0.035*runAmp);ctx.translate(run*3*runAmp,0); // hip sway toward the planted side, shoulders counter-rotate
+    const _dir=_left?-1:1; // left-run art mirrors the lead side: the screen-left half is the forward foot, so sway and the road-axis stride split flip with it
+    ctx.rotate(-run*0.035*runAmp*_dir);ctx.translate(run*3*runAmp*_dir,0); // hip sway toward the planted side, shoulders counter-rotate
     if(_pumping){
       const _step=11*runAmp;
       for(const sd of[-1,1]){
-        const fwd=sd>0?run:-run; // +1 = this foot forward/planting, -1 = trailing push-off
+        const fwd=(sd>0?run:-run)*_dir; // +1 = this foot forward/planting, -1 = trailing push-off
         ctx.save();ctx.beginPath();ctx.rect(sd<0?-125:0,16,125,94);ctx.clip();
         ctx.translate(-sd*3*Math.max(0,fwd),-fwd*_step);
         ctx.drawImage(_pImg,-125,-140,250,250);ctx.restore();
