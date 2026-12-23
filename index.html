@@ -3096,9 +3096,16 @@ function frameStep(now){
   syncSrStatus();
   if(canvasLost){last=now;requestAnimationFrame(frame);return;} // never advance an invisible world or accept menu input while the canvas is gone
   const rawMs=now-last;const baseDt=Math.min(.1,Math.max(0,rawMs/1000)); /* 100ms cap, substepped below: 10-19fps keeps real-time speed; longer hitches cannot teleport the world */if(shareMsgT>0)shareMsgT-=baseDt;if(titleMsgT>0)titleMsgT-=baseDt;if(pauseMsgT>0)pauseMsgT-=baseDt;if(chooseMsgT>0)chooseMsgT-=baseDt;let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
-  if(rawMs>0&&rawMs<=80)frameEMA=frameEMA*.95+rawMs*.05;else frameEMA=16.7; // a tab switch / long pause is not evidence the device is slow
+  /* adaptive quality must see genuinely slow frames: at 10fps rawMs is
+     100, which the old <=80 gate treated as a tab switch and reset the
+     EMA to 16.7 every frame — the slowest devices, the ones quality
+     reduction exists for, never triggered it. Sample gaps up to 250ms
+     (capped at 50 so one GC hitch cannot tank the EMA); only a longer
+     gap is a tab switch / long pause and resets the evidence. */
+  if(rawMs>0&&rawMs<=250)frameEMA=frameEMA*.95+Math.min(rawMs,50)*.05;
+  else if(rawMs>250)frameEMA=16.7;
   if(perfNoticeT>0)perfNoticeT-=baseDt;
-  if(state==='play'&&!paused&&!choosing&&rawMs<=80){perfCheckT+=baseDt;
+  if(state==='play'&&!paused&&!choosing&&rawMs<=250){perfCheckT+=Math.min(Math.max(rawMs,0),250)/1000;
     if(perfCheckT>=1.2){perfCheckT=0;
       if(frameEMA>21&&perfScale>.72){perfScale=Math.max(.72,perfScale-.12);applyRenderScale();perfNoticeT=1.4;perfStableT=0;}
       else if(frameEMA<17.2&&perfScale<1){perfStableT+=1.2;if(perfStableT>=4.8){perfScale=Math.min(1,perfScale+.06);applyRenderScale();perfStableT=0;}}
