@@ -1414,25 +1414,25 @@ function drawPlayer(){
   for(const sd of[-1,1])for(let k=0;k<2;k++){
     const sway=Math.sin(P.flap*1.5+sd+k)*4.2;
     const rootX=sd*(22+k*7), rootY=38-k*16;
-    const tipX=sd*(74-k*10)+sway, tipY=66-k*24+sway*.5;
+    const tipX=sd*(63-k*9)+sway, tipY=94-k*26+sway*.5;
     const pg=ctx.createLinearGradient(rootX,rootY,tipX,tipY);
     pg.addColorStop(0,'#ffe45e');pg.addColorStop(.45,'#ffc21c');pg.addColorStop(1,'#f08c00');
     ctx.fillStyle=pg;ctx.beginPath();
     ctx.moveTo(rootX,rootY-10);
-    ctx.quadraticCurveTo(sd*(72-k*9),rootY+2-k*8,tipX,tipY-16);      // upper edge sweeping out-down
+    ctx.quadraticCurveTo(sd*(66-k*9),rootY+16-k*8,tipX,tipY-18);      // upper edge sweeping out-down
     ctx.quadraticCurveTo(tipX+sd*10,tipY-4,tipX-sd*4,tipY+8);        // curled tip
-    ctx.quadraticCurveTo(sd*(73-k*10),rootY+22-k*6,rootX+sd*4,rootY+12); // lower edge back to waist
+    ctx.quadraticCurveTo(sd*(62-k*10),rootY+34-k*6,rootX+sd*4,rootY+12); // lower edge back to waist
     ctx.quadraticCurveTo(rootX-sd*2,rootY,rootX,rootY-10);
     ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(146,84,8,.85)';ctx.lineWidth=3.8;ctx.lineJoin='round';ctx.stroke();
     // pale inner peel face along the ribbon
     ctx.fillStyle='rgba(255,248,214,.45)';ctx.beginPath();
     ctx.moveTo(sd*(30+k*6),rootY-4);
-    ctx.quadraticCurveTo(sd*(68-k*9),rootY+4-k*8,tipX-sd*12,tipY-8);
-    ctx.quadraticCurveTo(sd*(64-k*9),rootY+14-k*6,sd*(32+k*5),rootY+7);
+    ctx.quadraticCurveTo(sd*(60-k*9),rootY+18-k*8,tipX-sd*12,tipY-10);
+    ctx.quadraticCurveTo(sd*(56-k*9),rootY+28-k*6,sd*(32+k*5),rootY+7);
     ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2.8;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(rootX+sd*6,rootY-5);ctx.quadraticCurveTo(sd*(68-k*9),rootY+2-k*8,tipX-sd*9,tipY-11);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(rootX+sd*6,rootY-5);ctx.quadraticCurveTo(sd*(60-k*9),rootY+16-k*8,tipX-sd*9,tipY-13);ctx.stroke();
   }
   const bg=ctx.createLinearGradient(-46,-70,48,76);
   bg.addColorStop(0,'#fffbe0');bg.addColorStop(.30,'#ffe98a');bg.addColorStop(.66,'#ffcf3d');bg.addColorStop(1,'#f39c12');
@@ -1511,7 +1511,7 @@ function drawPlayer(){
     if(hurtFace){ctx.strokeStyle='#332211';ctx.lineWidth=4;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(sd*16-5,-33);ctx.lineTo(sd*16+5,-23);ctx.moveTo(sd*16+5,-33);ctx.lineTo(sd*16-5,-23);ctx.stroke();}
     else if(feverFace){ctx.fillStyle='#ff9f1a';ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?3.4:8.2,x=sd*16+Math.cos(a)*r,y=-27+Math.sin(a)*r;k?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();}
-    else{ctx.beginPath();ctx.ellipse(sd*16+(scared?clamp(P.vx/900,-3,3):0),-28-(scared?2:0),scared?5.0:7.6,scared?6.8:11.2,0,0,TAU);ctx.fill();
+    else{ctx.beginPath();ctx.ellipse(sd*16+(scared?clamp(P.vx/900,-3,3):0),-28-(scared?2:0),scared?5.0:8.8,scared?6.8:12.6,0,0,TAU);ctx.fill();
       ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sd*16-2.4,-33,3.2,0,TAU);ctx.fill();
       ctx.beginPath();ctx.arc(sd*16+2.2,-22,1.8,0,TAU);ctx.fill();}
   }
@@ -1545,7 +1545,7 @@ function drawPlayer(){
     ctx.fillStyle='#0d9488';rr(14,48,20,42,8);ctx.fill();ctx.fillStyle='#99f6e4';rr(-34,40,68,5,2);ctx.fill();}
   else if(profile.skin===3){ctx.fillStyle='rgba(255,217,77,.35)';ctx.beginPath();ctx.arc(0,-6,66+Math.sin(t*4)*4,0,TAU);ctx.fill();}
   // santa hat perched on stem
-  ctx.save();ctx.translate(6,-99);ctx.rotate(.24);ctx.scale(.70,.70);
+  ctx.save();ctx.translate(4,-101);ctx.rotate(.24);ctx.scale(.82,.82);
   ctx.fillStyle='rgba(90,50,0,.28)';ctx.beginPath();ctx.ellipse(2,9,30,8,0,0,TAU);ctx.fill();
   const hg=ctx.createLinearGradient(-28,-42,46,8);hg.addColorStop(0,'#ff7a6b');hg.addColorStop(.55,curSkin().hat);hg.addColorStop(1,'#a11d18');
   ctx.fillStyle=hg;ctx.beginPath();ctx.moveTo(-28,5);
