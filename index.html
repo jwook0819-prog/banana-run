@@ -1387,7 +1387,7 @@ function drawBackground(){
 }
 function drawPlayer(){
   if(invuln>0&&state==='play'&&Math.floor(t*14)%2===0&&shield===0)ctx.globalAlpha=.35;
-  const air=jumpT>0?Math.sin((1.15-jumpT)/1.15*Math.PI):0;ctx.save();ctx.translate(P.x,P.y-air*95);ctx.rotate(P.tilt-.06);const sq=clamp(Math.abs(P.vx)/2600,0,.16),asc=1.10*(1+air*.38);ctx.scale(asc*1.14*(1+sq),asc*.93*(1-sq*.7));ctx.transform(1,0,-.05,1,3,0);
+  const air=jumpT>0?Math.sin((1.15-jumpT)/1.15*Math.PI):0;ctx.save();ctx.translate(P.x,P.y-air*95);ctx.rotate(P.tilt-.06);const sq=clamp(Math.abs(P.vx)/2600,0,.16),asc=1.10*(1+air*.38);ctx.scale(asc*1.24*(1+sq),asc*.90*(1-sq*.7));ctx.transform(1,0,-.05,1,3,0);
   const bob=Math.sin(P.flap*1.15)*3.2, run=Math.sin(P.flap*1.5);
   ctx.fillStyle='rgba(16,26,74,'+(.40-air*.20)+')';ctx.beginPath();ctx.ellipse(0,64+air*76,44-air*15,13-air*4,0,0,TAU);ctx.fill();
   // running legs + chunky shoes (sole, toe cap, highlight) — read at phone size
@@ -1413,13 +1413,13 @@ function drawPlayer(){
   // tips curling back up — long ribbons, never a skirt triangle, legs visible
   for(const sd of[-1,1])for(let k=0;k<2;k++){
     const sway=Math.sin(P.flap*1.5+sd+k)*4.2;
-    const rootX=sd*(22+k*7), rootY=30-k*18;
-    const tipX=sd*(60-k*9)+sway, tipY=76-k*30+sway*.5;
+    const rootX=sd*(22+k*7), rootY=38-k*16;
+    const tipX=sd*(54-k*8)+sway, tipY=84-k*26+sway*.5;
     const pg=ctx.createLinearGradient(rootX,rootY,tipX,tipY);
     pg.addColorStop(0,'#fff7b2');pg.addColorStop(.45,'#ffe45e');pg.addColorStop(1,'#ffb703');
     ctx.fillStyle=pg;ctx.beginPath();
     ctx.moveTo(rootX,rootY-10);
-    ctx.quadraticCurveTo(sd*(56-k*8),rootY-2-k*8,tipX,tipY-16);      // upper edge sweeping out-down
+    ctx.quadraticCurveTo(sd*(50-k*7),rootY+2-k*8,tipX,tipY-16);      // upper edge sweeping out-down
     ctx.quadraticCurveTo(tipX+sd*10,tipY-4,tipX-sd*4,tipY+8);        // curled tip
     ctx.quadraticCurveTo(sd*(52-k*8),rootY+22-k*6,rootX+sd*4,rootY+12); // lower edge back to waist
     ctx.quadraticCurveTo(rootX-sd*2,rootY,rootX,rootY-10);
@@ -1488,30 +1488,30 @@ function drawPlayer(){
     ctx.restore();}
   // waving arms: tapered sleeves ending in red mittens with thumbs
   for(const sd of[-1,1]){
-    const hx=sd*58, hy=14+(sd<0?-run:run)*11;
+    const hx=sd*54, hy=14+(sd<0?-run:run)*11;
     ctx.strokeStyle='#5b3200';ctx.lineWidth=17;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(sd*38,8);ctx.quadraticCurveTo(sd*54,12,hx,hy);ctx.stroke();
     ctx.strokeStyle='#f5c542';ctx.lineWidth=11;
     ctx.beginPath();ctx.moveTo(sd*38,7);ctx.quadraticCurveTo(sd*53,11,hx-sd*3,hy);ctx.stroke();
     ctx.save();ctx.translate(hx,hy);ctx.rotate(sd*.35+(sd<0?-run:run)*.18);
     const mg=ctx.createRadialGradient(-4,-5,2,0,0,15);mg.addColorStop(0,'#ff8a7a');mg.addColorStop(1,'#c62828');
-    ctx.fillStyle=mg;ctx.beginPath();ctx.ellipse(0,0,15,17,0,0,TAU);ctx.fill();
-    ctx.beginPath();ctx.ellipse(-sd*12,5,7,9,sd*.5,0,TAU);ctx.fill();
+    ctx.fillStyle=mg;ctx.beginPath();ctx.ellipse(0,0,12.5,14.5,0,0,TAU);ctx.fill();
+    ctx.beginPath();ctx.ellipse(-sd*10,4,6,8,sd*.5,0,TAU);ctx.fill();
     ctx.strokeStyle='rgba(110,18,18,.92)';ctx.lineWidth=4;
-    ctx.beginPath();ctx.ellipse(0,0,15,17,0,0,TAU);ctx.stroke();
-    ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.ellipse(-5,-8,5,7,-.4,0,TAU);ctx.fill();
-    ctx.fillStyle='#fff';rr(-13,11,26,7,3.5);ctx.fill();ctx.restore();
+    ctx.beginPath();ctx.ellipse(0,0,12.5,14.5,0,0,TAU);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.ellipse(-4,-7,4.2,6,-.4,0,TAU);ctx.fill();
+    ctx.fillStyle='#fff';rr(-11,9.5,22,6.5,3.2);ctx.fill();ctx.restore();
   }
   // face: expression reacts to danger / hurt / dash
   const scared=state==='play'&&dangerT>.25&&hurtT<=0, hurtFace=hurtT>0, feverFace=feverT>0&&!hurtFace;
   for(const sd of[-1,1]){
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sd*17,-28,scared?12:11.4,scared?15:14.6,0,0,TAU);ctx.fill();
-    ctx.strokeStyle='rgba(91,50,0,.85)';ctx.lineWidth=3.4;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sd*17,-28,scared?11.6:10.6,scared?14.6:13.8,0,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(91,50,0,.5)';ctx.lineWidth=2.6;ctx.stroke();
     ctx.fillStyle='#332211';
     if(hurtFace){ctx.strokeStyle='#332211';ctx.lineWidth=4;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(sd*17-5,-31);ctx.lineTo(sd*17+5,-21);ctx.moveTo(sd*17+5,-31);ctx.lineTo(sd*17-5,-21);ctx.stroke();}
     else if(feverFace){ctx.fillStyle='#ff9f1a';ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?3.6:8.6,x=sd*17+Math.cos(a)*r,y=-25+Math.sin(a)*r;k?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();}
-    else{ctx.beginPath();ctx.ellipse(sd*17+(scared?clamp(P.vx/900,-3,3):0),-25-(scared?3:0),scared?5.4:7.6,scared?7.4:10.6,0,0,TAU);ctx.fill();
+    else{ctx.beginPath();ctx.ellipse(sd*17+(scared?clamp(P.vx/900,-3,3):0),-25-(scared?3:0),scared?5.4:7.8,scared?7.4:10.8,0,0,TAU);ctx.fill();
       ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sd*17-2.4,-29,3.2,0,TAU);ctx.fill();
       ctx.beginPath();ctx.arc(sd*17+2.4,-20,1.9,0,TAU);ctx.fill();}
   }
@@ -2350,8 +2350,8 @@ function draw(){
      text('한 판 더! 바나나런',W/2,394,78,lg,'center',900);ctx.restore();}
     const rows=[['🕹','드래그로 피하기'],['⭐','실드 · 반격'],['⛄','눈친구']];
     panel(98,486,W-196,196,28,'#7b4bb7','#ffd94d');
-    rows.forEach((r,i)=>{candyChip(138,503+i*58,50,50,25,['#38b6e8','#ffd94d','#a7f3d0'][i],'#fff');text(r[0],163,530+i*58,31,'#fff');
-      text(r[1],212,528+i*58,30,'#fff','left',700);});
+    rows.forEach((r,i)=>{candyChip(196,503+i*58,50,50,25,['#38b6e8','#ffd94d','#a7f3d0'][i],'#fff');text(r[0],221,530+i*58,31,'#fff');
+      text(r[1],270,528+i*58,30,'#fff','left',700);});
     {const info=(profile.runs>0?profile.runs+'판 · 🪙'+profile.coins+' · ':'')+mode().name+(best>0?' · 최고 '+fmtTime(bestTime):'');
      const mis='🎯 '+missions.map(m=>(m.k==='near'?'아슬':m.k==='item'?'아이템':'격추')+' '+Math.min(m.done,m.n)+'/'+m.n).join(' · ');
      candyChip(88,712,W-176,84,24,'rgba(70,45,140,.92)','#bdefff');
