@@ -193,9 +193,27 @@ const ART={};let ensureArt=()=>{};
     attempts[k]=Math.min(attempts[k],1); // keep the cache-bust, regain the bounded retry budget
     load(k,first.includes(k));}});
   first.forEach(load);
-  let i=0;const batch=()=>{const end=Math.min(rest.length,i+8);while(i<end)load(rest[i++]);
+  /* Data Saver / 2G: the idle batches are ~30 more PNGs the player never
+     asked for. Hold them while the connection is constrained — every draw
+     path already falls back to Canvas art — and resume when it improves.
+     An explicit pick (ensureArt above) still loads at once: that one the
+     player did ask for. A slow recheck covers browsers whose connection
+     object never fires change. */
+  const conn=navigator.connection||null;
+  const constrained=()=>!!(conn&&(conn.saveData||conn.effectiveType==='slow-2g'||conn.effectiveType==='2g'));
+  let i=0,batchQueued=false,batchTimer=null,batchIdle=null;
+  const batch=()=>{batchQueued=false;batchTimer=null;batchIdle=null;
+    if(constrained()){if(i<rest.length)schedule();return;}
+    const end=Math.min(rest.length,i+8);while(i<end)load(rest[i++]);
     if(i<rest.length)schedule();};
-  const schedule=()=>{if(window.requestIdleCallback)requestIdleCallback(batch,{timeout:1200});else setTimeout(batch,120);};
+  const schedule=()=>{if(batchQueued||i>=rest.length)return;batchQueued=true;
+    if(constrained()){batchTimer=setTimeout(batch,20000);return;}
+    if(window.requestIdleCallback)batchIdle=requestIdleCallback(batch,{timeout:1200});
+    else batchTimer=setTimeout(batch,120);};
+  if(conn&&conn.addEventListener)conn.addEventListener('change',()=>{if(constrained()||i>=rest.length)return;
+    if(batchTimer)clearTimeout(batchTimer); // connection just improved: do not sit out the slow recheck
+    if(batchIdle&&window.cancelIdleCallback)cancelIdleCallback(batchIdle);
+    batchQueued=false;batchTimer=null;batchIdle=null;schedule();});
   schedule();})();
 function art(n){const im=ART[n];return im&&im.complete&&im.naturalWidth>0?im:null;}
 let fever=0,feverT=0,revived=false,newBest=false,newBestTime=false;
