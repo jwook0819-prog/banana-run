@@ -510,10 +510,11 @@ function shareResult(){if(shareBusy)return;shareBusy=true;
   else copy();} // share button is never dead: sheet -> clipboard -> honest failure label, and double-taps cannot stack sheets
 function cycleSkin(){let changed=false;for(let i=1;i<=SKINS.length;i++){const ni=(profile.skin+i)%SKINS.length;if(skinUnlocked(ni)){profile.skin=ni;saveProfile();changed=true;break;}}
   if(changed){SFX.item();vibe(18);burst(W/2,1136,'#ffd94d',24,300);return true;}return false;}
-cv.addEventListener('pointerdown',e=>{audio();const p=toGame(e);
+cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType==='pen')&&e.button!==0)return; // right/middle click and pen eraser are not game buttons: they must not start, dash, pause or toggle settings
+  audio();const p=toGame(e);
   if(drag&&state==='play'&&!paused&&!choosing&&e.pointerId!==drag.id){ // second thumb = dash, primary drag keeps steering
     if(activePointers.size>=2)return; // palm / third contact must not spend another dash
-    if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){setMuted(!muted);return;}
+    if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){rememberPointer(e,p,'second');setMuted(!muted);return;} // a held mute thumb stays eligible for steering promotion if the primary thumb lifts first
     if(p.x>=252&&p.x<=328&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
     rememberPointer(e,p,'second');
     if(performance.now()<menuGuardUntil)return; // thumb that landed with the menu tap: held for promotion, never a surprise dash/peel
@@ -556,7 +557,7 @@ cv.addEventListener('pointerdown',e=>{audio();const p=toGame(e);
     else if(state==='over'){shareMsgTxt='버튼을 눌러줘';shareMsgT=1.6;vibe(12);}
     return; // hit box = pulse-max face (380×112 ×1.035): the pulsing edge used to be visible but dead; clear of chips (896), revive (919), title/share (1048), skin (1102)
   }
-  if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){setMuted(!muted);return;}
+  if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){rememberPointer(e,p,'second');setMuted(!muted);return;} // held mute finger can take over steering after the other thumb lifts
   if(p.x>=252&&p.x<=328&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
   const now=performance.now();
   if(lastTapInfo&&now-lastTapInfo.at<340&&Math.hypot(p.x-lastTapInfo.x,p.y-lastTapInfo.y)<135){tryDash(p);lastTapInfo=null;tapRing=null;}
@@ -579,7 +580,8 @@ cv.addEventListener('pointermove',e=>{const held=activePointers.get(e.pointerId)
 cv.addEventListener('pointerup',e=>releasePointer(e,true));
 cv.addEventListener('pointercancel',e=>releasePointer(e,false));
 cv.addEventListener('lostpointercapture',e=>releasePointer(e,false));
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='Shift'&&!e.repeat)tryDash();
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // browser/OS shortcuts (Ctrl+R, Ctrl+S, Alt+Arrow…) must never revive, share, change difficulty or steer
+  keys[e.key.toLowerCase()]=true;if(e.key==='Shift'&&!e.repeat)tryDash();
   if(!e.repeat&&(e.key==='m'||e.key==='M')&&(state==='play'||paused)){audio();setMuted(!muted);return;}
   if(!e.repeat&&state==='title'&&(e.key==='d'||e.key==='D')){audio();settings.mode=(settings.mode+1)%3;saveSettings();titleMsg='🎄 난이도 · '+mode().name;titleMsgT=2.6;return;}
   if(!e.repeat&&state==='title'&&(e.key==='s'||e.key==='S')){audio();if(!cycleSkin()){const nx=SKINS.find(sk=>profile.coins<sk.need);titleMsg=nx?'🍌 '+nx.name+' · 코인 '+nx.need+'개부터':'🍌 스킨 전부 해금!';titleMsgT=2.6;}return;}
@@ -588,7 +590,7 @@ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='Shift'
     if(e.key==='t'||e.key==='T'){state='title';clearInput();return;}
     if(e.key==='s'||e.key==='S'){shareResult();return;}}
   if(choosing&&!e.repeat&&['1','2','3'].includes(e.key)){audio();pickUpgrade(Number(e.key)-1);return;}
-  if((e.key==='p'||e.key==='P'||e.key==='Escape')&&state==='play'&&!choosing){if(paused){audio();paused=false;resumeT=.75;last=performance.now();}else{paused=true;clearInput();}}
+  if(!e.repeat&&(e.key==='p'||e.key==='P'||e.key==='Escape')&&state==='play'&&!choosing){if(paused){audio();paused=false;resumeT=.75;last=performance.now();}else{paused=true;clearInput();}} // holding P/Esc toggles once, not at key-repeat rate
   if((e.key===' '||e.key==='Enter')&&state!=='play'&&!e.repeat&&(state!=='over'||performance.now()-overAt>800))start();
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
