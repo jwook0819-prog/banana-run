@@ -23,7 +23,7 @@
 const W=720,H=1280,cv=document.getElementById('cv'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true}),wrap=document.getElementById('wrap');
 let drag=null,secondTapFx=null,menuPointerId=null,menuGuardUntil=0; // one menu finger owns the buttons: a second simultaneous thumb must not double-toggle, re-cycle, or spend a dash on the transition frame
 const keys={},activePointers=new Map();let lastDir={x:0,y:-1}; // pointer ownership: a held second thumb can take over steering without a dead input gap
-let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false,padStickDir='',padStickNext=0,pauseChoice=-1,titleChoice=-1,overChoice=-1; // titleChoice: keyboard/pad focus over ach/daily/difficulty/sound/character/play/mission (-1 = touch, no ring) // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons; pauseChoice: keyboard/pad focus over the 7 setting rows + continue/restart/title (-1 = touch, no ring)
+let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false,padStickDir='',padStickNext=0,padRef=null,pauseChoice=-1,titleChoice=-1,overChoice=-1; // titleChoice: keyboard/pad focus over ach/daily/difficulty/sound/character/play/mission (-1 = touch, no ring) // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons; pauseChoice: keyboard/pad focus over the 7 setting rows + continue/restart/title (-1 = touch, no ring)
 let renderScale=1,baseRenderScale=1,perfScale=1,perfCheckT=0,perfStableT=0,perfNoticeT=0; // dynamic resolution: sustained frame drops lower only the backing-store resolution, never game speed or hitboxes
 function applyRenderScale(){const rs=Math.max(.72,Math.min(1.6,baseRenderScale*perfScale));if(Math.abs(rs-renderScale)>.01){renderScale=rs;cv.width=Math.round(W*rs);cv.height=Math.round(H*rs);}}
 function fit(){const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
@@ -265,7 +265,12 @@ addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JS
     if([0,1,2].includes(v.mode))settings.mode=v.mode;
     settings.shake=safeBool(v.shake,settings.shake);settings.haptics=safeBool(v.haptics,settings.haptics);
     settings.cb=safeBool(v.cb,settings.cb);settings.calm=safeBool(v.calm,settings.calm);}});
-const vibe=ms=>{if(!settings.haptics)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const vibe=ms=>{if(!settings.haptics)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}
+  // a connected gamepad rumbles through the same haptics setting: phone
+  // vibration alone left pad players with no hit/item feedback at all
+  try{const va=padRef&&padRef.vibrationActuator;if(va&&va.playEffect){const mag=clamp(ms/70,.25,1);
+    const r=va.playEffect('dual-rumble',{duration:Math.max(30,ms),strongMagnitude:mag,weakMagnitude:mag*.6});
+    if(r&&r.catch)r.catch(()=>{});}}catch(e){}};
 /* screen wake lock: a long survival run should not dim or lock the phone
    between touches. One frame-level sync covers every transition path
    (touch, keyboard, gamepad, revive, pause, result) instead of sprinkling
@@ -780,6 +785,7 @@ addEventListener('keyup',e=>keys[keyName(e)]=false);
    and dpad steer through the same target the drag and keys use. */
 function pollPad(){
   let gp=null;try{const gps=navigator.getGamepads?navigator.getGamepads():[];for(const g of gps)if(g&&g.connected){gp=g;break;}}catch(e){}
+  padRef=gp;
   if(!gp){padX=padY=0;padPrev=[];padStickDir='';return;} // disconnect must not strand menu-stick direction: reconnecting while holding the same tilt fires a fresh step
   const ax=gp.axes||[],dz=v=>Math.abs(v||0)<.18?0:clamp(v,-1,1);
   let sx=dz(ax[0]),sy=dz(ax[1]);
