@@ -393,10 +393,17 @@ const modeLabel=()=>{const m=MODES[settings.mode];return '🎄 '+m.name+' · 속
    batches never run, so without this the new skin stayed on the Canvas
    fallback for the whole session. */
 function applyPendingSync(force){
-  if(state==='play'&&!force)return;
+  /* the pause screen is where settings/mute are read and changed, but the
+     queue only landed at run end: pausing after another tab changed sens/
+     mode/mute showed this tab's stale rows, and a change arriving while
+     already paused stayed invisible until the run ended (loop 446 only
+     landed the rest when one row was toggled). Paused is not mid-dodge,
+     so settings/mute land there; the skin still waits for the run to end
+     so the character never swaps mid-run. */
+  if(state==='play'&&!force&&!paused)return;
   if(pendingSync.settings){Object.assign(settings,pendingSync.settings);delete pendingSync.settings;}
   if('muted' in pendingSync){muted=pendingSync.muted;delete pendingSync.muted;}
-  if('skin' in pendingSync){const sk=pendingSync.skin;delete pendingSync.skin;
+  if('skin' in pendingSync&&(force||state!=='play')){const sk=pendingSync.skin;delete pendingSync.skin;
     if(SKINS[sk]&&skinUnlocked(sk)){profile.skin=sk;if(!skinPopup)skinView=sk;ensureArt(SKIN_BACK[sk]);}}}
 /* two tabs of the game must not clobber each other: records merge upward
    (best/coins/runs/time/kills/achievements/missions), the daily streak
@@ -3983,6 +3990,7 @@ function frameStep(now){
   syncWakeLock();
   pollPad();
   if(state!=='play'){banner=null;bannerQ=null;applyPendingSync();} // banners belong to a run: never leak onto title/result; deferred cross-tab sync lands here
+  else if(paused)applyPendingSync(); // pause rows must show the other tab's settings/mute, not this tab's stale copy
   const steps=Math.max(1,Math.ceil(baseDt/(1/60))),h=dt/steps,ph=pdt/steps;
   if(!freezeDemo)for(let i=0;i<steps;i++)update(h,ph);
   draw();
