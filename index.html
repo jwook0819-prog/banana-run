@@ -34,6 +34,9 @@ addEventListener('resize',fit);addEventListener('orientationchange',fit);
 if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit);}
 fit();
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
+const segDist=(ax,ay,bx,by,x,y)=>{const sx=bx-ax,sy=by-ay,s2=sx*sx+sy*sy;
+  const tt=s2?clamp(((x-ax)*sx+(y-ay)*sy)/s2,0,1):0;
+  return Math.hypot(ax+sx*tt-x,ay+sy*tt-y);}; // swept point-vs-segment distance: frame-endpoint checks tunnel at low fps / during dash
 const rnd=(a,b)=>a+Math.random()*(b-a), TAU=Math.PI*2;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
              set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -709,7 +712,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      Dash and ice keep their own fixed rates. */
   const tDist=Math.hypot(P.tx-P.x,P.ty-P.y);
   const stiff=1-Math.exp(-(dashT>0?26:(onIce&&cocoaT<=0)?6.5:13+Math.min(13,tDist/18))*pdt);
-  const ox=P.x,oy=P.y;
+  const ox=P.x,oy=P.y;P.px=ox;P.py=oy; // substep start: swept collision below measures the whole travelled segment
   P.x+=(P.tx-P.x)*stiff;P.y+=(P.ty-P.y)*stiff;
   P.vx=pdt>0?(P.x-ox)/pdt:0;P.vy=pdt>0?(P.y-oy)/pdt:0;
   P.tilt=lerp(P.tilt,clamp(P.vx/1500,-.42,.42),1-Math.exp(-10*pdt));
@@ -867,6 +870,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       popup(e.x,e.y-104,'💤 깨어남 탈출! +90','#c4b5fd',true);burst(e.x,e.y,'#c4b5fd',20,300);beep(740,.16,'sine',.09,220);vibe(16);}};
   /* enemies fly in and attack */
   enemies=enemies.filter(e=>{
+    e.px=e.x;e.py=e.y; // substep start for relative swept contact/tackle checks
     e.t+=dt;if(e.flash>0)e.flash-=dt;if(e.wakeT>0)e.wakeT-=dt;if(e.slipT>0){e.slipT-=dt;if(e.stunT>0)e.stunT-=dt;e.y+=speed*.55*dt;e.x+=Math.sin(e.t*16)*260*dt;e.x=clamp(e.x,50,W-50);if(e.slipT<=0&&(e.stunT||0)<=0)wakeEnemy(e);
       // peel chain: a slipping enemy that crashes into another enemy knocks it into a slip too — one peel can clear a whole pack
       for(const o of enemies){if(o===e||o.type==='boss'||o.slipT>0||o.chainSlipped||o.dead)continue;
@@ -946,7 +950,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
          flyFx={x:e.x,y:Math.min(e.y,P.y+40),t:.65};
          popup(P.x,P.y-178,'🪽 근접 비행 ×'+flyLv+'! +'+pts,'#ffd7a8',true);
          burst(e.x,Math.min(e.y,P.y+40),'#ffd7a8',22,320);beep(1175,.16,'triangle',.09,392);vibe(22);}}}
-    if(dashT>0&&e.type!=='boss'&&e.tackleSeq!==dashSeq&&Math.hypot(e.x-P.x,e.y-P.y)<58){ // dash tackle: dashing INTO an enemy shoulder-checks it into a stun instead of a pointless invuln pass-through — the escape tool doubles as an opener, boss excluded
+    if(dashT>0&&e.type!=='boss'&&e.tackleSeq!==dashSeq&&segDist(P.px-e.px,P.py-e.py,P.x-e.x,P.y-e.y,0,0)<58){ // dash tackle: dashing INTO an enemy shoulder-checks it into a stun instead of a pointless invuln pass-through — the escape tool doubles as an opener, boss excluded
       /* groggy re-stun: tackling an enemy during its 0.65s wake-up grace puts it
          straight back down for longer. Letting crowd control expire is no longer
          pure loss if the banana is positioned to spend the dash on the wake-up. */
@@ -962,7 +966,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         popup(e.x,e.y-150,'💤 재기절 ×'+grogLv+'! +'+gpts+'','#c4b5fd',true);
         beep(880+grogLv*110,.2,'triangle',.12,440);}
       beep(392,.18,'triangle',.13,392);vibe(34);return e.y<H+110;}
-    if(!e.retreat&&!(e.wakeT>0)&&Math.hypot(e.x-P.x,e.y-P.y)<(e.type==='boss'?78:47)){hurt(e.x,e.y,e.type==='boss'?'눈사람 왕에게 부딪혔어요':e.type==='snowman'?'눈사람에게 부딪혔어요':e.type==='bat'?'박쥐에게 부딪혔어요':e.type==='owl'?'부엉이에게 부딪혔어요':e.type==='penguin'?'펭귄 레이서에게 부딪혔어요':'까마귀에게 부딪혔어요');burst(e.x,e.y,'#ffd94d',18,300);return e.type==='boss';} // boss survives contact (else boss ref leaks and spawns stall forever)
+    if(!e.retreat&&!(e.wakeT>0)&&segDist(P.px-e.px,P.py-e.py,P.x-e.x,P.y-e.y,0,0)<(e.type==='boss'?78:47)){hurt(e.x,e.y,e.type==='boss'?'눈사람 왕에게 부딪혔어요':e.type==='snowman'?'눈사람에게 부딪혔어요':e.type==='bat'?'박쥐에게 부딪혔어요':e.type==='owl'?'부엉이에게 부딪혔어요':e.type==='penguin'?'펭귄 레이서에게 부딪혔어요':'까마귀에게 부딪혔어요');burst(e.x,e.y,'#ffd94d',18,300);return e.type==='boss';} // boss survives contact (else boss ref leaks and spawns stall forever)
     if(e.type==='boss'&&e.retreat&&e.y<-150){boss=null;nextUpgrade=Math.max(nextUpgrade,survive+12);nextWind=Math.max(nextWind,survive+10);return false;}
     return e.type==='boss'?true:e.pat==='cross'?(e.x>-130&&e.x<W+130&&e.y<H+110):e.y<H+110;
   });
@@ -1009,12 +1013,10 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* incoming projectiles: dodge, near-miss bonus, shield cancel */
   shots=shots.filter(s=>{
     const prevX=s.x,prevY=s.y;s.x+=s.vx*dt;s.y+=s.vy*dt;
-    // swept collision: measure the whole segment the shot travelled this
-    // substep, so a fast shot (or a dashing banana) can never tunnel
-    // through the hit circle between frames on a low-fps device
-    const segX=s.x-prevX,segY=s.y-prevY,seg2=segX*segX+segY*segY;
-    const segT=seg2?clamp(((P.x-prevX)*segX+(P.y-prevY)*segY)/seg2,0,1):0;
-    const d=Math.hypot(prevX+segX*segT-P.x,prevY+segY*segT-P.y);
+    // relative swept collision: measure shot-vs-banana over the whole
+    // substep (both moved), so neither can tunnel through the hit circle
+    // between frames on a low-fps device or during a dash
+    const d=segDist(prevX-P.px,prevY-P.py,s.x-P.x,s.y-P.y,0,0);
     /* crowd-control shield: a stunned/slipping/groggy enemy is a physical body on
        the road, so enemy fire that runs into it stops there. Hiding behind the
        enemy you just tackled (instead of only finishing it) turns crowd control
@@ -1046,12 +1048,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
 
   /* items & obstacles scroll toward the player */
   items=items.filter(it=>{
+    const prevItX=it.x,prevItY=it.y; // substep start for relative swept pickup/tree checks
     it.y+=(speed*.92)*dt;
     if(it.kind!=='tree'){const bd=Math.hypot(it.x-buddy.x,it.y-buddy.y);
       const useBuddy=it.kind==='coin'&&bd<Math.hypot(it.x-P.x,it.y-P.y);
       const tx=useBuddy?buddy.x:P.x,ty=useBuddy?buddy.y:P.y,md=Math.hypot(it.x-tx,it.y-ty);
       const mr=(useBuddy?170:magnetR)+(feverT>0?150:0)+(jumpT>0&&!useBuddy?170:0);if(md<mr&&md>1){const pull=(mr-md)*4.2*dt;it.x+=(tx-it.x)/md*pull;it.y+=(ty-it.y)/md*pull;}}
-    const d=Math.min(Math.hypot(it.x-P.x,it.y-P.y),it.kind==='coin'?Math.min(Math.hypot(it.x-buddy.x,it.y-buddy.y)+18,twinT>0?Math.hypot(it.x-twin.x,it.y-twin.y)+10:1e9):1e9);
+    const d=Math.min(segDist(P.px-prevItX,P.py-prevItY,P.x-it.x,P.y-it.y,0,0),it.kind==='coin'?Math.min(Math.hypot(it.x-buddy.x,it.y-buddy.y)+18,twinT>0?Math.hypot(it.x-twin.x,it.y-twin.y)+10:1e9):1e9);
     if(it.kind==='tree'){
       if(d<50){hurt(it.x,it.y,'크리스마스 트리에 부딪혔어요');burst(it.x,it.y,'#57c785',20,300);return false;}
     }else if(d<64){
