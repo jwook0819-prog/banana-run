@@ -2433,7 +2433,11 @@ function drawEnemy(e){
     ctx.beginPath();ctx.moveTo(e.x,e.y+44);ctx.lineTo(e.x+(e.diving>0?e.vx:(e.diveVx||0))*.55,e.y+300);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
   if(state==='play'&&e.type!=='penguin'&&e.fire<.38&&e.y>40&&e.y<P.y-120&&aimSet.has(e)){
     ctx.save();ctx.globalAlpha=.16+.14*Math.sin(t*26);ctx.strokeStyle='#ff5a5a';ctx.lineWidth=3;ctx.setLineDash([8,12]);
-    const baseA=Math.atan2(P.y-e.y,P.x-e.x),spread=e.type==='boss'?.62:e.type==='snowman'?.26:0;
+    /* owl telegraph must match its shot: the owl drops an icicle almost
+       straight down (vx*.25 drift), but the aim line pointed at the banana
+       like a crow/bat aimed shot — dodging off the shown line could move
+       INTO the real drop lane. Point the same dashed line along the drop. */
+    const baseA=e.type==='owl'?Math.atan2(1,e.vx*.25/320):Math.atan2(P.y-e.y,P.x-e.x),spread=e.type==='boss'?.62:e.type==='snowman'?.26:0;
     for(const off of(spread?[-spread,0,spread]:[0])){ctx.beginPath();ctx.moveTo(e.x,e.y+30);
       ctx.lineTo(e.x+Math.cos(baseA+off)*330,e.y+30+Math.sin(baseA+off)*330);ctx.stroke();}
     ctx.setLineDash([]);
