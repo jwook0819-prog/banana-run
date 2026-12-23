@@ -119,25 +119,35 @@ const ART={};
 function art(n){const im=ART[n];return im&&im.complete&&im.naturalWidth>0?im:null;}
 let fever=0,feverT=0,revived=false,newBest=false,newBestTime=false;
 /* daily challenge: one date-seeded goal per day, reward once — a reason to come back tomorrow */
-const _today=new Date(),dailyKey=_today.getFullYear()+'-'+(_today.getMonth()+1)+'-'+_today.getDate();
+const _dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+let dailyKey=_dayKey(new Date());
 const DAILY_GOALS=[{k:'survive',n:75,txt:'75초 생존'},{k:'near',n:15,txt:'아슬 15회'},{k:'coin',n:40,txt:'코인 40개'},{k:'kill',n:12,txt:'격추 12기'},{k:'survive',n:90,txt:'90초 생존'},{k:'near',n:20,txt:'아슬 20회'}];
-const dailyGoal=DAILY_GOALS[[...dailyKey].reduce((a,c)=>a+c.charCodeAt(0),0)%DAILY_GOALS.length];
+const _goalFor=key=>DAILY_GOALS[[...key].reduce((a,c)=>a+c.charCodeAt(0),0)%DAILY_GOALS.length];
+let dailyGoal=_goalFor(dailyKey);
 let dailyDone=store.get('bananaDailyDone','')===dailyKey;
 /* daily streak: playing on consecutive days grows a flame and pays coins once a day */
-const _yest=new Date(_today);_yest.setDate(_today.getDate()-1);
-const yestKey=_yest.getFullYear()+'-'+(_yest.getMonth()+1)+'-'+_yest.getDate();
+const _yestKey=()=>{const d=new Date();d.setDate(d.getDate()-1);return _dayKey(d);};
+let yestKey=_yestKey();
 let streakData=(()=>{const raw=store.get('bananaStreak',{day:'',n:0}),o=plainObj(raw)?raw:{};
   if(!plainObj(raw))saveRecovered=true;
   const day=typeof o.day==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(o.day)?o.day:'';
   if(o.day!==undefined&&day!==o.day)saveRecovered=true;
   return{day,n:day?safeInt(o.n,0,0,36500):0};})();
 let streak=streakData.day===dailyKey||streakData.day===yestKey?streakData.n:0;
-function claimStreak(){if(streakData.day===dailyKey)return 0;
+/* a session left open across midnight must roll to the new day's goal/streak
+   instead of paying yesterday's reward again or locking today's challenge */
+let _dailyCheckAt=0;
+function refreshDaily(){const now=performance.now();if(now-_dailyCheckAt<1000)return;_dailyCheckAt=now;
+  const key=_dayKey(new Date());if(key===dailyKey)return;
+  dailyKey=key;yestKey=_yestKey();dailyGoal=_goalFor(key);
+  dailyDone=store.get('bananaDailyDone','')===key;
+  streak=streakData.day===dailyKey||streakData.day===yestKey?streakData.n:0;}
+function claimStreak(){refreshDaily();if(streakData.day===dailyKey)return 0;
   streak=streakData.day===yestKey?streakData.n+1:1;
   streakData={day:dailyKey,n:streak};store.set('bananaStreak',streakData);
   const reward=Math.min(50,5+streak*5);profile.coins+=reward;saveProfile();return reward;}
 const dailyProgress=()=>dailyGoal.k==='survive'?Math.floor(survive||0):dailyGoal.k==='near'?(runNear||0):dailyGoal.k==='coin'?(coins||0):(kills||0);
-function checkDaily(){if(dailyDone||state!=='play'||dailyProgress()<dailyGoal.n)return;dailyDone=true;store.set('bananaDailyDone',dailyKey);score+=1000;profile.coins+=30;saveProfile();setBanner('📅 오늘의 도전 완료! +1000','보상 코인 30개 · 내일 새 도전이 와요',2.4,2);burst(P.x,P.y,'#57e6a9',46,430);SFX.item();vibe(60);}
+function checkDaily(){refreshDaily();if(dailyDone||state!=='play'||dailyProgress()<dailyGoal.n)return;dailyDone=true;store.set('bananaDailyDone',dailyKey);score+=1000;profile.coins+=30;saveProfile();setBanner('📅 오늘의 도전 완료! +1000','보상 코인 30개 · 내일 새 도전이 와요',2.4,2);burst(P.x,P.y,'#57e6a9',46,430);SFX.item();vibe(60);}
 /* achievements: persistent milestones, +20 coins each — long-term goals beyond one run */
 const ACH=[{id:'first',txt:'첫 달리기',ok:()=>profile.runs+(runsCounted?0:((survive||0)>=5?1:0))>=1},
 {id:'run10',txt:'10판 달리기',ok:()=>profile.runs>=10},
@@ -2501,7 +2511,7 @@ function drawTitle(){
 /* ---------- loop ---------- */
 let last=performance.now(),freezeDemo=false;
 function frame(now){
-  const rawMs=now-last;const baseDt=Math.min(.05,rawMs/1000);if(shareMsgT>0)shareMsgT-=baseDt;let dt=baseDt,pdt=baseDt;last=now;
+  const rawMs=now-last;const baseDt=Math.min(.05,rawMs/1000);if(shareMsgT>0)shareMsgT-=baseDt;let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
   if(rawMs>0&&rawMs<=80)frameEMA=frameEMA*.95+rawMs*.05;else frameEMA=16.7; // a tab switch / long pause is not evidence the device is slow
   if(perfNoticeT>0)perfNoticeT-=baseDt;
   if(state==='play'&&!paused&&!choosing&&rawMs<=80){perfCheckT+=baseDt;
