@@ -560,11 +560,15 @@ function popup(x,y,txt,col,big){txt=shortTxt(txt);if(!txt)return;
 /* core-drop lane guarantee, shared by every heart/star/candy source: boss candy,
    resupply and boss rewards used to bypass the safe-lane rule and could land in a
    tree lane, unreachable for the whole descent. Preferred x wins when it is safe. */
-function safeDropX(preferred){let bestX=clamp(preferred==null?rnd(80,W-80):preferred,80,W-80),bestScore=-1e9;
-  const cands=[bestX];for(let x=90;x<=W-90;x+=45)cands.push(x);for(let k=0;k<8;k++)cands.push(rnd(80,W-80));
+function safeDropX(preferred){const prefX=clamp(preferred==null?rnd(80,W-80):preferred,80,W-80);let bestX=prefX,bestScore=-1e9;
+  const cands=[prefX];for(let x=90;x<=W-90;x+=45)cands.push(x);for(let k=0;k<8;k++)cands.push(rnd(80,W-80));
   for(const cx of cands){let sc=999;for(const o of items)if(o.kind==='tree'&&o.y<560)sc=Math.min(sc,Math.abs(cx-o.x));
-    if(wallGap)sc=Math.min(sc,Math.abs(cx-wallGap.x)+40);
-    sc-=Math.abs(cx-bestX)*.08;if(sc>bestScore){bestScore=sc;bestX=cx;}}
+    /* wall-gap proximity is a bonus, not another obstacle distance: the old
+       min(sc,|cx-gap|+40) capped the announced gap at 40, so a preferred lane
+       only 43px from a wall tree (inside its 50px hit circle) could beat the
+       gap's 105px+ clearance and strand core help in the wall. */
+    if(wallGap)sc+=Math.max(0,140-Math.abs(cx-wallGap.x))*.6;
+    sc-=Math.abs(cx-prefX)*.08;if(sc>bestScore){bestScore=sc;bestX=cx;}} // anchor stays on the original preference; bestX moves as candidates win
   return bestX;}
 function dropCore(kind,x,y,ph){items.push({kind,x:safeDropX(x),y,r:30,ph:ph||0,safe:true});}
 function spawnBoss(){bossLv++;boss={type:'boss',pat:'boss',x:W/2,y:-90,hp:26+bossLv*10,maxHp:26+bossLv*10,vx:120,vy:150,ph:0,fire:1.6,t:0,flash:0,diving:0,homeX:W/2,candyT:2,retreat:false};
