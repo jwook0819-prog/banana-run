@@ -2404,7 +2404,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
           else popup(o.x,o.y-92,'🍌 미끄덩 연쇄!','#ffe9a8',true);
           burst(o.x,o.y,'#ffd94d',28,340);beep(1047,.26,'sine',.12,-700);vibe(30);}}
       return e.y<H+110;}
-    if(e.stunT>0){e.stunT-=dt;if(e.stunT<=0&&!(e.slipT>0))wakeEnemy(e);e.y+=speed*.16*dt;e.x=clamp(e.x+Math.sin(e.t*13)*90*dt,50,W-50);
+    if(e.stunT>0){e.stunT-=dt;if(e.stunT<=0&&!(e.slipT>0))wakeEnemy(e);groundStep(e,speed,dt);e.x=clamp(e.x+Math.sin(e.t*13)*90*dt,50,W-50); /* stunned = down on the road: at speed*.16 (80px/s) the body crawled up-screen against ground moving 344-477px/s at the same depth — the last big dizzy mismatch after loop483. Subway Surfers obstacles and Sky Force ground units ride the one world scroll; a downed enemy is carried past at ground speed, wobble lateral only, knockback (bowling) still adds on top */
       /* tackle bowling: an enemy launched by a dash tackle keeps its knockback
          velocity while stunned. Crashing into another enemy stuns that one too
          and hands over a weaker knockback, so aiming the tackle through a pack
@@ -2426,7 +2426,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
               setBanner('🎳 볼링 스트라이크!','적 3기 연쇄 · '+(bowlDash==='대시 충전'?'대시 즉시 충전':bowlDash),1.7,2);}
             beep(523+o.bowlN*131,.18,'triangle',.13,392);vibe(32);break;}}
         if(Math.hypot(e.knockX,e.knockY)<40){e.knockX=0;e.knockY=0;}}
-      return e.pat==='cross'?(e.x>-130&&e.x<W+130&&e.y<H+110):e.y<H+110;} // stunned: drifts slowly, cannot move or fire
+      return e.pat==='cross'?(e.x>-130&&e.x<W+130&&e.y<H+110):e.y<H+110;} // stunned: carried at ground speed, cannot move or fire
     if(e.pat==='boss'){
       if(!e.retreat&&e.t>19){e.retreat=true;e.fire=999;e.volleyWait=false;shots=[];bullets.forEach(b=>{if(b.lock===e)b.lock=null;});score+=600;setBanner(BOSSES[e.theme??themeIdx].icon+' '+BOSSES[e.theme??themeIdx].name+' 물러남! +600 하트','버텨낸 보상 · 다음엔 격추해 보세요',2.2,2) /* heart drop was subtitle-only, so the reward fell past unannounced */;dropCore('heart',e.x,e.y+90,0);beep(523,.35,'triangle',.12,262);vibe(40);}
       if(e.retreat){e.y-=260*dt;e.x+=Math.sin(e.t*2.2)*90*dt;}
