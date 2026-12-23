@@ -1073,7 +1073,9 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
       if(k==='home'||k==='end')jumpMenuFocus(k==='end');
       else if(!(state==='title'&&infoPopup))cycleMenuFocus(k==='pagedown'?1:-1);}return;}
   if(k==='backspace'){e.preventDefault();if(!e.repeat){audio();backKey();}return;}
-  if(state==='title'&&infoPopup){if(!e.repeat){audio();infoPopup=null;SFX.item();vibe(12);}e.preventDefault();return;}
+  if(state==='title'&&infoPopup){if(!e.repeat){audio();
+      if(k==='m')setMuted(!muted); // mute is global (F fullscreen already works here too): any-key-closes used to eat M, so reading a panel was the one place sound could not be toggled without closing it first — same fix as the skin popup
+      else{infoPopup=null;SFX.item();vibe(12);}}e.preventDefault();return;}
   if(state==='title'&&skinPopup){ // modal: keys act on the popup only, never on title buttons behind it
     if(!e.repeat){audio();
       if(k==='escape'){skinPopup=false;skinView=profile.skin;SFX.item();vibe(12);}
