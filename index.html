@@ -1894,7 +1894,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
           popup(P.x,P.y-178,'🧵 사이 통과! +180','#a7f3d0',true);burst(P.x-72,P.y,'#a7f3d0',16,300);burst(P.x+72,P.y,'#a7f3d0',16,300);
           beep(988,.16,'triangle',.1,494);setTimeout(()=>beep(1319,.18,'triangle',.09,330),55);vibe(24);}}}
     if(dashT>0&&d<82){score+=15;addFever(2);burst(s.x,s.y,'#ffe9a8',10,260);popup(s.x,s.y-34,'💨 대시 소거 +15','#ffe9a8',false);beep(1320,.08,'triangle',.06,420);return false;} // dashing through a shot grazes it away: escape becomes offense
-    if(twinT>0&&segDist(prevX-twin.x,prevY-twin.y,s.x-twin.x,s.y-twin.y,0,0)<34){twinT=0;burst(twin.x,twin.y,'#c4b5fd',36,380);popup(twin.x,twin.y-90,'👥 분신이 대신 맞았어요!','#c4b5fd',true);hitstop=Math.max(hitstop,.05);beep(660,.25,'triangle',.12,-220);vibe(35);return false;}
+    /* the twin only sacrifices itself for a shot that could actually hit:
+       it used to intercept before the invulnerable pass-through below, so
+       during revive/return invuln (or airborne on a pad, twin drawn at the
+       same height) a shot that would have flown through the banana still
+       killed the twin. Ghost through both instead; if invuln ends while
+       the shot still overlaps, the twin takes it then. */
+    if(twinT>0&&invuln<=0&&jumpT<=0&&segDist(prevX-twin.x,prevY-twin.y,s.x-twin.x,s.y-twin.y,0,0)<34){twinT=0;burst(twin.x,twin.y,'#c4b5fd',36,380);popup(twin.x,twin.y-90,'👥 분신이 대신 맞았어요!','#c4b5fd',true);hitstop=Math.max(hitstop,.05);beep(660,.25,'triangle',.12,-220);vibe(35);return false;}
     /* invulnerable pass-through, same as the body hazards: hurt() no-ops
        while invuln, but the shot was still deleted — standing in the line of
        fire during revive/return invuln body-blocked enemy fire for free.
