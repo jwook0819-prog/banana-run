@@ -262,14 +262,17 @@ function claimStreak(){refreshDaily(true);if(streakData.day===dailyKey)return 0;
   streakData={day:dailyKey,n:streak};store.set('bananaStreak',streakData);
   const reward=Math.min(50,5+streak*5);profile.coins+=reward;saveProfile();return reward;}
 function claimStreakBanner(){const rw=claimStreak();if(!rw)return 0;
-  if(streak>=2)setBanner('🔥 '+streak+'일 연속 달리기!','연속 출석 보상 코인 +'+rw+' · 내일도 만나요',2.4,2);
-  else setBanner('🍌 오늘도 달려요!','출석 보상 코인 +'+rw+' · 내일 오면 연속 보너스',2.4,2);
+  /* banner subtitles are dropped by the loop-159 density rule, so a coin
+     reward named only in the sub was paid silently: the streak/daily coin
+     amounts now ride in the banner title itself, shortened to fit */
+  if(streak>=2)setBanner('🔥 '+streak+'일 연속! 🪙+'+rw,'연속 출석 보상 코인 +'+rw+' · 내일도 만나요',2.4,2);
+  else setBanner('🍌 오늘도 달려요! 🪙+'+rw,'출석 보상 코인 +'+rw+' · 내일 오면 연속 보너스',2.4,2);
   return rw;}
 const dailyProgress=()=>Math.max(0,_dailyCounters()[dailyGoal.k]-dailyBase[dailyGoal.k]);
 /* payout re-checks the date unthrottled: inside refreshDaily's 1s throttle
    window just after midnight, yesterday's met goal must not pay out and
    then leave today's challenge earnable on top of it. */
-function checkDaily(){if(dailyDone||state!=='play'||dailyProgress()<dailyGoal.n)return;refreshDaily(true);if(dailyDone||dailyProgress()<dailyGoal.n)return;dailyDone=true;store.set('bananaDailyDone',dailyKey);score+=1000;profile.coins+=30;saveProfile();setBanner('📅 오늘의 도전 완료! +1000','보상 코인 30개 · 내일 새 도전이 와요',2.4,2);burst(P.x,P.y,'#57e6a9',46,430);SFX.item();vibe(60);}
+function checkDaily(){if(dailyDone||state!=='play'||dailyProgress()<dailyGoal.n)return;refreshDaily(true);if(dailyDone||dailyProgress()<dailyGoal.n)return;dailyDone=true;store.set('bananaDailyDone',dailyKey);score+=1000;profile.coins+=30;saveProfile();setBanner('📅 도전 완료! +1000 🪙+30','보상 코인 30개 · 내일 새 도전이 와요',2.4,2);burst(P.x,P.y,'#57e6a9',46,430);SFX.item();vibe(60);}
 /* achievements: persistent milestones, +20 coins each — long-term goals beyond one run */
 const ACH=[{id:'first',txt:'첫 달리기',ok:()=>profile.runs+(runsCounted?0:((survive||0)>=5?1:0))>=1},
 {id:'run10',txt:'10판 달리기',ok:()=>profile.runs>=10},
