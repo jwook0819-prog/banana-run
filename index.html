@@ -1089,17 +1089,18 @@ const baseInterval=()=>curTrait().gun[gunLv]; // per-character fire interval by 
    waste that converts to overcharge, so the choice was made blind —
    a repeated score card also read '+20%' while scoreMult only adds .2.
    Same single desc line, now current -> result. */
+const coinPouchAmt=()=>Math.min(50,20+(Math.floor(survive/STAGE_LEN)+1)*5); // stage1 25 ... stage6+ 50
 function upgradeDesc(u){
  if(u.id==='heart')return '목숨 '+lives+'→'+Math.min(5,lives+1)+'개';
  if(u.id==='shield')return '실드 '+shield+'→'+Math.min(2,shield+1)+'개 · 상쇄 1회';
  if(u.id==='magnet')return '범위 '+magnetR+'→'+Math.min(330,magnetR+55)+(magnetR+55>330?' · 과충전':'');
  if(u.id==='dash')return '쿨다운 '+dashCdMax.toFixed(2)+'→'+Math.max(1.1,dashCdMax-.45).toFixed(2)+'초'+(dashCdMax-.45<1.1?' · 과충전':'');
- if(u.id==='score')return '배율 ×'+scoreMult.toFixed(1)+'→×'+(scoreMult+.2).toFixed(1);
+ if(u.id==='score')return '배율 ×'+scoreMult.toFixed(1)+'→×'+(scoreMult+.2).toFixed(1)+' · 분당 +'+Math.round((18+RUN_SPEED*.10)*60*.2*mode().score)+'점'; /* Vampire Survivors Crown/Stone Mask state the percent on the card; a bare multiplier hid the payoff, so name the conservative base-score rate (68/s at constant speed, fever/bonus excluded) the +0.2 buys per minute */
  if(u.id==='weapon')return weapon>0?curTrait().candyName+' '+weapon.toFixed(1)+'→8.0초'+(weapon+8>8?' · 과충전':''):'8초 '+curTrait().candyName; /* refreshing used to read as a generic '반격', hiding which character's upgraded shot was being extended */
  if(u.id==='gun'){const tr=curTrait(),traitTxt=profile.skin===1?' · 둔화 '+(tr.slow+gunLv*.3).toFixed(1)+'→'+(tr.slow+(gunLv+1)*.3).toFixed(1)+'초':profile.skin===2?(gunLv+1>=3?' · 관통 획득':' · Lv3 관통'):profile.skin===3?' · 관통 유지':'';return '연사 초당 '+(tr.baseN/tr.gun[gunLv]).toFixed(1)+'→'+(tr.baseN/tr.gun[gunLv+1]).toFixed(1)+'발'+traitTxt+' · Lv'+gunLv+'→'+(gunLv+1);} /* rate alone hid the per-character growth (Rudolph slow lengthens, Mint earns pierce at Lv3, Gold keeps pierce) at the exact decision moment */
  if(u.id==='peel')return '껍질 '+peelCharge+'→'+Math.min(3,peelCharge+2)+'개'+(peelCharge+2>3?' · 과충전':'');
  if(u.id==='fever')return feverT>0?'피버 '+feverT.toFixed(1)+'→'+Math.min(8,feverT+45*.018).toFixed(1)+'초'+(feverT>7.199?' · 과충전':''):fever+45>=100?'게이지 '+Math.floor(fever)+'→'+skillShort()+' 발동'+(fever>=55.5?' · 과충전':''):'게이지 '+Math.floor(fever)+'→'+Math.min(100,Math.floor(fever)+45)+' · '+skillShort(); /* reaching 100 fires this character's fever skill, not just generic fever: name it on the card (and name the skill being charged below 100). Overcharge is named only when the waste converts to a whole point (waste>=.5, like the gift fever) */
- if(u.id==='coins')return '코인 '+profile.coins+'→'+(profile.coins+25)+'개 · 부활 절반'; /* 25 is exactly half a paid revive: name the exchange rate so the card's value reads at a glance */
+ if(u.id==='coins'){const amt=coinPouchAmt();return '코인 '+profile.coins+'→'+(profile.coins+amt)+'개 · '+(amt>=50?'부활 1회':amt>=30?'시작 실드 이상':'부활 절반');} /* Brotato shop values scale with the wave: a flat 25 coins was half a revive on stage 1 but pocket change once boss/mission coin income grows, so the pouch grows 25->50 by stage 6 (one full revive) and the exchange rate is named on the card */
  return u.desc;
 }
 function openUpgrade(){choosing=true;padChoice=1;clearInput();dashBufferT=0;dashBufferTap=null;upgradeLv++;nextUpgrade=(Math.floor(survive/STAGE_LEN)+1)*STAGE_LEN+25;upgradeWarned=false;upgradeWarnAt=-99; /* aligned to the stage clock (+25s), so a hazard-delayed choice cannot drift into the boss/transition; the warning latch must re-arm here or only the first stage ever gets the 5s '곧 강화 선택' popup (a comment once swallowed these resets) */
@@ -1182,7 +1183,7 @@ function pickUpgrade(i){const u=choices[i];if(!u)return;choosing=false;choices=[
      would trip the small-bonus popup suppression and swallow the whole
      card popup (the dash card's '과충전 40점' avoids the same trap) */
   addFever(45);if(waste>=.5)bonusTxt=' 과충전 '+Math.round(waste*2)+'점';} /* waste under .5 converts to under a point and rounded to '과충전 0점' in the popup (the gift fever already gates at .5); the fractional score still pays, it just is not named */
- else if(u.id==='coins'){earnCoins(25);saveProfile();}
+ else if(u.id==='coins'){earnCoins(coinPouchAmt());saveProfile();}
  const cleared=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<240).length;shots=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)>=240);strikes=strikes.filter(st=>Math.hypot(st.x-P.x,st.y-P.y)>st.r+78);invuln=Math.max(invuln,1.1);returnT=1.1;waves.push({x:P.x,y:P.y,r:70,t:.6});
  popup(P.x,P.y-205,'↩ 복귀 안전권'+(cleared?' · 탄 '+cleared+'개 정리':''),'#ffe9a8',true);
  popup(P.x,P.y-150,u.icon+' '+u.name+'!'+bonusTxt,'#ffd94d',true);burst(P.x,P.y,'#ffd94d',30,360);SFX.item();vibe(30);}
