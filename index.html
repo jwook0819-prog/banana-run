@@ -857,6 +857,30 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
   if((k===' '||k==='enter')&&state!=='play'&&!skinPopup&&!infoPopup&&!e.repeat&&(state!=='over'||performance.now()-overAt>800))start();
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();});
 addEventListener('keyup',e=>keys[keyName(e)]=false);
+/* the mouse wheel was a dead input on desktop: it now cycles every menu
+   (title buttons, skin popup, pause rows, upgrade cards, result buttons)
+   through the same focus Tab and the pad shoulders use, and a deliberate
+   notch during play dashes. Trackpads emit many small deltas plus inertia,
+   so deltas accumulate to a notch threshold and steps are throttled —
+   one flick must not spin through the whole menu or spam dash-buffer
+   popups. Ctrl+wheel stays browser zoom, and scrolling over an info panel
+   does not slam it shut the way Tab does. */
+let wheelAcc=0,wheelLastT=0,wheelStepT=0,wheelDashT=0; // menu-step and dash throttles stay separate: scrolling a menu then starting must not eat the first play dash
+addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)return; // pinch-zoom gesture: leave it to the browser
+  e.preventDefault();
+  const now=performance.now(),unit=e.deltaMode===1?33:e.deltaMode===2?400:1;
+  const raw=(Math.abs(e.deltaY)>=Math.abs(e.deltaX)?e.deltaY:e.deltaX)*unit;
+  if(!raw)return;
+  if(now-wheelLastT>220||Math.sign(raw)!==Math.sign(wheelAcc))wheelAcc=0; // stale or reversed scroll starts a fresh notch
+  wheelLastT=now;wheelAcc+=raw;
+  if(Math.abs(wheelAcc)<40)return; // not a full notch yet (trackpad trickle)
+  const d=wheelAcc>0?1:-1;wheelAcc=0;
+  if(state==='title'&&infoPopup)return; // reading a panel: scroll neither closes nor cycles behind it
+  if(state==='play'&&!paused&&!choosing){
+    if(now-wheelDashT<300)return; // inertia tail must not re-dash or queue buffer popups
+    wheelDashT=now;audio();tryDash();return;}
+  if(now-wheelStepT<110)return;
+  wheelStepT=now;audio();cycleMenuFocus(d);},{passive:false});
 /* gamepad: one poll per frame, edge-triggered buttons. Face buttons,
    shoulders/triggers and stick clicks all do something in every state
    (title/play/pause/choice/result/popup); the stick and dpad steer through
