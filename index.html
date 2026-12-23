@@ -1512,13 +1512,23 @@ document.addEventListener('dblclick',e=>e.preventDefault());
 /* ---------- update ---------- */
 function hurt(x,y,cause){
   if(invuln>0)return;dashBufferT=0;dashBufferTap=null;
+  /* a hit (shield or life) resets every shown streak/chain below, but the
+     hurt popup only named the hit: edge/weave/front/still/no-dash/clean/
+     near levels silently vanished, so the next hold/crossing paid level 1
+     again with no notice — same silent-loss class as the chain expiries
+     (loops 408-411). Collect meaningful levels before the reset and name
+     them in the same packed '⏳ … 끝' lines; a life hit also drops the
+     escalating combat levels. Fatal hits skip it (result screen). */
+  const lost=[];if(nearChain>=5)lost.push('아슬'+nearChain);if(cleanLv>=1)lost.push('무피격'+cleanLv);if(edgeLv>=2)lost.push('가장자리'+edgeLv);if(weaveChain>=3)lost.push('위빙'+weaveChain);if(frontLv>=2)lost.push('전방'+frontLv);if(noDashLv>=1)lost.push('노대시'+noDashLv);if(stillLv>=2)lost.push('정지'+stillLv);
+  const lostLife=lost.slice();if(flyLv>=2)lostLife.push('근접'+flyLv);if(dashTackleLv>=2)lostLife.push('태클'+dashTackleLv);if(stunFinishLv>=2)lostLife.push('마무리'+stunFinishLv);if(lastCallLv>=2)lostLife.push('막판'+lastCallLv);if(grogLv>=2)lostLife.push('재기절'+grogLv);if(ccShieldLv>=3)lostLife.push('엄폐'+ccShieldLv);
+  const showLost=(arr,y0)=>{const lines=[];let cur='';for(const c of arr){const nx=cur?cur+'·'+c:c;if(('⏳ '+nx+' 끝').length>22&&cur){lines.push(cur);cur=c;}else cur=nx;}if(cur)lines.push(cur);lines.forEach((ln,i)=>popQ.push({x:P.x,y:y0-i*44,txt:'⏳ '+ln+' 끝',col:'#bdefff',big:true,force:true,wait:0}));}; /* queue through popQ: the hurt/recovery popups already fill the 2-popup cap, so direct popups evicted the main notice or the tail line; queued lines promote as slots free, still at most two on screen */
   {const dx=x-P.x,dy=y-P.y;hitAng=Math.hypot(dx,dy)>8?Math.atan2(dy,dx):-Math.PI/2;hitDirT=.95;hitShield=shield>0;}
   if(shield>0){ // item shield cancels the attack + clears every projectile
     shield--;pressure=Math.max(.78,pressure-.05);hitstop=Math.max(hitstop,.055);nearChain=0;noHurtT=0;cleanLv=0;edgeT=0;edgeLv=0;edgeGrace=0;edgeSide=0;weaveChain=0;weaveT=0;frontT=0;frontLv=0;frontGrace=0;noDashT=0;noDashLv=0;stillT=0;stillLv=0;stillGrace=0;windBraceT=0;invuln=1.2;flash=.35;vibe(30); // a shield-absorbed hit is still a hit: it used to keep the no-hit streak (loop 281) and every position streak running — edge/front/still/no-dash/weave only froze through the 1.2s invuln, so hugging a wall behind a replenished shield farmed risk bonuses through repeated blocks. Same streak reset as a life hit; escalating levels (fly/tackle/groggy) stay, the shield did its job there
     burst(P.x,P.y,'#7ee2ff',26,340);
     const cleared=shots.length;shots.forEach(s=>burst(s.x,s.y,'#bdefff',4,140));shots=[];
     const conv=cleared*20;score+=conv;addFever(Math.min(30,cleared*3));waves.push({x:P.x,y:P.y,r:52,t:.55});
-    popup(P.x,P.y-90,'🛡 실드 상쇄!'+(cleared?' 탄 '+cleared+'개 → '+(conv<180?conv+'점':'+'+conv):''),'#7ee2ff',true); /* conversion is 20/shot, so clearing 1-8 shots paid +20..+160 and tripped the small-bonus popup suppression: the shield was spent and converted with no notice at all, while clearing 0 or 9+ shots announced itself — 'N점' form below 180, like perfect dash / snowball dodge */SFX.shield();shake=Math.max(shake,6);return;
+    popup(P.x,P.y-90,'🛡 실드 상쇄!'+(cleared?' 탄 '+cleared+'개 → '+(conv<180?conv+'점':'+'+conv):''),'#7ee2ff',true); /* conversion is 20/shot, so clearing 1-8 shots paid +20..+160 and tripped the small-bonus popup suppression: the shield was spent and converted with no notice at all, while clearing 0 or 9+ shots announced itself — 'N점' form below 180, like perfect dash / snowball dodge */SFX.shield();shake=Math.max(shake,6);showLost(lost,P.y-150);return;
   }
   if(cause)deathCause=cause;lives--;pressure=Math.max(.72,pressure-.15);noHurtT=0;cleanLv=0;edgeT=0;edgeLv=0;edgeGrace=0;edgeSide=0;weaveChain=0;weaveT=0;frontT=0;frontLv=0;frontGrace=0;noDashT=0;noDashLv=0;stillT=0;stillLv=0;stillGrace=0;flyLv=0;dashTackleLv=0;stunFinishLv=0;lastCallLv=0;grogLv=0;ccShieldLv=0;ccShieldT=0;windBraceT=0;nearChain=0;invuln=1.6;hurtT=.9;shake=14;flash=.5;SFX.hit();vibe(70);burst(x,y,'#ff5a5a',24,320);
   popup(P.x,P.y-90,lives>0?'아야!':'', '#ff8a8a',true);
@@ -1530,6 +1540,7 @@ function hurt(x,y,cause){
     strikes=strikes.filter(st=>Math.hypot(st.x-P.x,st.y-P.y)>st.r+78);
     waves.push({x:P.x,y:P.y,r:70,t:.65});
     popup(P.x,P.y-164,'🫧 회복 안전권! 대시 충전','#a7f3d0',true);
+    showLost(lostLife,P.y-228);
   }
   if(lives<=0){burst(P.x,P.y,'#ff3b30',46,420);gameOver();}
 }
