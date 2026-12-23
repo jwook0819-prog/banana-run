@@ -835,7 +835,10 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   P.x+=(P.tx-P.x)*stiff;P.y+=(P.ty-P.y)*stiff;
   P.vx=pdt>0?(P.x-ox)/pdt:0;P.vy=pdt>0?(P.y-oy)/pdt:0;
   P.tilt=lerp(P.tilt,clamp(P.vx/1500,-.42,.42),1-Math.exp(-10*pdt));
-  P.flap+=pdt*(8+gameSpeed()/45+Math.hypot(P.vx,P.vy)*.006)*(dashT>0?1.55:hurtT>0?.45:1); // stride cadence follows world speed (faster run = faster limbs), dash flails harder, a hit stumbles slower; pause/choice freeze update so the pose freezes too
+  {const _adv=pdt*(8+gameSpeed()/45+Math.hypot(P.vx,P.vy)*.006)*(dashT>0?1.55:hurtT>0?.45:1),_pf=P.flap; // stride cadence follows world speed (faster run = faster limbs), dash flails harder, a hit stumbles slower; pause/choice freeze update so the pose freezes too
+   P.flap=(_pf+_adv)%TAU; // phase wraps so a long session never loses sin precision
+   // footfall sync: each half-cycle a foot plants — kick a little snow from that foot, alternating sides, so the flailing limbs visibly touch the ground. Airborne = no footfall.
+   if(jumpT<=0&&Math.floor(_pf/Math.PI)!==Math.floor((_pf+_adv)/Math.PI)){const _fs=Math.sin(P.flap)>=0?-1:1;for(let i=0;i<Math.max(1,Math.round(2*quality));i++)parts.push({x:P.x+_fs*26+rnd(-7,7),y:P.y+86,vx:_fs*rnd(15,55)-P.vx*.12,vy:rnd(70,150),t:rnd(.26,.44),r:rnd(2,4),col:'rgba(255,255,255,.92)'});}}
   /* edge runner: hugging a wall leaves half the escape directions, so staying there pays
      escalating bonuses every 2.5s. Leaving for >0.6s (or getting hit) resets the streak.
      Wind-forced edge time and airborne time do not count — it must be a chosen risk. */
