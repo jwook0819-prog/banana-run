@@ -648,6 +648,19 @@ function shareResult(){if(shareBusy)return;shareBusy=true;
   if(navigator.share)navigator.share({title:'한 판 더! 바나나런',text:msg}).then(()=>done('✓ 공유됨')).catch(err=>{if(err&&err.name==='AbortError'){shareBusy=false;return;}copy();});
   else copy();} // share button is never dead: sheet -> clipboard -> honest failure label, and double-taps cannot stack sheets
 let skinView=profile.skin,skinPopup=false,skinPopupMsg='',infoPopup=null; // info chips open a real panel (achievements/daily/missions), never a far-away note that looks dead // one character button under start opens the front-view select popup; the main art stays uncovered until then
+/* returning to the title must clear the finished run's stage: enemies,
+   items, shots and event hazards used to freeze on top of the central
+   key art because draw() renders the world before the title buttons.
+   Every title-return path (pause, result, keyboard, gamepad, side
+   button through activateOver) now lands here. */
+function goTitle(){
+  state='title';paused=false;choosing=false;choices=[];resumeT=0;
+  skinPopup=false;infoPopup=null;pauseChoice=-1;overChoice=-1;
+  enemies=[];pendingSpawns=[];shots=[];bullets=[];buddyShots=[];items=[];
+  peels=[];rings=[];ices=[];snowballs=[];gates=[];strikes=[];
+  prints=[];parts=[];pops=[];waves=[];boss=null;sleigh=null;wallGap=null;
+  banner=null;bannerQ=null;aimSet.clear();shake=0;flash=0;hitDirT=0;
+  windWarn=0;windT=0;clearInput();}
 function pickSkin(i){skinView=i; // one selection path for popup tap and keyboard: unlocked applies+saves+closes, locked stays open with its coin condition
   if(skinUnlocked(i)){profile.skin=i;saveProfile();ensureArt(['player_santa','player_rudolph','player_mint','player_gold'][i]);skinPopup=false;titleMsg='🍌 '+SKINS[i].name+' 선택!';titleMsgT=2.6;}
   else skinPopupMsg='🔒 코인 '+SKINS[i].need+'개 · 보유 '+profile.coins+'개';
@@ -672,7 +685,7 @@ function moveTitleFocus(dir){ // spatial rows: [ach,diff] [daily,sound] [charact
 function activateOver(i,e,p){audio(); // one result activation path: touch, keyboard focus and pad focus all land here
   if(i===0&&!revived){revive();if(e)beginDrag(e,p,true);}
   else if(i===1){start();if(e)beginDrag(e,p,true);}
-  else if(i===2){state='title';clearInput();}
+  else if(i===2){goTitle();}
   else if(i===3){shareResult();}}
 function moveOverFocus(dir){ // spatial rows: [revive] [again] [title,share]; revive row vanishes once used
   const rows=revived?[[1],[2,3]]:[[0],[1],[2,3]];
@@ -728,7 +741,7 @@ function backKey(){
 function activatePause(i,e,p){
   if(i===7){paused=false;resumeT=.75;last=performance.now();if(e)beginDrag(e,p,true);return;}
   if(i===8){paused=false;settleRun();start();if(e)beginDrag(e,p,true);return;}
-  if(i===9){paused=false;settleRun();state='title';clearInput();return;}
+  if(i===9){settleRun();goTitle();return;}
   if(i===0)settings.sens=settings.sens===0.95?1.28:settings.sens===1.28?1.6:0.95;
   else if(i===1)settings.shake=!settings.shake;
   else if(i===2)settings.haptics=!settings.haptics;
@@ -923,7 +936,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
   if(state==='over'&&overChoice>=0&&performance.now()-overAt>800&&!e.repeat&&(k==='enter'||k===' ')){activateOver(overChoice);e.preventDefault();return;}
   if(!e.repeat&&state==='over'&&performance.now()-overAt>800){audio();
     if(k==='r'&&!revived){revive();return;}
-    if(k==='t'){state='title';clearInput();return;}
+    if(k==='t'){goTitle();return;}
     if(k==='s'){shareResult();return;}}
   if(choosing&&!e.repeat&&['1','2','3'].includes(k)){audio();pickUpgrade(Number(k)-1);return;}
   if(!e.repeat&&(k==='p'||k==='escape')&&state==='play'&&!choosing){if(paused){audio();paused=false;resumeT=.75;last=performance.now();}else{paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
@@ -1081,7 +1094,7 @@ function pollPad(){
     else if(edge(9))start();
     else if(edge(3)&&!revived)revive();
     else if(edge(2))shareResult();
-    else if(edge(1)){state='title';clearInput();}}
+    else if(edge(1)){goTitle();}}
   padPrev=Array.from({length:17},(_,i)=>btn(i));
   for(const g of pads)padPrevMap[g.index]=g===gp?padPrev:Array.from({length:17},(_,i)=>pressed(g,i));
 }
