@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
+  :root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;background:#2a1650;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
   #wrap{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;transform-origin:0 0;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 0%,#7b4bb7 0%,#3d2166 55%,#241040 100%)}
@@ -29,7 +30,15 @@ function applyRenderScale(){const rs=Math.max(.72,Math.min(1.6,baseRenderScale*p
 function fit(){const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
   wrap.style.width=vw+'px';wrap.style.height=vh+'px';
   wrap.style.transform=vv?'translate('+vv.offsetLeft+'px,'+vv.offsetTop+'px)':'';
-  const s=Math.min(vw/W,vh/H);cv.style.width=(W*s)+'px';cv.style.height=(H*s)+'px';
+  /* viewport-fit=cover lets the page run under a notch / Dynamic Island /
+     home indicator. Keep the whole 720x1280 stage inside the safe area so
+     edge buttons (coin/best bars, pause, mute, bottom row) are never
+     covered or hard to tap; pointer mapping already uses the canvas rect,
+     and the letterbox bars outside stay live for steering. */
+  const cs=getComputedStyle(document.documentElement),px=n=>Math.max(0,parseFloat(cs.getPropertyValue(n))||0);
+  const sat=px('--sat'),sar=px('--sar'),sab=px('--sab'),sal=px('--sal');
+  wrap.style.padding=sat+'px '+sar+'px '+sab+'px '+sal+'px';
+  const s=Math.min(Math.max(1,vw-sal-sar)/W,Math.max(1,vh-sat-sab)/H);cv.style.width=(W*s)+'px';cv.style.height=(H*s)+'px';
   baseRenderScale=Math.max(1,Math.min(1.6,s*(window.devicePixelRatio||1)));applyRenderScale();
   rebaseDragAfterResize();} // browser chrome / rotation must not teleport the drag target
 function rebaseDragAfterResize(){if(!drag||drag.clientX==null)return;
