@@ -43,7 +43,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
              set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 /* save recovery: Verse8/iframe storage can contain old, partial or hand-edited values.
    Normalize every persistent field at load so one bad value can never turn the title,
-   missions or ghost into NaN / a crash, while preserving every valid record. */
+   missions into NaN / a crash, while preserving every valid record. */
 let saveRecovered=false;
 const plainObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const safeNum=(v,d,min,max)=>{const n=typeof v==='number'?v:Number.NaN;
@@ -53,15 +53,6 @@ const safeInt=(v,d,min,max)=>{const n=safeNum(v,d,min,max),r=Math.floor(n);if(r!
 const safeBool=(v,d)=>{if(typeof v==='boolean')return v;if(v!==undefined)saveRecovered=true;return d;};
 let best=safeInt(store.get('bananaDashBest',0),0,0,999999999);
 let bestTime=safeNum(store.get('bananaDashBestTime',0),0,0,86400);
-let ghostBest=(()=>{const raw=store.get('bananaGhost',null);if(raw===null)return null;
-  if(!Array.isArray(raw)){saveRecovered=true;return null;}
-  const out=[];let lastT=-1;
-  for(const g of raw.slice(0,4000)){
-    if(!Array.isArray(g)||g.length<2||!Number.isFinite(g[0])||!Number.isFinite(g[1])){saveRecovered=true;continue;}
-    const gt=clamp(g[0],0,86400),gx=clamp(g[1],46,W-46);
-    if(gt!==g[0]||gx!==g[1]||gt<=lastT)saveRecovered=true;
-    if(gt<=lastT)continue;out.push([gt,gx]);lastT=gt;}
-  return out.length>8?out:null;})(),ghostRec=[],ghostT=0; // best-run ghost: [survive,x] samples every .25s
 
 /* ---------- audio (tiny synth, starts on first tap) ---------- */
 let AC=null,muted=safeBool(store.get('bananaMuted',false),false);
@@ -199,7 +190,8 @@ let settings=(()=>{const raw=store.get('bananaSettings',{}),o=plainObj(raw)?raw:
     shake:safeBool(o.shake,true),haptics:safeBool(o.haptics,true),
     mode:[0,1,2].includes(o.mode)?o.mode:1,
     cb:safeBool(o.cb,false),calm:safeBool(o.calm,false)};})();
-const MODES=[{name:'쉬움',speed:.88,pace:195,spawn:1.28,score:.8},{name:'보통',speed:1,pace:150,spawn:1,score:1},{name:'어려움',speed:1.13,pace:112,spawn:.8,score:1.3}];const mode=()=>MODES[settings.mode];
+const MODES=[{name:'쉬움',speed:.9,pace:150,spawn:1.12,score:.8},{name:'보통',speed:1,pace:105,spawn:.82,score:1},{name:'어려움',speed:1.13,pace:82,spawn:.68,score:1.3}]; // difficulty raised 2026-12-23: faster pace ramp + tighter spawn/fire tempo in every mode
+const mode=()=>MODES[settings.mode];
 const saveSettings=()=>store.set('bananaSettings',settings);
 const vibe=ms=>{if(!settings.haptics)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 let enemies=[],shots=[],bullets=[],items=[],parts=[],pops=[],trees=[],snows=[],pendingSpawns=[],wallGap=null; // tree-wall gap guarantee: the advertised escape lane stays open until the wall passes
@@ -209,10 +201,10 @@ for(let i=0;i<90;i++)snows.push({x:rnd(0,W),y:rnd(0,H),r:rnd(1.2,3.6),v:rnd(40,1
 
 function reset(){
   clearInput();score=0;dist=0;lives=3;shield=0;weapon=0;invuln=0;kills=0;survive=0;speedUpT=0;
-  spawnE=2.0;spawnO=5.5;spawnI=2.6;introStar=true;shootT=0;shake=0;flash=0;hitDirT=0;nearChain=0;milestone=0;centuryLv=0;gradeLv=0;gradeFxT=0;overLv=0;overFxT=0;bestLive=false;paused=false;resumeT=0;invuln=1.2;runNear=0;runItems=0;runMaxNear=0;runMaxCoin=0;runFever=0;killChain=0;killChainT=0;interceptCd=0;interceptChain=0;interceptChainT=0;weaponExtendN=0;finaleWarned=false;slowT=0;bestWarn=false;patternT=14;deathCause='';
+  spawnE=0.7;spawnO=3.2;spawnI=2.6;introStar=true;shootT=0;shake=0;flash=0;hitDirT=0;nearChain=0;milestone=0;centuryLv=0;gradeLv=0;gradeFxT=0;overLv=0;overFxT=0;bestLive=false;paused=false;resumeT=0;invuln=1.2;runNear=0;runItems=0;runMaxNear=0;runMaxCoin=0;runFever=0;killChain=0;killChainT=0;interceptCd=0;interceptChain=0;interceptChainT=0;weaponExtendN=0;finaleWarned=false;slowT=0;bestWarn=false;patternT=14;deathCause='';
   enemies=[];pendingSpawns=[];wallGap=null;nextVolleyAt=-99;shots=[];bullets=[];items=[];parts=[];pops=[];boss=null;nextBoss=90;bossLv=0;bossWarned=false;prints=[];printT=0;fever=0;feverT=0;revived=false;newBest=false;newBestTime=false;nextWind=32;windWarn=0;windT=0;windDir=1;windBraceT=0;windBraceLv=0;peels=[];peelCharge=1;rings=[];nextRing=16;ringCombo=0;ices=[];nextIce=28;onIce=false;ornaments=0;treeSets=0;sleigh=null;nextSleigh=24;snowballs=[];nextSnowball=35;gates=[];nextGate=20;gateCombo=0;lastEvent=-99;strikes=[];nextStrike=42;coins=0;coinChain=0;coinChainT=0;coinGroups={};coinPerfectLv=0;emberTotal=0;emberGot=0;emberLv=0;dashCoinN=0;dashCoinLv=0;dashSeq=0;dashTackleLv=0;bowlStrikeSeq=0;stunFinishLv=0;lastCallLv=0;grogLv=0;ccShieldLv=0;ccShieldT=0;mixKinds=[];mixT=0;mixLv=0;baitLv=0;baitCd=0;baitFx=null;hitstop=0;spawnC=1.0;waves=[];wavePending=false;jumpT=0;twinT=0;cocoaT=0;helpDry=0;twin.x=W/2-180;twin.y=980;dashT=0;dashCd=0;dashReadyT=0;dashBufferT=0;dashBufferTap=null;recoverT=0;returnT=0;reviveT=0;earT=0;earSide=0;threadCd=0;threadFxT=0;threadPasses=[];lastTapInfo=null;tapRing=null;nearT=0;themeIdx=0;hurtT=0;dangerT=0;focusT=0;pressure=1;noHurtT=0;cleanLv=0;edgeT=0;edgeLv=0;edgeGrace=0;edgeSide=0;weaveSide=0;weaveChain=0;weaveT=0;weaveFxT=0;weaveDir=0;frontT=0;frontLv=0;frontGrace=0;noDashT=0;noDashLv=0;stillT=0;stillLv=0;stillGrace=0;flyLv=0;flyCd=0;flyFx=null;choosing=false;choices=[];nextUpgrade=45;upgradeWarned=false;countedRun=false;runsCounted=false;settledTime=0;settledKills=0;magnetR=190;dashCdMax=2.4;scoreMult=1;upgradeLv=0;
   P.x=P.tx=W/2;P.y=P.ty=980;P.vx=P.vy=0;buddy.x=W/2-105;buddy.y=1055;buddy.vx=buddy.vy=0;buddyCoins=0;buddyThrowT=12;buddyWind=0;buddyTarget=null;buddyShots=[];
-  ghostRec=[];ghostT=0;setBanner('오래 살아남기!','시간이 갈수록 속도가 점점 빨라져요',2.2,1);
+  setBanner('오래 살아남기!','시간이 갈수록 속도가 점점 빨라져요',2.2,1);
 }
 function start(){audio();reset();state='play';SFX.start();
   if(!(isLocalDemo())){const rw=claimStreak();
@@ -266,8 +258,7 @@ function settleRun(){if(!Number.isFinite(survive))return;
   // a mid-run settle (tab close / app interrupt) can raise the records early;
   // remember that so the result screen still calls it a new record
   if(Math.floor(score)>best){best=Math.floor(score);newBest=true;store.set('bananaDashBest',best);}
-  if(survive>bestTime){bestTime=survive;newBestTime=true;store.set('bananaDashBestTime',bestTime);
-    if(ghostRec.length>8){ghostBest=ghostRec;store.set('bananaGhost',ghostBest);}}}
+  if(survive>bestTime){bestTime=survive;newBestTime=true;store.set('bananaDashBestTime',bestTime);}}
 function gameOver(){clearInput();const prevBest=best,prevBestTime=bestTime;settleRun();
   state='over';overAt=performance.now();SFX.over();score=Math.floor(score);
   newBest=newBest||score>prevBest;newBestTime=newBestTime||survive>prevBestTime;}
@@ -284,7 +275,7 @@ function burst(x,y,col,n,sp){if(parts.length>80)return;n=Math.max(2,Math.round((
 /* ---------- difficulty: endless survival, speed rises continuously with time ---------- */
 const diff=()=>Math.min(1,survive/mode().pace);
 const overdrive=()=>survive<210?0:Math.min(6,Math.floor((survive-210)/30)+1); // late-game overdrive: diff() caps at ~150s and base speed asymptotes, so past S grade the run used to plateau — every 30s from 210s adds a stage (world speed, shot speed, fire/spawn tempo) while the fairness caps still bound density
-const gameSpeed=()=>(820-520*Math.exp(-survive/78)+overdrive()*16)*mode().speed;
+const gameSpeed=()=>(880-500*Math.exp(-survive/62)+overdrive()*16)*mode().speed; // starts at 380 (was 300), ~572 by 30s, ~690 by 60s
 const fmtTime=sec=>{sec=Math.floor(sec);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');};
 
 /* ---------- spawning ---------- */
@@ -294,7 +285,7 @@ function spawnEnemy(){
   // enemies let several owls/penguins/snowmen queue past their caps during
   // the 0.65s telegraph and then enter together
   const typeCount=kind=>enemies.filter(e=>e.type===kind).length+pendingSpawns.filter(p=>p.type===kind).length;
-  const type=survive>40&&roll<.14&&typeCount('owl')<1?'owl':survive>48&&roll<.28&&typeCount('penguin')<1?'penguin':survive>25&&roll<.46&&typeCount('snowman')<2?'snowman':(survive>55&&roll<.70?'bat':'crow');
+  const type=survive>26&&roll<.14&&typeCount('owl')<1?'owl':survive>34&&roll<.28&&typeCount('penguin')<1?'penguin':survive>16&&roll<.46&&typeCount('snowman')<2?'snowman':(survive>38&&roll<.70?'bat':'crow'); // stronger types join earlier
   const fromLeft=Math.random()<.5;
   // spawn telegraph: mark the entry lane 0.65s ahead so nothing pops in unread —
   // the player plans around the next arrival instead of reacting to a surprise
@@ -309,8 +300,8 @@ function makeEnemy(p){
   // sine at zero (direction from the entry side) so it enters where marked.
   const ph=type==='crow'?(fromLeft?0:Math.PI):rnd(0,TAU);
   enemies.push({type,pat,x:p.x,y:p.y,hp:maxHp,maxHp,
-    vx:type==='owl'?(fromLeft?1:-1)*rnd(300,380):type==='penguin'?(fromLeft?1:-1)*rnd(250,330):type==='bat'?rnd(-120,120):rnd(-40,40),vy:type==='owl'?55:(type==='snowman'?150:type==='bat'?300:type==='penguin'?205:250)*(1+.55*diff())+gameSpeed()*.22,
-    ph,fire:type==='penguin'?999:(survive<7?(7-survive)+rnd(.25,1.15):rnd(1.1,2.0)),t:0,flash:0,diving:0,homeX:type==='crow'?p.x:0}); // no enemy fire during the safe opening; first shots are staggered, never simultaneous
+    vx:type==='owl'?(fromLeft?1:-1)*rnd(300,380):type==='penguin'?(fromLeft?1:-1)*rnd(250,330):type==='bat'?rnd(-120,120):rnd(-40,40),vy:type==='owl'?55:(type==='snowman'?150:type==='bat'?300:type==='penguin'?205:250)*(1+.75*diff())+gameSpeed()*.22,
+    ph,fire:type==='penguin'?999:(survive<3.5?(3.5-survive)+rnd(.25,.9):rnd(.8,1.5)),t:0,flash:0,diving:0,homeX:type==='crow'?p.x:0}); // no enemy fire during the safe opening; first shots are staggered, never simultaneous
 }
 /* short text rule: popup/banner copy is cut at the source so pills stay small */
 function shortTxt(t){if(!t)return t;let r=String(t)
@@ -390,10 +381,10 @@ function coinGroupMiss(it){if(!it.gid)return;const g=coinGroups[it.gid];if(!g)re
 /* fairness director: cap simultaneous bullets/enemies so late-game pressure
    rises through speed and patterns, never through an unreadable wall with no gap.
    The budget grows with survival time and shrinks when the player is struggling. */
-const shotCap=()=>Math.max(6,(survive<30?8:survive<75?11:survive<150?13:15)+(boss?2:0)-(lives<=1?2:0)-(pressure<.85?1:0));
-const enemyCap=()=>Math.max(4,Math.round(5+diff()*4)-(lives<=1?1:0));
+const shotCap=()=>Math.max(8,(survive<30?10:survive<75?14:survive<150?17:20)+(boss?2:0)-(lives<=1?2:0)-(pressure<.85?1:0));
+const enemyCap=()=>Math.max(5,Math.round(6+diff()*5)-(lives<=1?1:0));
 function enemyFire(e){const room=shotCap()-shots.length;if(room<=0)return false;
-  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,sp=(265+190*diff())*(1+overdrive()*.035);
+  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,sp=(320+230*diff())*(1+overdrive()*.035);
   if(e.type==='boss'){ // aimed shot first, then only as much fan as the budget allows
     shots.push({x:e.x,y:e.y+62,vx:dx/d*sp*1.12,vy:dy/d*sp*1.12,r:12,kind:'ice',near:false});
     const n=Math.min(e.hp<e.maxHp*.35?7:5,room-1);
@@ -468,7 +459,9 @@ function rememberPointer(e,p,role){activePointers.set(e.pointerId,{id:e.pointerI
 function beginDrag(e,p,noArm){if(noArm)menuGuardUntil=performance.now()+280;drag={id:e.pointerId,sx:p.x,sy:p.y,px:P.tx,py:P.ty,cx:p.x,cy:p.y,
     clientX:e.clientX,clientY:e.clientY,at:performance.now(),max:0,noArm:!!noArm};
   rememberPointer(e,p,'primary');}
-function releasePointer(e,allowArm){if(e.pointerId===menuPointerId)menuPointerId=null;const wasPrimary=!!(drag&&e.pointerId===drag.id);
+function releasePointer(e,allowArm){if(e.pointerId===menuPointerId)menuPointerId=null;
+  if(titleSwipe&&e.pointerId===titleSwipe.id){const p=e.clientX!=null?toGame(e):titleSwipe,dx=p.x-titleSwipe.x;titleSwipe=null;
+    if(state==='title'&&Math.abs(dx)>48)cycleSkinView(dx<0?1:-1);}const wasPrimary=!!(drag&&e.pointerId===drag.id);
   if(wasPrimary&&e.clientX!=null){const p=toGame(e);drag.max=Math.max(drag.max,Math.hypot(p.x-drag.sx,p.y-drag.sy));} // final lift position counts: a flick released far from its start is a drag, never a tap that arms dash
   activePointers.delete(e.pointerId);if(!wasPrimary)return;
   if(allowArm&&!drag.noArm&&state==='play'&&!paused&&!choosing&&performance.now()-drag.at<280&&drag.max<38){
@@ -508,14 +501,18 @@ function shareResult(){if(shareBusy)return;shareBusy=true;
   const copy=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).then(()=>done('✓ 복사됨')).catch(()=>done('공유 실패'));else done('공유 실패');};
   if(navigator.share)navigator.share({title:'한 판 더! 바나나런',text:msg}).then(()=>done('✓ 공유됨')).catch(err=>{if(err&&err.name==='AbortError'){shareBusy=false;return;}copy();});
   else copy();} // share button is never dead: sheet -> clipboard -> honest failure label, and double-taps cannot stack sheets
-function cycleSkin(){let changed=false;for(let i=1;i<=SKINS.length;i++){const ni=(profile.skin+i)%SKINS.length;if(skinUnlocked(ni)){profile.skin=ni;saveProfile();changed=true;break;}}
-  if(changed){SFX.item();vibe(18);burst(W/2,1136,'#ffd94d',24,300);return true;}return false;}
+let skinView=profile.skin,titleSwipe=null; // character stage: arrows/swipe browse every skin, unlocked ones apply+save instantly, locked ones only preview with their coin condition
+function cycleSkinView(dir){skinView=(skinView+dir+SKINS.length)%SKINS.length;
+  if(skinUnlocked(skinView)){profile.skin=skinView;saveProfile();}
+  SFX.item();vibe(16);burst(W/2,560,'#ffd94d',22,300);}
+function cycleSkin(){let changed=false;for(let i=1;i<=SKINS.length;i++){const ni=(profile.skin+i)%SKINS.length;if(skinUnlocked(ni)){profile.skin=ni;skinView=ni;saveProfile();changed=true;break;}}
+  if(changed){SFX.item();vibe(18);burst(W/2,560,'#ffd94d',24,300);return true;}return false;}
 cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType==='pen')&&e.button!==0)return; // right/middle click and pen eraser are not game buttons: they must not start, dash, pause or toggle settings
   audio();const p=toGame(e);
   if(drag&&state==='play'&&!paused&&!choosing&&e.pointerId!==drag.id){ // second thumb = dash, primary drag keeps steering
     if(activePointers.size>=2)return; // palm / third contact must not spend another dash
-    if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){rememberPointer(e,p,'second');setMuted(!muted);return;} // a held mute thumb stays eligible for steering promotion if the primary thumb lifts first
-    if(p.x>=252&&p.x<=328&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
+    if(p.x>=648&&p.x<=704&&p.y>=116&&p.y<=172){rememberPointer(e,p,'second');setMuted(!muted);return;} // a held mute thumb stays eligible for steering promotion if the primary thumb lifts first
+    if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
     rememberPointer(e,p,'second');
     if(performance.now()<menuGuardUntil)return; // thumb that landed with the menu tap: held for promotion, never a surprise dash/peel
     const aim=Math.hypot(P.tx-P.x,P.ty-P.y)>24?{x:P.tx,y:P.ty}:{x:P.x+lastDir.x*210,y:P.y+lastDir.y*210}; // second finger only triggers — direction is exactly the previewed drag/last direction, never wherever the other thumb happened to land
@@ -523,19 +520,20 @@ cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType
     drag.px=P.tx-(drag.cx-drag.sx)*settings.sens;drag.py=P.ty-(drag.cy-drag.sy)*settings.sens; // rebase anchor so the held thumb does not drag the banana back from the dash landing spot
     return;}
   if(drag&&state==='play')return;
-  if(state!=='play'||paused||choosing){if(menuPointerId!==null&&e.pointerId!==menuPointerId)return;menuPointerId=e.pointerId;}
+  if(state!=='play'||paused||choosing){if(menuPointerId!==null&&e.pointerId!==menuPointerId)return;menuPointerId=e.pointerId;
+    try{cv.setPointerCapture(e.pointerId);}catch(err){}} // capture the menu finger: releasing outside the canvas (mouse) must still free ownership, or every button stays dead
   if(choosing){let picked=false;for(let i=0;i<choices.length;i++){const y=470+i*170;if(p.x>90&&p.x<W-90&&p.y>y-72&&p.y<y+72){pickUpgrade(i);beginDrag(e,p,true);picked=true;break;}}if(!picked){chooseMsgT=1.6;vibe(12);}return;} // tap outside the cards answers instead of sitting dead // the choosing finger becomes the steering finger, no lift-and-regrab gap
   if(paused){
-    if(Math.abs(p.x-W/2)<210&&Math.abs(p.y-695)<58){paused=false;resumeT=.75;last=performance.now();beginDrag(e,p,true);}
-    else if(Math.abs(p.x-W/2)<210&&Math.abs(p.y-820)<58){paused=false;settleRun();start();beginDrag(e,p,true);}
-    else if(Math.abs(p.x-W/2)<210&&Math.abs(p.y-945)<58){paused=false;settleRun();state='title';clearInput();}
-    else if(p.y>=528&&p.y<=582&&p.x>=109&&p.x<=273){settings.sens=settings.sens===0.95?1.28:settings.sens===1.28?1.6:0.95;saveSettings();}
-    else if(p.y>=528&&p.y<=582&&p.x>=284&&p.x<=448){settings.shake=!settings.shake;saveSettings();}
-    else if(p.y>=528&&p.y<=582&&p.x>=453&&p.x<=617){settings.haptics=!settings.haptics;saveSettings();if(settings.haptics)vibe(18);}
-    else if(p.y>=586&&p.y<=636&&p.x>=109&&p.x<=273){settings.mode=(settings.mode+1)%3;saveSettings();vibe(18);}
-    else if(p.y>=586&&p.y<=636&&p.x>=284&&p.x<=448){settings.cb=!settings.cb;saveSettings();vibe(18);}
-    else if(p.y>=586&&p.y<=636&&p.x>=453&&p.x<=617){settings.calm=!settings.calm;saveSettings();vibe(18);}
-    else if(p.x>=240&&p.x<=480&&p.y>=1038&&p.y<=1106){setMuted(!muted);}
+    if(p.x>=150&&p.x<=570&&p.y>=632&&p.y<=748){paused=false;resumeT=.75;last=performance.now();beginDrag(e,p,true);}
+    else if(p.x>=110&&p.x<=350&&p.y>=772&&p.y<=880){paused=false;settleRun();start();beginDrag(e,p,true);}
+    else if(p.x>=370&&p.x<=610&&p.y>=772&&p.y<=880){paused=false;settleRun();state='title';clearInput();}
+    else if(p.y>=492&&p.y<=546&&p.x>=109&&p.x<=273){settings.sens=settings.sens===0.95?1.28:settings.sens===1.28?1.6:0.95;saveSettings();}
+    else if(p.y>=492&&p.y<=546&&p.x>=284&&p.x<=448){settings.shake=!settings.shake;saveSettings();}
+    else if(p.y>=492&&p.y<=546&&p.x>=453&&p.x<=617){settings.haptics=!settings.haptics;saveSettings();if(settings.haptics)vibe(18);}
+    else if(p.y>=554&&p.y<=604&&p.x>=109&&p.x<=273){settings.mode=(settings.mode+1)%3;saveSettings();vibe(18);}
+    else if(p.y>=554&&p.y<=604&&p.x>=284&&p.x<=448){settings.cb=!settings.cb;saveSettings();vibe(18);}
+    else if(p.y>=554&&p.y<=604&&p.x>=453&&p.x<=617){settings.calm=!settings.calm;saveSettings();vibe(18);}
+    else if(p.x>=240&&p.x<=480&&p.y>=916&&p.y<=984){setMuted(!muted);}
     else{pauseMsgT=1.6;vibe(12);} // dead-zone tap answers on the score line, same box
     return;}
   if(state!=='play'){
@@ -545,20 +543,22 @@ cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType
     if(state==='title'){
       const note=m=>{titleMsg=m;titleMsgT=2.6;SFX.item();vibe(14);};
       if(saveRecovered&&p.x>=190&&p.x<=530&&p.y>=334&&p.y<=366){saveRecovered=false;SFX.item();vibe(14);return;} // recovered chip dismisses instead of sitting dead
-      if(p.x>=70&&p.x<=650&&p.y>=1184&&p.y<=1272){note('🎯 '+missions.map(missionTxt).join(' · '));return;} // summary panel answers with full mission targets
+      if(p.x>=70&&p.x<=650&&p.y>=1096&&p.y<=1244){note('🎯 '+missions.map(missionTxt).join(' · '));return;} // summary panel answers with full mission targets
       if(p.x>=24&&p.x<=356&&p.y>=232&&p.y<=276){const nx=ACH.find(a=>!achDone.includes(a.id));note(nx?'🏅 다음 업적 · '+nx.txt+' (+20코인)':'🏅 업적 전부 완료!');return;}
       if(p.x>=364&&p.x<=696&&p.y>=232&&p.y<=276){note(dailyDone?'📅 오늘 도전 완료 · 내일 새 도전':'📅 '+dailyGoal.txt+' · 보상 30코인');return;}
       if(p.x>=150&&p.x<=570&&p.y>=284&&p.y<=324){settings.mode=(settings.mode+1)%3;saveSettings();note('🎄 난이도 · '+mode().name);return;}
-      const chipMsgs=['👆 드래그로 이동 · 두 손가락 대시','⭐ 별은 실드 · 공격 상쇄','🍬 캔디는 반격 · 적 격추','⛄ 눈친구는 코인 수집 · 눈덩이'];
-      for(let i=0;i<4;i++){const cx0=16+i*174;if(p.x>=cx0&&p.x<=cx0+166&&p.y>=850&&p.y<=896){note(chipMsgs[i]);return;}}
-      if(p.x>=150&&p.x<=570&&p.y>=1102&&p.y<=1174){if(!cycleSkin()){const nx=SKINS.find(sk=>profile.coins<sk.need);note(nx?'🍌 '+nx.name+' · 코인 '+nx.need+'개부터':'🍌 스킨 전부 해금!');}return;}}
-    if(p.x>=163&&p.x<=557&&p.y>=924&&p.y<=1040&&(state!=='over'||performance.now()-overAt>800)){start();beginDrag(e,p,true);return;}
+      if(p.x>=36&&p.x<=116&&p.y>=500&&p.y<=584){cycleSkinView(-1);return;} // character stage arrows
+      if(p.x>=604&&p.x<=684&&p.y>=500&&p.y<=584){cycleSkinView(1);return;}
+      if(p.x>=180&&p.x<=540&&p.y>=706&&p.y<=770){if(skinUnlocked(skinView)){profile.skin=skinView;saveProfile();note('🍌 '+SKINS[skinView].name+' 선택!');}else note('🔒 코인 '+SKINS[skinView].need+'개 · 보유 '+profile.coins+'개');return;}
+      if(p.x>=130&&p.x<=590&&p.y>=380&&p.y<=700){titleSwipe={id:e.pointerId,x:p.x,y:p.y};return;} // swipe the character to browse skins
+    }
+    if(p.x>=163&&p.x<=557&&p.y>=946&&p.y<=1074&&(state!=='over'||performance.now()-overAt>800)){start();beginDrag(e,p,true);return;}
     if(state==='title'){titleMsg='▶ 시작하기를 눌러줘';titleMsgT=1.6;vibe(12);}
     else if(state==='over'){shareMsgTxt='버튼을 눌러줘';shareMsgT=1.6;vibe(12);}
     return; // hit box = pulse-max face (380×112 ×1.035): the pulsing edge used to be visible but dead; clear of chips (896), revive (919), title/share (1048), skin (1102)
   }
-  if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){rememberPointer(e,p,'second');setMuted(!muted);return;} // held mute finger can take over steering after the other thumb lifts
-  if(p.x>=252&&p.x<=328&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
+  if(p.x>=648&&p.x<=704&&p.y>=116&&p.y<=172){rememberPointer(e,p,'second');setMuted(!muted);return;} // held mute finger can take over steering after the other thumb lifts
+  if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
   const now=performance.now();
   if(lastTapInfo&&now-lastTapInfo.at<340&&Math.hypot(p.x-lastTapInfo.x,p.y-lastTapInfo.y)<135){tryDash(p);lastTapInfo=null;tapRing=null;}
   else if(lastTapInfo&&now-lastTapInfo.at>=340){lastTapInfo=null;tapRing=null;}
@@ -580,20 +580,29 @@ cv.addEventListener('pointermove',e=>{const held=activePointers.get(e.pointerId)
 cv.addEventListener('pointerup',e=>releasePointer(e,true));
 cv.addEventListener('pointercancel',e=>releasePointer(e,false));
 cv.addEventListener('lostpointercapture',e=>releasePointer(e,false));
+addEventListener('pointerup',e=>releasePointer(e,true)); // safety net: a release the canvas never sees must not strand menu ownership or a drag
+addEventListener('pointercancel',e=>releasePointer(e,false));
+const keyName=e=>{const c=e.code||''; // physical position, not the typed character: with a Korean IME active WASD arrives as ㅈㅁㄴㅇ and every shortcut/steering key used to be dead
+  if(/^Key[A-Z]$/.test(c))return c.slice(3).toLowerCase();
+  if(/^Digit[0-9]$/.test(c))return c.slice(5);
+  if(c==='ShiftLeft'||c==='ShiftRight')return 'shift';
+  if(c==='Space')return ' ';
+  return (e.key||'').toLowerCase();};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // browser/OS shortcuts (Ctrl+R, Ctrl+S, Alt+Arrow…) must never revive, share, change difficulty or steer
-  keys[e.key.toLowerCase()]=true;if(e.key==='Shift'&&!e.repeat)tryDash();
-  if(!e.repeat&&(e.key==='m'||e.key==='M')&&(state==='play'||paused)){audio();setMuted(!muted);return;}
-  if(!e.repeat&&state==='title'&&(e.key==='d'||e.key==='D')){audio();settings.mode=(settings.mode+1)%3;saveSettings();titleMsg='🎄 난이도 · '+mode().name;titleMsgT=2.6;return;}
-  if(!e.repeat&&state==='title'&&(e.key==='s'||e.key==='S')){audio();if(!cycleSkin()){const nx=SKINS.find(sk=>profile.coins<sk.need);titleMsg=nx?'🍌 '+nx.name+' · 코인 '+nx.need+'개부터':'🍌 스킨 전부 해금!';titleMsgT=2.6;}return;}
+  const k=keyName(e);keys[k]=true;if(k==='shift'&&!e.repeat)tryDash();
+  if(!e.repeat&&k==='m'&&(state==='play'||paused)){audio();setMuted(!muted);return;}
+  if(!e.repeat&&state==='title'&&(k==='arrowleft'||k==='arrowright')){audio();cycleSkinView(k==='arrowleft'?-1:1);return;}
+  if(!e.repeat&&state==='title'&&k==='d'){audio();settings.mode=(settings.mode+1)%3;saveSettings();titleMsg='🎄 난이도 · '+mode().name;titleMsgT=2.6;return;}
+  if(!e.repeat&&state==='title'&&k==='s'){audio();if(!cycleSkin()){const nx=SKINS.find(sk=>profile.coins<sk.need);titleMsg=nx?'🍌 '+nx.name+' · 코인 '+nx.need+'개부터':'🍌 스킨 전부 해금!';titleMsgT=2.6;}return;}
   if(!e.repeat&&state==='over'&&performance.now()-overAt>800){audio();
-    if((e.key==='r'||e.key==='R')&&!revived){revive();return;}
-    if(e.key==='t'||e.key==='T'){state='title';clearInput();return;}
-    if(e.key==='s'||e.key==='S'){shareResult();return;}}
-  if(choosing&&!e.repeat&&['1','2','3'].includes(e.key)){audio();pickUpgrade(Number(e.key)-1);return;}
-  if(!e.repeat&&(e.key==='p'||e.key==='P'||e.key==='Escape')&&state==='play'&&!choosing){if(paused){audio();paused=false;resumeT=.75;last=performance.now();}else{paused=true;clearInput();}} // holding P/Esc toggles once, not at key-repeat rate
-  if((e.key===' '||e.key==='Enter')&&state!=='play'&&!e.repeat&&(state!=='over'||performance.now()-overAt>800))start();
-  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+    if(k==='r'&&!revived){revive();return;}
+    if(k==='t'){state='title';clearInput();return;}
+    if(k==='s'){shareResult();return;}}
+  if(choosing&&!e.repeat&&['1','2','3'].includes(k)){audio();pickUpgrade(Number(k)-1);return;}
+  if(!e.repeat&&(k==='p'||k==='escape')&&state==='play'&&!choosing){if(paused){audio();paused=false;resumeT=.75;last=performance.now();}else{paused=true;clearInput();}} // holding P/Esc toggles once, not at key-repeat rate
+  if((k===' '||k==='enter')&&state!=='play'&&!e.repeat&&(state!=='over'||performance.now()-overAt>800))start();
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();});
+addEventListener('keyup',e=>keys[keyName(e)]=false);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptPause();});
 addEventListener('blur',interruptPause);
 addEventListener('pagehide',interruptPause);
@@ -647,7 +656,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(secondTapFx){secondTapFx.t-=dt;if(secondTapFx.t<=0)secondTapFx=null;}
   if(state!=='play')return;
 
-  survive+=dt;ghostT-=dt;if(ghostT<=0){ghostT=.25;if(ghostRec.length<2400)ghostRec.push([Math.round(survive*100)/100,Math.round(P.x)]);}if(!bossWarned&&!boss&&nextBoss-survive<=5&&nextBoss-survive>0){bossWarned=true;popup(W/2,360,'👑 곧 눈사람 왕! 캔디를 챙기세요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}const hazardBusy=windWarn>0||windT>0||strikes.length>0||snowballs.length>0||gates.length>0; // major transitions wait out an active hazard event instead of stacking boss entry / upgrade return on top of blizzard push, icicle impacts, a snowball lane or a gate line
+  survive+=dt;if(!bossWarned&&!boss&&nextBoss-survive<=5&&nextBoss-survive>0){bossWarned=true;popup(W/2,360,'👑 곧 눈사람 왕! 캔디를 챙기세요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}const hazardBusy=windWarn>0||windT>0||strikes.length>0||snowballs.length>0||gates.length>0; // major transitions wait out an active hazard event instead of stacking boss entry / upgrade return on top of blizzard push, icicle impacts, a snowball lane or a gate line
   if(survive>=nextBoss&&!boss&&!hazardBusy){nextBoss+=90;bossWarned=false;lastEvent=survive;spawnBoss();}if(!upgradeWarned&&!choosing&&!boss&&nextUpgrade-survive<=5&&nextUpgrade-survive>0){upgradeWarned=true;popup(W/2,360,'⬆️ 곧 강화 선택! 안전한 곳으로','#ffe9a8',true);beep(1319,.12,'triangle',.06,262);}if(survive>=nextUpgrade&&!choosing&&!boss&&!hazardBusy){openUpgrade();}dist+=speed*dt/46;score+=(dt*18+speed*dt*.10)*scoreMult*mode().score*(feverT>0?2:1)*(1+Math.min(nearChain,10)*.05);
   const ms=Math.floor(survive/30);
   if(ms>milestone){milestone=ms;setBanner(ms*30+'초 생존!','속도 ×'+(gameSpeed()/300).toFixed(1)+' — 계속 버티세요',1.6,1);beep(988,.18,'triangle',.12,220);}
@@ -948,8 +957,8 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       for(let i=0;i<5;i++)items.push({kind:i===2?'star':'candy',x:gx+Math.sin(i)*36,y:-70-i*105,r:30,ph:i});}}
   if(wallGap){wallGap.t-=dt;if(wallGap.t<=0||!items.some(i=>i.wall))wallGap=null;}
   pendingSpawns=pendingSpawns.filter(p=>{p.t-=dt;if(p.t<=0){makeEnemy(p);return false;}return true;});
-  spawnE-=dt;const breathe=(survive%45)>41;if(spawnE<=0){if(!breathe&&!boss&&enemies.length+pendingSpawns.length<enemyCap())spawnEnemy();spawnE=Math.max(.30,1.25-.85*diff())*mode().spawn/pressure/(1+overdrive()*.05)*rnd(.75,1.25)*(breathe?2.2:1);}
-  spawnO-=dt;if(spawnO<=0){if(!boss&&windT<=0&&!breathe)spawnObstacle();spawnO=Math.max(.62,1.7-1.0*diff())/pressure*rnd(.8,1.3);}
+  spawnE-=dt;const breathe=(survive%45)>41;if(spawnE<=0){if(!breathe&&!boss&&enemies.length+pendingSpawns.length<enemyCap())spawnEnemy();spawnE=Math.max(.24,.92-.62*diff())*mode().spawn/pressure/(1+overdrive()*.05)*rnd(.75,1.25)*(breathe?2.2:1);}
+  spawnO-=dt;if(spawnO<=0){if(!boss&&windT<=0&&!breathe)spawnObstacle();spawnO=Math.max(.5,1.25-.75*diff())/pressure*rnd(.8,1.3);}
   spawnI-=dt;if(spawnI<=0){spawnItem();spawnI=rnd(5,8)*pressure;} // struggling player gets help items sooner
 
   /* banana peels scroll with the road; enemies that step on one slip and stop attacking */
@@ -1047,7 +1056,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
           baitFx={x:e.bait.x,y:e.bait.y,t:.7};
           popup(P.x,P.y-178,'🎯 조준 유인 ×'+baitLv+'! +'+pts,'#7ee2ff',true);
           burst(e.bait.x,e.bait.y,'#7ee2ff',24,320);beep(880,.16,'triangle',.1,440);vibe(24);}
-        e.bait=null;e.fire=e.type==='boss'?Math.max(.95,1.7-bossLv*.12):Math.max(.82,2.3-1.15*diff())*mode().spawn/pressure/(1+overdrive()*.04)*rnd(.85,1.2);}
+        e.bait=null;e.fire=e.type==='boss'?Math.max(.85,1.5-bossLv*.12):Math.max(.62,1.75-.95*diff())*mode().spawn/pressure/(1+overdrive()*.04)*rnd(.85,1.2);}
       else{e.volleyWait=true;e.fire=.18;}} // bullet budget full: retry shortly, do not consume a volley turn
     {const fd=Math.hypot(e.x-P.x,e.y-P.y);if(e.type!=='boss')e.minD=Math.min(e.minD==null?1e9:e.minD,fd);
      const passed=e.y>P.y+90||(e.pat==='cross'&&(e.x<-90||e.x>W+90));
@@ -1617,7 +1626,6 @@ function drawPlayer(){
   ctx.restore();
   }
   ctx.restore();ctx.globalAlpha=1;
-  if(state==='play'&&dangerT>.25){ctx.save();ctx.translate(P.x,P.y);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,8,0,TAU);ctx.fill();ctx.fillStyle='#ff4d6d';ctx.beginPath();ctx.arc(0,0,4.5,0,TAU);ctx.fill();ctx.restore();}
   if(shield>0){ctx.save();ctx.translate(P.x,P.y);
     ctx.strokeStyle='rgba(126,226,255,.30)';ctx.lineWidth=2;ctx.setLineDash([30,16]);ctx.lineDashOffset=-t*46;
     ctx.shadowColor='#7ee2ff';ctx.shadowBlur=3;
@@ -1887,10 +1895,6 @@ function drawItem(it){
     ctx.strokeStyle='#ff4d6d';ctx.lineWidth=6;ctx.setLineDash([10,8]);ctx.lineDashOffset=-t*90;
     ctx.beginPath();ctx.arc(it.x,it.y,58+Math.sin(t*8)*5,0,TAU);ctx.stroke();ctx.setLineDash([]);
     text('▼!',clamp(it.x,118,W-118),Math.min(it.y-76,1132),25,'#c9184a','center',900);ctx.restore();}
-  if(it.safe){ctx.save();ctx.strokeStyle='rgba(87,230,169,.85)';ctx.lineWidth=5;ctx.setLineDash([14,11]);ctx.lineDashOffset=-t*70;
-    ctx.beginPath();ctx.moveTo(it.x,Math.max(210,it.y-230));ctx.lineTo(it.x,it.y-56);ctx.stroke();ctx.setLineDash([]);
-    ctx.beginPath();ctx.arc(it.x,it.y,56+Math.sin(t*5+it.ph)*4,0,TAU);ctx.stroke();
-    labelChip('▼ 안전',it.x,Math.max(252,it.y-262),22,'rgba(24,140,90,.94)','#fff');ctx.restore();}
   if(it.kind!=='tree'){const bob0=Math.sin(t*4+it.ph)*7;ctx.save();
     ctx.fillStyle='rgba(22,38,96,.38)';ctx.beginPath();ctx.ellipse(it.x,it.y+46,34,10,0,0,TAU);ctx.fill();
     const halo=ctx.createRadialGradient(it.x,it.y+bob0,6,it.x,it.y+bob0,58);
@@ -2101,7 +2105,7 @@ function drawHUD(){
   {const _im=art('item_clock');if(_im){ctx.drawImage(_im,346,30,32,32);text(fmtTime(survive),430,47,30,'#ffd94d','center',900);}else text('⏱ '+fmtTime(survive),418,46,30,'#ffd94d','center',900);}
   text(Math.floor(dist)+'m ×'+(gameSpeed()/300).toFixed(1),418,80,24,'#fff','center',700);
   ctx.restore();
-  const hn=Math.max(3,lives),_hImg=art('hud_heart');for(let i=0;i<hn;i++){ctx.save();ctx.translate(622-(hn-1-i)*25.5,52); // 25px hearts on 25.5px centres: five lives fit 509..635 without touching each other, time panel (ends 502) or mute (648)
+  const hn=Math.max(3,lives),_hImg=art('hud_heart');for(let i=0;i<hn;i++){ctx.save();ctx.translate(42+i*27,140); // lives under the score panel (Temple Run corner grammar), clear of the centre status strip
     if(_hImg){ctx.globalAlpha=i<lives?1:.25;ctx.drawImage(_hImg,-12.5,-12.5,25,25);ctx.globalAlpha=1;}
     else{ctx.scale(.36,.36);ctx.fillStyle=i<lives?'#ff4d6d':'rgba(255,255,255,.25)';
     ctx.beginPath();ctx.moveTo(0,26);ctx.bezierCurveTo(-38,0,-26,-30,-10,-30);
@@ -2111,14 +2115,14 @@ function drawHUD(){
     if(i<lives){ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.ellipse(-13,-15,6,9,-.5,0,TAU);ctx.fill();}}
     ctx.restore();}
   // mute button: speaker glyph drawn on canvas (no OS emoji); same hit box (x>W-92, y<92) as before
-  candyChip(W-72,24,56,56,28,'#ff8fab','#fff');
-  ctx.save();ctx.translate(W-44,52);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-12,-4);ctx.lineTo(-6,-4);ctx.lineTo(3,-13);ctx.lineTo(3,13);ctx.lineTo(-6,4);ctx.lineTo(-12,4);ctx.closePath();ctx.fill();
+  candyChip(W-72,116,56,56,28,'#ff8fab','#fff');
+  ctx.save();ctx.translate(W-44,144);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-12,-4);ctx.lineTo(-6,-4);ctx.lineTo(3,-13);ctx.lineTo(3,13);ctx.lineTo(-6,4);ctx.lineTo(-12,4);ctx.closePath();ctx.fill();
   if(!muted){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.lineCap='round';for(const _r0 of[7,13]){ctx.beginPath();ctx.arc(5,0,_r0,-.95,.95);ctx.stroke();}}
   else{ctx.strokeStyle='#fff';ctx.lineWidth=3.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(8,-7);ctx.lineTo(19,7);ctx.moveTo(19,-7);ctx.lineTo(8,7);ctx.stroke();}
   ctx.restore();
   // pause button: two rounded bars; same hit box (246..326, y<104)
-  candyChip(252,24,76,56,28,'#38b6e8','#fff');
-  ctx.fillStyle='#fff';rr(277,39,9,26,4);ctx.fill();rr(291,39,9,26,4);ctx.fill();
+  candyChip(648,24,56,56,28,'#38b6e8','#fff');
+  ctx.fillStyle='#fff';rr(664,39,9,26,4);ctx.fill();rr(678,39,9,26,4);ctx.fill();
   // one merged status strip: only timers the player must act on
   const segs=[];
   if(shield>0)segs.push(['hud_shield','×'+shield]);
@@ -2129,7 +2133,7 @@ function drawHUD(){
     if(art('hud_shield')){ // icon strip: each timer reads as a sprite icon + value
       const sz=30,gap=6,sep=18;let inner=0;
       segs.forEach(sg=>{inner+=sz+gap+textW(sg[1],25,900);});inner+=sep*(segs.length-1);
-      const w=Math.min(W-160,inner+44),x0=W/2-w/2;
+      const w=Math.min(380,inner+44),x0=W/2-w/2;
       candyChip(x0,116,w,44,22,'rgba(90,60,160,.90)','#ffe9a8');
       ctx.save();ctx.beginPath();ctx.rect(x0+8,116,w-16,44);ctx.clip();
       let cx=x0+22;
@@ -2138,7 +2142,7 @@ function drawHUD(){
         if(i<segs.length-1){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(cx+sep/2,138,2.4,0,TAU);ctx.fill();cx+=sep;}});
       ctx.restore();
     }else{const label=segs.map(sg=>sg[0]==='hud_shield'?'🛡'+sg[1]:sg[0]==='hud_candy'?'🍬'+sg[1]:sg[0]==='hud_dash'?'💨'+sg[1]:'🍌'+sg[1]).join('  ·  ');
-      const w=Math.min(W-160,textW(label,25,900)+64);candyChip(W/2-w/2,116,w,44,22,'rgba(90,60,160,.90)','#ffe9a8');text(label,W/2,139,25,'#fff','center',900,w-36);}
+      const w=Math.min(380,textW(label,25,900)+64);candyChip(W/2-w/2,116,w,44,22,'rgba(90,60,160,.90)','#ffe9a8');text(label,W/2,139,25,'#fff','center',900,w-36);}
   }
   if(windWarnRow){const wy=bossWarn?276:222,bp=clamp(windBraceT/1.4,0,1);
     candyChip(198,wy,324,windT>0?58:42,21,windWarn>0?'rgba(232,130,20,.94)':'rgba(28,150,205,.94)','#bdefff');
@@ -2159,21 +2163,6 @@ function drawHUD(){
     ctx.save();ctx.globalAlpha=clamp(Math.min(survive*2,11-survive),0,1);
     candyChip(172,H-112,W-344,52,26,'rgba(90,60,160,.92)','#ffd94d');
     text(hint,W/2,H-85,27,'#fff');ctx.restore();}
-  if(tapRing&&state==='play'&&dashCd<=0){const f=clamp(tapRing.t/.34,0,1);
-    ctx.save();ctx.globalAlpha=.3+.45*f;ctx.strokeStyle='#ffe9a8';ctx.lineWidth=3.4;
-    ctx.beginPath();ctx.arc(tapRing.x,tapRing.y,22+30*f,0,TAU);ctx.stroke();
-    ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(tapRing.x,tapRing.y,5,0,TAU);ctx.fill();ctx.restore();}
-  if(secondTapFx&&state==='play'){const f=1-secondTapFx.t/.55;ctx.save();ctx.globalAlpha=.85*(1-f*.55);
-    ctx.strokeStyle=secondTapFx.fail?'#ff8a8a':'#7ee2ff';ctx.lineWidth=5;ctx.setLineDash([12,9]);ctx.lineDashOffset=-t*130;
-    ctx.beginPath();ctx.arc(secondTapFx.x,secondTapFx.y,30+44*f,0,TAU);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle=secondTapFx.fail?'rgba(110,25,35,.9)':'rgba(14,80,110,.9)';ctx.beginPath();ctx.arc(secondTapFx.x,secondTapFx.y,27,0,TAU);ctx.fill();
-    text(secondTapFx.fail?'⏳':'💨',secondTapFx.x,secondTapFx.y+1,30,'#fff');ctx.restore();}
-  if(drag){ // joystick visual where the thumb is
-    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=3;
-    ctx.beginPath();ctx.arc(drag.sx,drag.sy,54,0,TAU);ctx.stroke();
-    const dx=drag.cx-drag.sx,dy=drag.cy-drag.sy,d=Math.hypot(dx,dy)||1,m=Math.min(d,54);
-    ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();
-    ctx.arc(drag.sx+dx/d*m,drag.sy+dy/d*m,24,0,TAU);ctx.fill();}
 }
 function drawTitle(){
   const em=art('title_emblem');
@@ -2200,34 +2189,41 @@ function drawTitle(){
   text((dailyDone?'📅 도전 완료!':'📅 도전 · '+dailyGoal.txt)+(streak>=2?' 🔥'+streak+'일':''),530,254,22,'#fff','center',800);
   candyChip(W/2-210,284,420,40,20,'rgba(24,72,84,.88)','#a7f3d0');
   text('🎄 크리스마스 눈길 · '+mode().name,W/2,304,23,'#dcfce7','center',800);
-  // compact control chips (one row replaces the old 5-row instruction panel)
-  const chips=[['drag','드래그 이동'],['star','별 = 실드'],['candy','캔디 = 반격'],['buddy','눈친구']];
-  chips.forEach((c,i)=>{const x=16+i*174,y=850,w=166,h=46,cx=x+27,cy=y+h/2;
-    candyChip(x,y,w,h,23,'rgba(44,28,96,.88)','#ffd94d');
-    if(c[0]==='drag'){ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(cx,cy,12,0,TAU);ctx.stroke();ctx.fillStyle='#ffd94d';ctx.beginPath();ctx.arc(cx+3,cy-3,5,0,TAU);ctx.fill();}
-    else{const im=art(c[0]==='star'?'hud_star':c[0]==='candy'?'hud_candy':'buddy_snowman');if(im)ctx.drawImage(im,cx-15,cy-15,30,30);}
-    text(c[1],cx+19,cy+1,21,'#fff','left',800,x+w-cx-20);});
-  // start button — unchanged hit box: centre (W/2, 982), 380×112
+  // character stage (runner-game grammar: big character centre, arrows + dots,
+  // name plate with lock condition, one huge play button below)
+  {const names=['player_santa','player_rudolph','player_mint','player_gold'];
+   const bobY=Math.sin(t*2.6)*8;
+   for(const sd of[-1,1]){const idx=(skinView+sd+SKINS.length)%SKINS.length,im=art(names[idx]);
+     ctx.save();ctx.globalAlpha=.38;if(im)ctx.drawImage(im,W/2+sd*205-62,498+bobY*.5,124,124);ctx.restore();}
+   const im=art(names[skinView]),locked=!skinUnlocked(skinView);
+   ctx.save();if(locked&&ctx.filter!==undefined)ctx.filter='grayscale(85%)';
+   if(im)ctx.drawImage(im,W/2-150,410+bobY,300,300);else text('🍌',W/2,565+bobY,150,'#ffe9a8');
+   ctx.restore();
+   if(locked)text('🔒',W/2+112,462+bobY,52,'#fff');
+   candyChip(36,500,80,84,28,'rgba(44,28,96,.92)','#ffd94d');text('◀',76,544,44,'#ffe9a8','center',900);
+   candyChip(604,500,80,84,28,'rgba(44,28,96,.92)','#ffd94d');text('▶',644,544,44,'#ffe9a8','center',900);
+   panel(180,706,360,64,32,'rgba(44,28,96,.92)','#ffd94d');
+   text(locked?'🔒 '+SKINS[skinView].name+' · 🪙'+SKINS[skinView].need:SKINS[skinView].name+' ✓',W/2,739,29,'#ffe9a8','center',900);
+   for(let i=0;i<SKINS.length;i++){ctx.fillStyle=i===skinView?'#ffd94d':'rgba(255,255,255,.35)';
+     ctx.beginPath();ctx.arc(W/2+(i-(SKINS.length-1)/2)*34,792,i===skinView?9:6,0,TAU);ctx.fill();}
+   candyChip(150,818,420,44,22,'rgba(44,28,96,.88)','#ffd94d');
+   text('👆 드래그 이동 · 두 손가락 대시',W/2,841,23,'#fff','center',800);}
+  // start button: one huge play button under the character (pulse-max hit box 946..1074)
   const pulse=1+Math.sin(t*4)*.035;
-  ctx.save();ctx.translate(W/2,982);ctx.scale(pulse,pulse);
+  ctx.save();ctx.translate(W/2,1010);ctx.scale(pulse,pulse);
   ctx.save();ctx.shadowColor='rgba(244,63,53,.6)';ctx.shadowBlur=30;ctx.shadowOffsetY=10;
   candyBtn(-190,-56,380,112,56,['#ff9e7a','#f43f35','#c81e1e','#7a0f0f']);ctx.restore();
   text('▶  시작하기',0,4,52,'#fff','center',900);ctx.restore();
-  // skin picker pill: tap area rect x 150..570, y 1098..1176 (handler matches)
-  candyChip(150,1102,420,72,36,'rgba(44,28,96,.90)','#ffd94d');
-  {const sk=art(['player_santa','player_rudolph','player_mint','player_gold'][profile.skin]||'player_santa');
-   if(sk)ctx.drawImage(sk,166,1108,58,58);else text('🍌',194,1138,32,'#ffe9a8');
-   text(curSkin().name+' · 탭해서 교체',394,1139,26,'#ffe9a8','center',800);}
-  // summary block: missions / best record / profile — one panel, no bare text, tap answers with full targets
-  panel(70,1184,580,88,24,'rgba(44,28,96,.88)','#ffd94d');
-  if(titleMsgT>0)text(titleMsg,W/2,1197,22,'#ffe9a8','center',800);else text('🎯 '+missions.map(m=>(m.k==='near'?'아슬':m.k==='item'?'아이템':'격추')+' '+Math.min(m.done,m.n)+'/'+m.n).join(' · '),W/2,1197,21,'#cfe2ff','center',700);
-  if(best>0)text('최고 '+fmtTime(bestTime)+' · '+best+'점',W/2,1220,25,'#ffd94d','center',800);
-  else text('아직 기록이 없어요 — 첫 도전!',W/2,1220,23,'#ffd94d','center',800);
-  if(profile.runs>0){const _t1=profile.runs+'판 · ',_t2=' '+profile.coins+' · '+mode().name,_w1=textW(_t1,21,700),_w2=textW(_t2,21,700),_iw=24,_tot=_w1+_iw+_w2;let _x=W/2-_tot/2;
-    text(_t1,_x,1244,21,'#bdefff','left',700,_w1+30);_x+=_w1;
-    {const _im=art('hud_coin');if(_im)ctx.drawImage(_im,_x,1232,24,24);else text('🪙',_x+12,1244,20,'#ffe9a8');}
-    _x+=_iw;text(_t2,_x,1244,21,'#bdefff','left',700,_w2+30);}
-  else text(mode().name,W/2,1244,21,'#bdefff','center',700);
+  // summary panel: missions / best / profile
+  panel(70,1096,580,148,24,'rgba(44,28,96,.88)','#ffd94d');
+  if(titleMsgT>0)text(titleMsg,W/2,1130,23,'#ffe9a8','center',800);else text('🎯 '+missions.map(m=>(m.k==='near'?'아슬':m.k==='item'?'아이템':'격추')+' '+Math.min(m.done,m.n)+'/'+m.n).join(' · '),W/2,1130,22,'#cfe2ff','center',700);
+  if(best>0)text('최고 '+fmtTime(bestTime)+' · '+best+'점',W/2,1172,27,'#ffd94d','center',800);
+  else text('아직 기록이 없어요 — 첫 도전!',W/2,1172,24,'#ffd94d','center',800);
+  if(profile.runs>0){const _t1=profile.runs+'판 · ',_t2=' '+profile.coins+' · '+mode().name,_w1=textW(_t1,22,700),_w2=textW(_t2,22,700),_iw=24,_tot=_w1+_iw+_w2;let _x=W/2-_tot/2;
+    text(_t1,_x,1212,22,'#bdefff','left',700,_w1+30);_x+=_w1;
+    {const _im=art('hud_coin');if(_im)ctx.drawImage(_im,_x,1200,24,24);else text('🪙',_x+12,1212,20,'#ffe9a8');}
+    _x+=_iw;text(_t2,_x,1212,22,'#bdefff','left',700,_w2+30);}
+  else text(mode().name,W/2,1212,22,'#bdefff','center',700);
 }function draw(){
   ctx.setTransform(renderScale,0,0,renderScale,0,0);
   ctx.save();
@@ -2315,12 +2311,6 @@ function drawTitle(){
       for(let i=0;i<6;i++){const a=st.ph+i*1.05;ctx.strokeStyle='rgba(189,239,255,.9)';ctx.lineWidth=4;ctx.lineCap='round';
         ctx.beginPath();ctx.moveTo(Math.cos(a)*18,Math.sin(a)*10);ctx.lineTo(Math.cos(a)*st.r*.82,Math.sin(a)*st.r*.46);ctx.stroke();}}
     ctx.restore();});
-  if(wallGap&&state==='play'){const gy=Math.min(...items.filter(i=>i.wall).map(i=>i.y),260);
-    ctx.save();ctx.globalAlpha=settings.calm?.75:.55+.25*Math.sin(t*7);
-    ctx.fillStyle='rgba(87,230,169,.13)';ctx.fillRect(wallGap.x-58,Math.max(238,gy-90),116,Math.max(0,P.y+92-Math.max(238,gy-90)));
-    ctx.strokeStyle='rgba(87,230,169,.9)';ctx.lineWidth=4;ctx.setLineDash([14,12]);ctx.lineDashOffset=-t*80;
-    ctx.beginPath();ctx.moveTo(wallGap.x-58,Math.max(238,gy-90));ctx.lineTo(wallGap.x-58,P.y+92);ctx.moveTo(wallGap.x+58,Math.max(238,gy-90));ctx.lineTo(wallGap.x+58,P.y+92);ctx.stroke();ctx.setLineDash([]);
-    ctx.globalAlpha=1;labelChip('▼',wallGap.x,Math.min(P.y-150,Math.max(446,gy+118)),23,'rgba(24,140,90,.94)','#fff');ctx.restore();}
   items.forEach(drawItem);
   aimSet=new Set(enemies.filter(e=>e.type!=='penguin'&&e.fire<.38&&e.y>40&&e.y<P.y-120).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y)).slice(0,2));
   pendingSpawns.forEach(p=>{const prog=clamp(1-p.t/.65,0,1),pulse=settings.calm?1:.75+.25*Math.sin(t*14);
@@ -2332,13 +2322,6 @@ function drawTitle(){
     text(p.type==='owl'?(p.fromLeft?'▶':'◀'):'▼',0,2,32,'#ff5a5a','center',900);
     text(p.type==='crow'?'🐦‍⬛':p.type==='bat'?'🦇':p.type==='owl'?'🦉':p.type==='penguin'?'🐧':'⛄',0,54,30,'#fff');
     ctx.restore();});
-  // core lane guide: the crit lane under the jewel is readable before you commit to it
-  if(state==='play'&&boss&&!boss.retreat&&weapon>0){const aligned=Math.abs(P.x-boss.x)<=85;
-    ctx.save();ctx.globalAlpha=aligned?.85:.38;ctx.fillStyle=aligned?'rgba(255,77,109,.13)':'rgba(255,77,109,.05)';
-    ctx.fillRect(boss.x-85,boss.y+96,170,Math.max(0,P.y-boss.y-40));
-    ctx.strokeStyle=aligned?'#ff4d6d':'rgba(255,122,156,.8)';ctx.lineWidth=aligned?4:3;ctx.setLineDash([14,12]);ctx.lineDashOffset=-t*80;
-    ctx.beginPath();ctx.moveTo(boss.x-85,boss.y+96);ctx.lineTo(boss.x-85,P.y+56);ctx.moveTo(boss.x+85,boss.y+96);ctx.lineTo(boss.x+85,P.y+56);ctx.stroke();ctx.setLineDash([]);
-    labelChip('💎',boss.x,P.y+158,22,aligned?'rgba(200,30,70,.95)':'rgba(120,40,80,.9)','#fff');ctx.restore();}
   enemies.forEach(drawEnemy);
   enemies.forEach(e=>{if(e.y<10){ctx.save();ctx.globalAlpha=.55+.4*Math.sin(t*10);text('▼',clamp(e.x,40,W-40),226,34,'#ff5a5a','center',900);ctx.restore();}});
   // danger trajectory: dashed forecast only when a shot is actually heading at the banana
@@ -2353,27 +2336,6 @@ function drawTitle(){
     ctx.fillStyle=miss<34?'#ff4d6d':'#ffb454';ctx.beginPath();ctx.arc(cx,cy,miss<34?11:8,0,TAU);ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.stroke();ctx.restore();
   });
-  // safe-lane hint: when the banana's lane is genuinely threatened, mark the safest lane
-  if(state==='play'&&!paused&&!choosing){
-    const lanes=[90,180,270,360,450,540,630],risk=lanes.map(()=>0);
-    const addRisk=(x,w,rad)=>{lanes.forEach((lx,i)=>{const d=Math.abs(lx-x);if(d<rad)risk[i]+=w*(1-d/rad);});};
-    shots.forEach(sh=>{if(sh.vy>40){const tt=(P.y-sh.y)/sh.vy;if(tt>=-.1&&tt<1.45)addRisk(sh.x+sh.vx*Math.max(0,tt),1.5-Math.max(0,tt)*.55,125);}});
-    items.forEach(it=>{if(it.kind==='tree'&&it.y>P.y-560&&it.y<P.y+80)addRisk(it.x,1.15,105);});
-    snowballs.forEach(sb=>{if(sb.y<P.y+90)addRisk(sb.x,1.5,145);});
-    strikes.forEach(st=>{if(st.t>-.05)addRisk(st.x,1.35,st.r+55);});
-    gates.forEach(gt=>{if(gt.y>P.y-520&&gt.y<P.y+90){addRisk(gt.x-gt.gap/2,1.2,95);addRisk(gt.x+gt.gap/2,1.2,95);}});
-    let best=0;lanes.forEach((lx,i)=>{if(risk[i]<risk[best]||(risk[i]===risk[best]&&Math.abs(lx-P.x)<Math.abs(lanes[best]-P.x)))best=i;});
-    let cur=0;lanes.forEach((lx,i)=>{if(Math.abs(lx-P.x)<Math.abs(lanes[cur]-P.x))cur=i;});
-    if(risk[cur]>.72&&risk[best]<risk[cur]-.42&&Math.abs(lanes[best]-P.x)>92){
-      const bx=lanes[best],pulse=.55+.35*Math.sin(t*7);
-      ctx.save();ctx.globalAlpha=pulse;
-      ctx.fillStyle='rgba(87,230,169,.15)';ctx.fillRect(bx-42,P.y-360,84,470);
-      ctx.strokeStyle='rgba(87,230,169,.9)';ctx.lineWidth=4;ctx.setLineDash([14,12]);ctx.lineDashOffset=-t*80;
-      ctx.beginPath();ctx.moveTo(bx-42,P.y-360);ctx.lineTo(bx-42,P.y+110);ctx.moveTo(bx+42,P.y-360);ctx.lineTo(bx+42,P.y+110);ctx.stroke();ctx.setLineDash([]);
-      ctx.globalAlpha=1;labelChip(bx<P.x?'◀':'▶',bx,P.y-318,23,'rgba(24,140,90,.94)','#fff');
-      ctx.restore();
-    }
-  }
   // enemy projectiles
   shots.forEach(s=>{ctx.save();ctx.strokeStyle=settings.cb?'rgba(255,255,255,.9)':'rgba(255,90,90,.45)';ctx.lineWidth=settings.cb?6:4;if(settings.cb)ctx.setLineDash([10,7]);ctx.beginPath();ctx.moveTo(s.x-s.vx*.09,s.y-s.vy*.09);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.setLineDash([]);ctx.translate(s.x,s.y);
     if(s.kind==='ice'){ctx.rotate(Math.atan2(s.vy,s.vx)+Math.PI/2);ctx.fillStyle='#6fc7f2';
@@ -2405,50 +2367,7 @@ function drawTitle(){
     const g=ctx.createRadialGradient(bs.x-6,bs.y-7,3,bs.x,bs.y,20);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#b9d4f5');
     ctx.fillStyle=g;ctx.shadowColor='#7ee2ff';ctx.shadowBlur=16;ctx.beginPath();ctx.arc(bs.x,bs.y,18,0,TAU);ctx.fill();
     ctx.shadowBlur=0;ctx.strokeStyle='#8fb3e8';ctx.lineWidth=3;ctx.stroke();ctx.restore();});
-  if(state==='play'){if(ghostBest&&ghostBest.length>8&&survive<bestTime){let gi=ghostBest.findIndex(g=>g[0]>=survive);if(gi>0){const g0=ghostBest[gi-1],g1=ghostBest[gi],gx=g0[1]+(g1[1]-g0[1])*clamp((survive-g0[0])/Math.max(.01,g1[0]-g0[0]),0,1);const _x=P.x,_y=P.y,_t=P.tilt,_f=P.flap;P.x=gx;P.y=980;P.tilt=0;ctx.globalAlpha=.34;drawPlayer();ctx.globalAlpha=1;P.x=_x;P.y=_y;P.tilt=_t;P.flap=_f;labelChip('👻 최고',gx,838,21,'rgba(50,80,160,.9)','#fff');}}drawBuddy();if(twinT>0){const _x=P.x,_y=P.y,_t=P.tilt;P.x=twin.x;P.y=twin.y;P.tilt=-_t;ctx.globalAlpha=twinT<1.2?(Math.floor(t*10)%2?.25:.65):.72;drawPlayer();ctx.globalAlpha=1;P.x=_x;P.y=_y;P.tilt=_t;ctx.save();ctx.strokeStyle='rgba(167,139,250,.58)';ctx.lineWidth=3;ctx.setLineDash([12,10]);ctx.lineDashOffset=-t*60;ctx.beginPath();ctx.arc(twin.x,twin.y-4,92,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.restore();labelChip('👥 '+Math.ceil(twinT),twin.x,twin.y-138,22,'rgba(110,70,200,.92)','#fff');}if(cocoaT>0){ctx.save();ctx.strokeStyle='rgba(255,160,80,.58)';ctx.lineWidth=3.4;ctx.setLineDash([16,12]);ctx.lineDashOffset=-t*70;ctx.beginPath();ctx.arc(P.x,P.y-4,98,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.restore();labelChip('☕ '+Math.ceil(cocoaT),P.x,P.y-144,22,'rgba(180,100,30,.92)','#fff');}const _mr=magnetR+(feverT>0?150:0)+(jumpT>0?170:0);if(_mr>195){ctx.save();ctx.strokeStyle='rgba(255,217,77,.20)';ctx.lineWidth=2.4;ctx.setLineDash([10,14]);ctx.lineDashOffset=t*46;ctx.beginPath();ctx.arc(P.x,P.y-4,Math.min(_mr,300),0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.restore();}if(recoverT>0){const rp=clamp(recoverT/1.6,0,1);ctx.save();ctx.globalAlpha=.22+.34*rp;ctx.fillStyle='rgba(87,230,169,.08)';ctx.beginPath();ctx.arc(P.x,P.y-4,270,0,TAU);ctx.fill();ctx.strokeStyle='#57e6a9';ctx.lineWidth=3.5;ctx.setLineDash([18,12]);ctx.lineDashOffset=-t*70;ctx.beginPath();ctx.arc(P.x,P.y-4,270,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;labelChip('🫧 회복',P.x,P.y-292,22,'rgba(24,140,90,.92)','#fff');ctx.restore();}if(returnT>0){ctx.save();ctx.globalAlpha=.24+.30*clamp(returnT/1.1,0,1);ctx.strokeStyle='#ffd94d';ctx.lineWidth=3.5;ctx.setLineDash([16,12]);ctx.lineDashOffset=t*70;ctx.beginPath();ctx.arc(P.x,P.y-4,240,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;labelChip('↩ 복귀',P.x,P.y+272,22,'rgba(170,120,10,.92)','#fff');ctx.restore();}if(reviveT>0){ctx.save();ctx.globalAlpha=.22+.32*clamp(reviveT/2.5,0,1);ctx.fillStyle='rgba(255,217,77,.07)';ctx.beginPath();ctx.arc(P.x,P.y-4,300,0,TAU);ctx.fill();ctx.strokeStyle='#ffd94d';ctx.lineWidth=4;ctx.setLineDash([22,13]);ctx.lineDashOffset=-t*80;ctx.beginPath();ctx.arc(P.x,P.y-4,300,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;labelChip('🍌 부활 '+reviveT.toFixed(1),P.x,P.y-322,22,'rgba(170,120,10,.92)','#fff');ctx.restore();}drawPlayer();}
-  // drag target marker: the finger often covers the banana, so show where it is heading
-  if(state==='play'&&!paused&&!choosing){const steering=!!(drag||keys['arrowright']||keys['arrowleft']||keys['arrowup']||keys['arrowdown']||keys['w']||keys['a']||keys['s']||keys['d']); // idle dash preview: even with thumbs off, the next dash direction (lastDir) stays readable, faintly
-    const td=Math.hypot(P.tx-P.x,P.ty-P.y);
-    if(drag&&td>36){const pulse=.72+.28*Math.sin(t*9);
-      ctx.save();ctx.globalAlpha=pulse;
-      ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=7;ctx.setLineDash([4,18]);ctx.lineCap='round';ctx.lineDashOffset=-t*90;
-      ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(P.tx,P.ty);ctx.stroke();
-      ctx.strokeStyle='rgba(87,230,169,.95)';ctx.lineWidth=4;
-      ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(P.tx,P.ty);ctx.stroke();ctx.setLineDash([]);
-      ctx.shadowColor='#57e6a9';ctx.shadowBlur=16;ctx.strokeStyle='#57e6a9';ctx.lineWidth=5;
-      ctx.beginPath();ctx.arc(P.tx,P.ty,30,0,TAU);ctx.stroke();
-      ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(P.tx,P.ty,7,0,TAU);ctx.fill();
-      ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=4;ctx.lineCap='round';
-      for(const [dx,dy] of [[-46,0],[46,0],[0,-46],[0,46]]){ctx.beginPath();ctx.moveTo(P.tx+dx*.72,P.ty+dy*.72);ctx.lineTo(P.tx+dx,P.ty+dy);ctx.stroke();}
-      ctx.restore();}
-    /* dash landing preview: second-finger dash fires along the drag direction, so while
-       steering show exactly where it would land. Cyan = clear, red = a shot/tree/strike/
-       enemy is predicted there just after the dash invulnerability ends. */
-    if(dashT<=0&&dashCd<=.38){
-      let dx=P.tx-P.x,dy=P.ty-P.y;if(Math.hypot(dx,dy)<=24){dx=lastDir.x;dy=lastDir.y;}
-      const land=dashLanding(dx,dy),lx=land.x,ly=land.y;
-      const wallShort=land.dist<110; // only a corner can still shorten the dash after the wall slide — warn for that case
-      let danger=false;
-      for(const sh of shots){const v2=sh.vx*sh.vx+sh.vy*sh.vy;if(!v2)continue;
-        const tt=((lx-sh.x)*sh.vx+(ly-sh.y)*sh.vy)/v2;
-        if(tt>.30&&tt<.85&&Math.hypot(lx-(sh.x+sh.vx*tt),ly-(sh.y+sh.vy*tt))<50){danger=true;break;}}
-      if(!danger)for(const st of strikes){if(!st.hit&&st.t>.30&&st.t<.95&&Math.hypot(lx-st.x,ly-(st.y+gameSpeed()*.92*st.t))<st.r){danger=true;break;}}
-      if(!danger)for(const it of items){if(it.kind==='tree'&&Math.hypot(lx-it.x,ly-(it.y+gameSpeed()*.35))<58){danger=true;break;}}
-      if(!danger)for(const e of enemies){if(Math.hypot(lx-e.x,ly-e.y)<78){danger=true;break;}}
-      const col=danger?'#ff5a5a':(wallShort||land.slid)?'#ffb347':'#7ee2ff';
-      ctx.save();ctx.globalAlpha=steering?.92:.62;ctx.strokeStyle=col;ctx.lineWidth=5;ctx.lineCap='round';
-      ctx.setLineDash([14,12]);ctx.lineDashOffset=-t*110;ctx.shadowColor=col;ctx.shadowBlur=14;
-      ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(lx,ly);ctx.stroke();ctx.setLineDash([]);
-      if(land.slid){ctx.globalAlpha*=.55;ctx.beginPath();ctx.arc(land.gx,land.gy,30,0,TAU);ctx.stroke();
-        ctx.beginPath();ctx.moveTo(land.gx-16,land.gy-16);ctx.lineTo(land.gx+16,land.gy+16);ctx.moveTo(land.gx+16,land.gy-16);ctx.lineTo(land.gx-16,land.gy+16);ctx.stroke();ctx.globalAlpha=steering?.92:.62;}
-      ctx.beginPath();ctx.arc(lx,ly,43,0,TAU);ctx.stroke();
-      ctx.shadowBlur=0;ctx.fillStyle=col;ctx.beginPath();ctx.arc(lx,ly,8,0,TAU);ctx.fill();
-      const la=Math.atan2(ly-P.y,lx-P.x);
-      for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(lx,ly);
-        ctx.lineTo(lx-Math.cos(la+s*.48)*34,ly-Math.sin(la+s*.48)*34);ctx.stroke();}
-      ctx.restore();
-      if(danger||wallShort||land.slid)labelChip(danger?'⚠ 위험':wallShort?'🧱 짧음':'🧱 꺾기',lx,wallShort?ly+122:ly-86,22,danger?'rgba(200,30,50,.95)':'rgba(190,110,20,.95)','#fff');}
-  }
+  if(state==='play'){drawBuddy();if(twinT>0){const _x=P.x,_y=P.y,_t=P.tilt;P.x=twin.x;P.y=twin.y;P.tilt=-_t;ctx.globalAlpha=twinT<1.2?(Math.floor(t*10)%2?.25:.65):.72;drawPlayer();ctx.globalAlpha=1;P.x=_x;P.y=_y;P.tilt=_t;}drawPlayer();}
   waves.forEach(w=>{ctx.save();ctx.globalAlpha=clamp(w.t*.8,0,.34);
     ctx.strokeStyle='#ffd94d';ctx.lineWidth=4;
     ctx.beginPath();ctx.arc(w.x,w.y,w.r,0,TAU);ctx.stroke();ctx.restore();});
@@ -2465,18 +2384,6 @@ function drawTitle(){
   if(flash>0){ctx.fillStyle='rgba(255,70,70,'+(flash*((settings.calm||REDUCED)?.08:.45))+')';ctx.fillRect(0,0,W,H);} // calm-flash: hit feedback stays, full-screen strobe goes
   if(hitDirT>0&&state==='play'){const a=clamp(hitDirT/.95,0,1),col=hitShield?'126,226,255':'255,70,70';
     ctx.save();ctx.globalAlpha=a;
-    // wedge arc on the side the hit came from + arrowhead pointing outward to the source
-    ctx.lineCap='round';ctx.shadowColor='rgba('+col+',.9)';ctx.shadowBlur=18;
-    ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=25;
-    ctx.beginPath();ctx.arc(P.x,P.y,106,hitAng-.58,hitAng+.58);ctx.stroke();
-    ctx.strokeStyle='rgba('+col+',.97)';ctx.lineWidth=16;
-    ctx.beginPath();ctx.arc(P.x,P.y,106,hitAng-.58,hitAng+.58);ctx.stroke();
-    const ax=P.x+Math.cos(hitAng)*146,ay=P.y+Math.sin(hitAng)*146;
-    ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=6;ctx.fillStyle='rgba('+col+',.97)';ctx.beginPath();
-    ctx.moveTo(ax+Math.cos(hitAng)*27,ay+Math.sin(hitAng)*27);
-    ctx.lineTo(ax+Math.cos(hitAng+2.55)*23,ay+Math.sin(hitAng+2.55)*23);
-    ctx.lineTo(ax+Math.cos(hitAng-2.55)*23,ay+Math.sin(hitAng-2.55)*23);
-    ctx.closePath();ctx.fill();ctx.stroke();
     // screen-edge glow on that side so it reads even in peripheral vision
     const ex=clamp(P.x+Math.cos(hitAng)*W*.62,0,W),ey=clamp(P.y+Math.sin(hitAng)*H*.62,0,H);
     const eg=ctx.createRadialGradient(ex,ey,0,ex,ey,340);eg.addColorStop(0,'rgba('+col+','+(.20*a)+')');eg.addColorStop(1,'rgba('+col+',0)');
@@ -2495,15 +2402,18 @@ function drawTitle(){
       text(String(i+1),579,y-34,24,'#5b3200','center',900);
       text(u.icon,174,y+2,52,'#fff');text(u.name,242,y-24,38,'#fff','left',900);text(u.desc,242,y+30,27,'#eaf6ff','left',700);});}
   if(paused){ctx.fillStyle='rgba(43,18,74,.66)';ctx.fillRect(0,0,W,H);
-    panel(90,330,W-180,820,36,'#8b5cc9','#ffd94d');
-    text('⏸ 일시정지',W/2,430,64,'#fff','center',900);
-    text(pauseMsgT>0?'버튼을 눌러줘':fmtTime(survive)+' · '+Math.floor(score)+'점',W/2,500,30,'#bdefff','center',700);
-    [['감도 '+(settings.sens===0.95?'낮음':settings.sens===1.28?'보통':'높음'),191],['흔들림 '+(settings.shake?'켬':'끔'),366],['진동 '+(settings.haptics?'켬':'끔'),535]].forEach((c,i)=>{candyChip(c[1]-82,528,164,54,27,['#38b6e8','#ff8fab','#34c759'][i],'#fff');text(c[0],c[1],557,25,'#fff','center',800);});
-    [['난이도 '+mode().name,191],['색약 '+(settings.cb?'켬':'끔'),366],['번쩍임 '+(settings.calm?'끔':'켬'),535]].forEach((c,i)=>{candyChip(c[1]-82,586,164,50,25,['#ffb703','#a06cd5','#ff7a6b'][i],'#fff');text(c[0],c[1],612,22,'#fff','center',800);});
-     [['▶  계속',695,['#ff9e7a','#f43f35','#c81e1e','#7a0f0f']],['↻  처음부터',820,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']],['🏠  타이틀로',945,['#ffb3d9','#ff5c9e','#d6336c','#7a1440']]].forEach(b=>{
-      candyBtn(W/2-210,b[1]-58,420,116,58,b[2]);
-      text(b[0],W/2,b[1]+4,42,'#fff','center',900);});
-    candyChip(240,1038,240,68,34,'rgba(44,28,96,.92)','#ffd94d');text(muted?'🔇 소리':'🔊 소리',W/2,1072,32,'#ffe9a8','center',800);}
+    panel(90,290,W-180,800,36,'#8b5cc9','#ffd94d');
+    text('⏸ 일시정지',W/2,392,64,'#fff','center',900);
+    text(pauseMsgT>0?'버튼을 눌러줘':fmtTime(survive)+' · '+Math.floor(score)+'점',W/2,458,30,'#bdefff','center',700);
+    [['감도 '+(settings.sens===0.95?'낮음':settings.sens===1.28?'보통':'높음'),191],['흔들림 '+(settings.shake?'켬':'끔'),366],['진동 '+(settings.haptics?'켬':'끔'),535]].forEach((c,i)=>{candyChip(c[1]-82,492,164,54,27,['#38b6e8','#ff8fab','#34c759'][i],'#fff');text(c[0],c[1],520,25,'#fff','center',800);});
+    [['난이도 '+mode().name,191],['색약 '+(settings.cb?'켬':'끔'),366],['번쩍임 '+(settings.calm?'끔':'켬'),535]].forEach((c,i)=>{candyChip(c[1]-82,554,164,50,25,['#ffb703','#a06cd5','#ff7a6b'][i],'#fff');text(c[0],c[1],580,22,'#fff','center',800);});
+    candyBtn(150,632,420,116,58,['#ff9e7a','#f43f35','#c81e1e','#7a0f0f']);
+    text('▶  계속',W/2,694,46,'#fff','center',900);
+    candyBtn(110,772,240,108,54,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']);
+    text('↻ 처음부터',230,830,34,'#fff','center',900);
+    candyBtn(370,772,240,108,54,['#ffb3d9','#ff5c9e','#d6336c','#7a1440']);
+    text('🏠 타이틀로',490,830,34,'#fff','center',900);
+    candyChip(240,916,240,68,34,'rgba(44,28,96,.92)','#ffd94d');text(muted?'🔇 소리':'🔊 소리',W/2,951,32,'#ffe9a8','center',800);}
   if(banner&&state==='play'&&!paused&&!choosing){const a=clamp(banner.t,0,1);
     const by=boss&&(windWarn>0||windT>0)?352:boss?284:(windWarn>0||windT>0)?292:284;
     ctx.globalAlpha=a*.88;panel(142,by,W-284,62,24,'rgba(150,80,200,.88)','rgba(255,217,77,.8)');ctx.globalAlpha=a;
@@ -2522,11 +2432,12 @@ function drawTitle(){
     
     panel(96,424,W-192,400,30,'#7b4bb7','#ffd94d');
     text('⏱ '+fmtTime(survive),W/2,516,76,'#ffd94d','center',900);
-    text(Math.floor(score)+'점 · '+Math.floor(dist)+'m · 격추 '+kills,W/2,584,28,'#fff','center',700);
-    text(newBestTime?'🏆 최고 기록!':'최고까지 '+Math.max(1,Math.ceil(bestTime-survive))+'초',W/2,626,27,'#ffe9a8','center',800);
-    if(deathCause)text('💥 '+deathCause,W/2,664,24,'#ffb3ab','center',800);
-    text(deathTip(),W/2,696,22,'#bdefff','center',700);
-    text('✨ 아슬 ×'+runMaxNear+' · 🪙 ×'+runMaxCoin+' · 🔥 '+runFever,W/2,728,22,'#ffe9a8','center',800);
+    text('점수 '+Math.floor(score),212,580,27,'#fff','center',800);text('거리 '+Math.floor(dist)+'m',508,580,27,'#fff','center',800);
+    text('격추 '+kills,212,620,25,'#eaf6ff','center',700);text('아슬 ×'+runMaxNear,508,620,25,'#eaf6ff','center',700);
+    text('🪙 ×'+runMaxCoin,212,658,25,'#ffe9a8','center',700);text('🔥 피버 '+runFever,508,658,25,'#ffe9a8','center',700);
+    text(newBestTime?'🏆 최고 기록!':'최고까지 '+Math.max(1,Math.ceil(bestTime-survive))+'초',W/2,700,26,'#ffe9a8','center',800);
+    if(deathCause)text('💥 '+deathCause,W/2,736,23,'#ffb3ab','center',800);
+    else text(deathTip(),W/2,736,22,'#bdefff','center',700);
     {const ng=nextGoal();text(ng.label,W/2,762,23,'#a7f3d0','center',900);
      ctx.fillStyle='rgba(255,255,255,.18)';rr(156,782,W-312,14,7);ctx.fill();
      ctx.fillStyle='#57e6a9';if(ng.frac>0){rr(156,782,Math.max(14,(W-312)*ng.frac),14,7);ctx.fill();}}
@@ -2570,7 +2481,7 @@ requestAnimationFrame(frame);
 /* local-only demo hooks for screenshot verification */
 const isLocal=location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname);
 const demo=isLocal?new URLSearchParams(location.search).get('demo'):null;
-if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss'||demo==='fever'||demo==='wind'||demo==='gift'||demo==='pause'||demo==='danger'||demo==='peel'||demo==='buddy'||demo==='face'||demo==='skin'||demo==='ring'||demo==='owl'||demo==='ice'||demo==='ornament'||demo==='sleigh'||demo==='snowball'||demo==='gate'||demo==='penguin'||demo==='daily'||demo==='ach'||demo==='diff'||demo==='streak'||demo==='adapt'||demo==='wave'||demo==='dashclear'||demo==='clock'||demo==='pad'||demo==='strike'||demo==='cb'||demo==='twin'||demo==='cocoa'||demo==='pity'||demo==='bossretreat'||demo==='crisp'||demo==='resume'||demo==='magnet'||demo==='safe'||demo==='bullet'||demo==='hitdir'||demo==='invuln'||demo==='safelane'||demo==='calm'||demo==='pitch'||demo==='combo'||demo==='incoming'||demo==='dashguard'||demo==='ghost'||demo==='leaving'||demo==='dashready'||demo==='weaponend'||demo==='upgradewarn'||demo==='bosswarn'||demo==='feverend'||demo==='clean'||demo==='focus'||demo==='perfectdash'||demo==='earshot'||demo==='clutch'||demo==='shieldburst'||demo==='overcharge'||demo==='killchain'||demo==='riskgrab'||demo==='peelchain'||demo==='buddytoss'||demo==='thread'||demo==='edge'||demo==='weave'||demo==='frontline'||demo==='nodash'||demo==='hudfix'||demo==='landing'||demo==='coinperfect'||demo==='mix'||demo==='headwind'||demo==='bait'||demo==='still'||demo==='flyby'||demo==='target'||demo==='snap'||demo==='century'||demo==='budget'||demo==='spawnwarn'||demo==='wallgap'||demo==='recover'||demo==='safedrop'||demo==='return'||demo==='volley'||demo==='finisher'||demo==='aimassist'||demo==='splitshot'||demo==='intercept'||demo==='lastextend'||demo==='finale'||demo==='piercechain'||demo==='feverblast'||demo==='embersweep'||demo==='dashcoins'||demo==='dashbuffer'||demo==='secondtap'||demo==='dashpreview'||demo==='dashkeys'||demo==='dashidle'||demo==='dashslide'||demo==='tackle'||demo==='bowling'||demo==='bowlstrike'||demo==='stunfinish'||demo==='stuntimer'||demo==='lastcall'||demo==='wakegrace'||demo==='regrog'||demo==='ccshield'||demo==='popstack'||demo==='bannerq'||demo==='perf'||demo==='interrupt'||demo==='savefix'||demo==='settle'||demo==='revive'||demo==='upgradechoice'||demo==='bosssafe'||demo==='nextgoal'||demo==='gradeup'||demo==='overdrive'||demo==='bosscore'||demo==='corecrack'||demo==='hudmax'){
+if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss'||demo==='fever'||demo==='wind'||demo==='gift'||demo==='pause'||demo==='danger'||demo==='peel'||demo==='buddy'||demo==='face'||demo==='skin'||demo==='ring'||demo==='owl'||demo==='ice'||demo==='ornament'||demo==='sleigh'||demo==='snowball'||demo==='gate'||demo==='penguin'||demo==='daily'||demo==='ach'||demo==='diff'||demo==='streak'||demo==='adapt'||demo==='wave'||demo==='dashclear'||demo==='clock'||demo==='pad'||demo==='strike'||demo==='cb'||demo==='twin'||demo==='cocoa'||demo==='pity'||demo==='bossretreat'||demo==='crisp'||demo==='resume'||demo==='magnet'||demo==='safe'||demo==='bullet'||demo==='hitdir'||demo==='invuln'||demo==='safelane'||demo==='calm'||demo==='pitch'||demo==='combo'||demo==='incoming'||demo==='dashguard'||demo==='leaving'||demo==='dashready'||demo==='weaponend'||demo==='upgradewarn'||demo==='bosswarn'||demo==='feverend'||demo==='clean'||demo==='focus'||demo==='perfectdash'||demo==='earshot'||demo==='clutch'||demo==='shieldburst'||demo==='overcharge'||demo==='killchain'||demo==='riskgrab'||demo==='peelchain'||demo==='buddytoss'||demo==='thread'||demo==='edge'||demo==='weave'||demo==='frontline'||demo==='nodash'||demo==='hudfix'||demo==='landing'||demo==='coinperfect'||demo==='mix'||demo==='headwind'||demo==='bait'||demo==='still'||demo==='flyby'||demo==='target'||demo==='snap'||demo==='century'||demo==='budget'||demo==='spawnwarn'||demo==='wallgap'||demo==='recover'||demo==='safedrop'||demo==='return'||demo==='volley'||demo==='finisher'||demo==='aimassist'||demo==='splitshot'||demo==='intercept'||demo==='lastextend'||demo==='finale'||demo==='piercechain'||demo==='feverblast'||demo==='embersweep'||demo==='dashcoins'||demo==='dashbuffer'||demo==='secondtap'||demo==='dashpreview'||demo==='dashkeys'||demo==='dashidle'||demo==='dashslide'||demo==='tackle'||demo==='bowling'||demo==='bowlstrike'||demo==='stunfinish'||demo==='stuntimer'||demo==='lastcall'||demo==='wakegrace'||demo==='regrog'||demo==='ccshield'||demo==='popstack'||demo==='bannerq'||demo==='perf'||demo==='interrupt'||demo==='savefix'||demo==='settle'||demo==='revive'||demo==='upgradechoice'||demo==='bosssafe'||demo==='nextgoal'||demo==='gradeup'||demo==='overdrive'||demo==='bosscore'||demo==='corecrack'||demo==='hudmax'){
   if(demo==='killchain'){nextWind=9999;killChain=4;killChainT=2.2;weapon=6;enemies.push({type:'crow',pat:'sweep',x:520,y:560,hp:1,vx:0,vy:180,ph:1,fire:9,t:1,flash:0,diving:0,homeX:520});banner={txt:'🎯 격추 체인 ×4!',sub:'2.8초 안에 이어 잡으면 점수 배율이 올라가요',t:9};freezeDemo=true;}
   start();banner=null;milestone=2;nextUpgrade=9999;themeIdx=1;score=2450;dist=386;survive=74;lives=3;shield=demo==='shield'?1:1;weapon=6;
   P.x=P.tx=360;P.y=P.ty=900;
@@ -2625,7 +2536,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
   if(demo==='resume'){resumeT=.75;banner={txt:'⏸ 일시정지 해제',sub:'0.75초 준비 시간 뒤 다시 달려요',t:9};freezeDemo=true;}
   if(demo==='magnet'){nextWind=9999;magnetR=300;feverT=4;for(let i=0;i<6;i++)items.push({kind:'coin',x:120+i*96,y:620+Math.sin(i*1.7)*90,r:24,ph:i});banner={txt:'🧲 자석 범위 표시!',sub:'점선 링 안의 코인·아이템이 끌려와요',t:9};freezeDemo=true;}
   if(demo==='bullet'){nextWind=9999;slowT=3.2;dashCd=0;items.push({kind:'clock',x:360,y:620,r:30,ph:0});shots.push({x:P.x-90,y:P.y-190,vx:35,vy:300,r:13,kind:'snow',near:false},{x:P.x+95,y:P.y-150,vx:-35,vy:320,r:12,kind:'ice',near:false});banner={txt:'⏰ 세상만 느려짐!',sub:'바나나 속도는 그대로 · 탄막 사이를 빠져나가세요',t:9};freezeDemo=true;}
-  if(demo==='ghost'){nextWind=9999;bestTime=120;ghostBest=[];for(let i=0;i<=480;i++)ghostBest.push([i*.25,360+Math.sin(i*.09)*190]);survive=74;banner={txt:'👻 최고 기록 고스트!',sub:'반투명 바나나와 같은 시간에 달려요',t:9};freezeDemo=true;}
+
   if(demo==='safe'){survive=3.2;score=180;dist=22;shield=0;weapon=0;coins=0;coinChain=0;shots=[];bullets=[];items=[{kind:'star',x:520,y:640,r:30,ph:0}];enemies=[{type:'crow',pat:'sweep',x:250,y:430,hp:2,vx:0,vy:250,ph:1,fire:4.4,t:1,flash:0,diving:0,homeX:250}];banner={txt:'🌱 안전한 첫 8초!',sub:'드래그를 익히고 별 실드를 챙기세요 · 공격은 7초부터',t:9};freezeDemo=true;}
   if(demo==='invuln'){nextWind=9999;invuln=1.1;shield=0;banner={txt:'✨ 무적 시간 링!',sub:'금색 링이 줄면 무적이 곧 끝나요 · 0.5초 전 빨간색',t:9};freezeDemo=true;}
   if(demo==='hitdir'){nextWind=9999;lives=2;hitDirT=.95;hitAng=-.65;hitShield=false;flash=.12;hurtT=.8;invuln=1.6;shots.push({x:P.x+95,y:P.y-95,vx:-120,vy:260,r:13,kind:'ice',near:true});banner={txt:'🧭 피격 방향 표시!',sub:'붉은 화살표가 맞은 쪽을 알려줘요 · 실드 상쇄는 파란색',t:9};freezeDemo=true;}
@@ -2877,7 +2788,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     banner={txt:'💎 코어 균열!',sub:'약점 4번이면 왕이 경직돼 발사가 멈춰요',t:9};freezeDemo=true;}
   if(demo==='over'||demo==='nextgoal'){lives=0;survive=132;score=5200;dist=1840;kills=23;runNear=41;runMaxNear=9;coins=86;runMaxCoin=12;runFever=3;revived=true;deathCause='고드름에 맞았어요';gameOver();}
   window.__demo={items:()=>items.map(i=>({kind:i.kind,x:Math.round(i.x),y:Math.round(i.y),safe:!!i.safe})),state:()=>state,score:()=>Math.floor(score),dash:()=>({dashCd,peelCharge,tapArmed:!!lastTapInfo}),
-    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData},ghost:ghostBest?ghostBest.length:null}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
+    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
 }
 </script>
 </body>
