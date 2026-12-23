@@ -143,6 +143,7 @@ const SKINS=[{name:'산타 바나나',need:0,hat:'#e5322d',shoe:'#f43f35'},{name
 const skinUnlocked=i=>profile.coins>=SKINS[i].need;
 if(!SKINS[profile.skin]||!skinUnlocked(profile.skin)){if(profile.skin!==0)saveRecovered=true;profile.skin=0;}
 const curSkin=()=>SKINS[profile.skin];
+const SKIN_BACK=['player_santa','player_rudolph','player_mint','player_gold']; // in-game back-view sprite per skin
 /* ---------- art sprites: assets/sprites/*.png (37 files) ----------
    Every draw path asks art(name) first; until the PNG finishes loading
    (& on any load failure) the original Canvas drawing runs as fallback.
@@ -339,13 +340,16 @@ const saveSettings=()=>{delete pendingSync.settings;store.set('bananaSettings',s
    during a live run used to be discarded outright, so this tab kept the
    stale values forever and its next save overwrote the other tab. They
    now queue and land when the run ends (or the next run starts), so
-   nothing still shifts mid-dodge. */
+   nothing still shifts mid-dodge. A synced skin also loads its back-view
+   sprite at once, like pickSkin does: under Data Saver the staged idle
+   batches never run, so without this the new skin stayed on the Canvas
+   fallback for the whole session. */
 function applyPendingSync(force){
   if(state==='play'&&!force)return;
   if(pendingSync.settings){Object.assign(settings,pendingSync.settings);delete pendingSync.settings;}
   if('muted' in pendingSync){muted=pendingSync.muted;delete pendingSync.muted;}
   if('skin' in pendingSync){const sk=pendingSync.skin;delete pendingSync.skin;
-    if(SKINS[sk]&&skinUnlocked(sk)){profile.skin=sk;if(!skinPopup)skinView=sk;}}}
+    if(SKINS[sk]&&skinUnlocked(sk)){profile.skin=sk;if(!skinPopup)skinView=sk;ensureArt(SKIN_BACK[sk]);}}}
 /* two tabs of the game must not clobber each other: records merge upward
    (best/coins/runs/time/kills/achievements/missions), the daily streak
    follows the newest claim, and skin/settings/mute follow the other tab
@@ -361,7 +365,7 @@ addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JS
     profile.kills=Math.max(profile.kills,safeInt(v.kills,0,0,999999999));
     const sk=safeInt(v.skin,0,0,99);
     if(SKINS[sk]&&skinUnlocked(sk)){if(state==='play')pendingSync.skin=sk;
-      else{profile.skin=sk;if(!skinPopup)skinView=sk;}}}
+      else{profile.skin=sk;if(!skinPopup)skinView=sk;ensureArt(SKIN_BACK[sk]);}}}
   else if(e.key==='bananaAch'&&Array.isArray(v)){const known=new Set(ACH.map(a=>a.id));
     v.forEach(id=>{if(known.has(id)&&!achDone.includes(id))achDone.push(id);});}
   else if(e.key==='bananaMissions'&&Array.isArray(v)){
@@ -845,7 +849,7 @@ function goTitle(){
   banner=null;bannerQ=null;aimSet.clear();shake=0;flash=0;hitDirT=0;
   windWarn=0;windT=0;clearInput();}
 function pickSkin(i){skinView=i; // one selection path for popup tap and keyboard: unlocked applies+saves+closes, locked stays open with its coin condition
-  if(skinUnlocked(i)){profile.skin=i;delete pendingSync.skin;saveProfile();ensureArt(['player_santa','player_rudolph','player_mint','player_gold'][i]);skinPopup=false;titleMsg='🍌 '+SKINS[i].name+' 선택!';titleMsgT=2.6;}
+  if(skinUnlocked(i)){profile.skin=i;delete pendingSync.skin;saveProfile();ensureArt(SKIN_BACK[i]);skinPopup=false;titleMsg='🍌 '+SKINS[i].name+' 선택!';titleMsgT=2.6;}
   else skinPopupMsg='🔒 코인 '+SKINS[i].need+'개 · 보유 '+profile.coins+'개';
   SFX.item();vibe(16);burst(W/2,640,'#ffd94d',18,280);}
 function activateTitle(i){audio(); // one title activation path: touch coordinates, keyboard focus and pad focus all land here, so no title button is dead for any input
