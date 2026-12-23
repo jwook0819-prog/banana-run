@@ -1714,8 +1714,15 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   peels=peels.filter(pl=>{pl.px=pl.x;pl.py=pl.y;pl.y+=speed*.30*dt;pl.t-=dt;return pl.t>0&&pl.y<H+60;});
   for(const e of enemies){if(e.type==='boss'||e.slipT>0||e.stunT>0||e.wakeT>0)continue; // a stunned enemy drifting over a peel does not consume it or pay slip score until it can actually slip; a groggy one keeps the peel on the road for after the grace instead of paying +150 for a re-slip only the dash tackle is meant to earn
     const pl=peels.find(q=>segDist((q.px==null?q.x:q.px)-e.x,(q.py==null?q.y:q.py)-e.y,q.x-e.x,q.y-e.y,0,0)<58);
-    if(pl){peels.splice(peels.indexOf(pl),1);e.slipT=2.4;e.fire=Math.max(e.fire,2.4);score+=150;addFever(10);
-      popup(e.x,e.y-90,'🍌 미끄덩! +150','#ffe9a8',true);burst(e.x,e.y,'#ffd94d',24,320);beep(900,.28,'sine',.12,-650);vibe(28);}}
+    if(pl){peels.splice(peels.indexOf(pl),1);e.slipT=2.4;e.fire=Math.max(e.fire,2.4);
+      /* slip pay only when shots could actually hit: a peel dropped before
+         a hit/upgrade-return/revive (or read while airborne on a pad) used
+         to pay +150 and fever through invuln the banana was not risking
+         anything in — same rule as the buddy stun (loop 319). The slip
+         itself (the rescue) still applies either way. */
+      if(invuln<=0&&jumpT<=0){score+=150;addFever(10);popup(e.x,e.y-90,'🍌 미끄덩! +150','#ffe9a8',true);}
+      else popup(e.x,e.y-90,'🍌 미끄덩!','#ffe9a8',true);
+      burst(e.x,e.y,'#ffd94d',24,320);beep(900,.28,'sine',.12,-650);vibe(28);}}
   /* wake-up grace: a stunned/slipping enemy is safe to pass through, so the
      frame it wakes while still overlapping the banana must not be an instant
      contact hit. It gets 0.65s groggy (no contact, no fire), is nudged away,
@@ -1748,8 +1755,10 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     e.t+=dt;if(e.flash>0)e.flash-=dt;if(e.wakeT>0)e.wakeT-=dt;if(e.slipT>0){e.slipT-=dt;if(e.stunT>0)e.stunT-=dt;e.y+=speed*.55*dt;e.x+=Math.sin(e.t*16)*260*dt;e.x=clamp(e.x,50,W-50);if(e.slipT<=0&&(e.stunT||0)<=0)wakeEnemy(e);
       // peel chain: a slipping enemy that crashes into another enemy knocks it into a slip too — one peel can clear a whole pack
       for(const o of enemies){if(o===e||o.type==='boss'||o.slipT>0||o.stunT>0||o.wakeT>0||o.chainSlipped||o.dead)continue; // chain slip also needs a target that is not already incapacitated (groggy grace included)
-        if(segDist(e.px-o.x,e.py-o.y,e.x-o.x,e.y-o.y,0,0)<64){o.chainSlipped=true;o.slipT=2.2;o.fire=Math.max(o.fire,2.2);score+=200;addFever(12);
-          popup(o.x,o.y-92,'🍌 미끄덩 연쇄! +200','#ffe9a8',true);burst(o.x,o.y,'#ffd94d',28,340);hitstop=Math.max(hitstop,.04);beep(1047,.26,'sine',.12,-700);vibe(30);}}
+        if(segDist(e.px-o.x,e.py-o.y,e.x-o.x,e.y-o.y,0,0)<64){o.chainSlipped=true;o.slipT=2.2;o.fire=Math.max(o.fire,2.2);
+          if(invuln<=0&&jumpT<=0){score+=200;addFever(12);popup(o.x,o.y-92,'🍌 미끄덩 연쇄! +200','#ffe9a8',true);} // chain pay follows the same vulnerability rule as the peel itself
+          else popup(o.x,o.y-92,'🍌 미끄덩 연쇄!','#ffe9a8',true);
+          burst(o.x,o.y,'#ffd94d',28,340);hitstop=Math.max(hitstop,.04);beep(1047,.26,'sine',.12,-700);vibe(30);}}
       return e.y<H+110;}
     if(e.stunT>0){e.stunT-=dt;if(e.stunT<=0&&!(e.slipT>0))wakeEnemy(e);e.y+=speed*.16*dt;e.x=clamp(e.x+Math.sin(e.t*13)*90*dt,50,W-50);
       /* tackle bowling: an enemy launched by a dash tackle keeps its knockback
