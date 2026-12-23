@@ -593,6 +593,15 @@ function gameOver(){clearInput();const prevBest=best,prevBestTime=bestTime;
      (not playing yet), so claim here and name it on the result line */
   const claimedStreak=isLocalDemo()?0:claimStreak();if(claimedStreak)streakReward=claimedStreak; /* an already-claimed streak whose banner never drew stays queued for the result line instead of being overwritten with 0 */
   settleRun();
+  /* run popups belong to the run: active ones kept drawing behind the
+     result cards (an achievement at y520 under the stat grid, a lost-streak
+     line at the next-goal row) and queued ones kept promoting onto the
+     result screen for seconds after death. Fatal hits already skip the
+     lost-combo/streak notices for exactly this reason; clear both queues
+     here, after settle so a death-frame achievement/mission popup (coins
+     and score already banked, panel shows it) goes too. The daily/streak
+     reward line on the result screen is separate and stays. */
+  pops=[];popQ=[];
   state='over';overAt=performance.now();overChoice=-1;SFX.over();score=Math.floor(score);
   newBest=newBest||score>prevBest;newBestTime=newBestTime||survive>prevBestTime;}
 function setBanner(txt,sub,t,prio){prio=prio||1;
