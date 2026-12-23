@@ -10,10 +10,12 @@
   html,body{height:100%;background:#2a1650;overflow:hidden;font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
   #wrap{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;transform-origin:0 0;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 0%,#7b4bb7 0%,#3d2166 55%,#241040 100%)}
   canvas{display:block;touch-action:none;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  canvas:focus-visible{outline:3px solid #ffd94d;outline-offset:3px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="cv" width="720" height="1280"></canvas></div>
+<div id="wrap"><canvas id="cv" width="720" height="1280" tabindex="0" role="application" aria-label="한 판 더! 바나나런. 드래그로 이동, 두 번 탭이나 스페이스로 대시, P로 일시정지"></canvas><div id="srStatus" class="sr-only" aria-live="polite"></div></div>
 <script>
 "use strict";
 const W=720,H=1280,cv=document.getElementById('cv'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap');
@@ -2625,7 +2627,22 @@ function draw(){
 
 /* ---------- loop ---------- */
 let last=performance.now(),freezeDemo=false;
+/* screen-reader status: canvas state changes are announced once per
+   transition (never per frame), so keyboard/AT users hear title, play,
+   pause, upgrade choice, character popup and result like sighted users see */
+const srStatus=document.getElementById('srStatus');let srSig='';
+function syncSrStatus(){
+  const sig=state+'|'+(paused?1:0)+'|'+(choosing?1:0)+'|'+(skinPopup?1:0)+'|'+(infoPopup||'');
+  if(sig===srSig)return;srSig=sig;
+  srStatus.textContent=
+    state==='title'?(skinPopup?'캐릭터 선택 팝업. 방향키로 고르고 엔터로 선택, Esc로 닫기':
+      infoPopup?'정보 패널. 아무 키나 눌러 닫기':'타이틀 화면. 엔터로 시작, S로 캐릭터 선택'):
+    state==='over'?'게임 종료. 생존 '+fmtTime(survive)+', 등급 '+grade()+'. 엔터로 다시 시작'+(revived?'':', R로 부활'):
+    choosing?'강화 선택. 방향키로 고르고 엔터로 선택':
+    paused?'일시정지. 스페이스나 엔터로 계속':'플레이 중. 드래그 이동, 스페이스 대시, P 일시정지';
+}
 function frame(now){
+  syncSrStatus();
   const rawMs=now-last;const baseDt=Math.min(.05,rawMs/1000);if(shareMsgT>0)shareMsgT-=baseDt;if(titleMsgT>0)titleMsgT-=baseDt;if(pauseMsgT>0)pauseMsgT-=baseDt;if(chooseMsgT>0)chooseMsgT-=baseDt;let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
   if(rawMs>0&&rawMs<=80)frameEMA=frameEMA*.95+rawMs*.05;else frameEMA=16.7; // a tab switch / long pause is not evidence the device is slow
   if(perfNoticeT>0)perfNoticeT-=baseDt;
