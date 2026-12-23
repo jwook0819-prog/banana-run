@@ -167,7 +167,7 @@ const ART={};let ensureArt=()=>{};
   const prio=[...backSkins,'enemy_crow','enemy_snowman','enemy_bat','item_coin','item_star','item_heart','tree_danger'];
   const rest=Object.keys(ART_FILES).filter(k=>!first.includes(k))
     .sort((a,b)=>{const pa=prio.indexOf(a),pb=prio.indexOf(b);return (pa<0?99:pa)-(pb<0?99:pb);});
-  const attempts={},retrying=new Set();
+  const attempts={},retrying=new Set(),retryTimers=new Map();
   const load=(k,high)=>{if(ART[k]||retrying.has(k))return;
     const im=new Image();im.decoding='async';
     if('fetchPriority' in im)im.fetchPriority=high||first.includes(k)?'high':'low';
@@ -177,12 +177,21 @@ const ART={};let ensureArt=()=>{};
       attempts[k]=(attempts[k]||0)+1;
       if(attempts[k]>=3)return; // bounded: a genuinely missing file keeps the fallback, no retry storm
       retrying.add(k);
-      setTimeout(()=>{retrying.delete(k);load(k,high);},attempts[k]===1?800:2200);};
+      retryTimers.set(k,setTimeout(()=>{retrying.delete(k);retryTimers.delete(k);load(k,high);},attempts[k]===1?800:2200));};
     const bust=attempts[k]&&/^https?:$/.test(location.protocol)?'?retry='+attempts[k]:'';
     im.src=base+ART_FILES[k]+bust;};
   ensureArt=k=>{if(!ART_FILES[k]||ART[k]||retrying.has(k))return;
     if((attempts[k]||0)>=3)attempts[k]=0; // an explicit pick is a fresh chance after exhausted retries
     load(k,true);};
+  /* connectivity returning is a fresh chance for every sprite that already
+     failed — including ones whose bounded retries ran out while offline.
+     Untouched sprites keep their staged idle loading, and a pending retry
+     timer is cancelled so the recovery load happens now, not seconds later. */
+  addEventListener('online',()=>{for(const k of Object.keys(attempts)){
+    if(!attempts[k]||ART[k])continue;
+    if(retryTimers.has(k)){clearTimeout(retryTimers.get(k));retryTimers.delete(k);retrying.delete(k);}
+    attempts[k]=Math.min(attempts[k],1); // keep the cache-bust, regain the bounded retry budget
+    load(k,first.includes(k));}});
   first.forEach(load);
   let i=0;const batch=()=>{const end=Math.min(rest.length,i+8);while(i<end)load(rest[i++]);
     if(i<rest.length)schedule();};
