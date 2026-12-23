@@ -336,15 +336,16 @@ function refreshDaily(force){
      Paused across midnight is not playing yet — revive/gameOver claim. */
   if(state==='play'&&!paused&&!isLocalDemo())claimStreakBanner();
   else if(state==='play'&&paused)dailyClaimPending=true;}
+const streakRewardFor=n=>Math.min(50,5+n*5)+(n>0&&n%7===0?50:0); /* base pay caps at 50 from day 9, so a long streak stopped growing and day 30 read the same as day 9: every 7th day adds a 50-coin bonus (one paid revive), indefinitely */
 function claimStreak(){refreshDaily(true);if(streakData.day===dailyKey){dailyClaimPending=false;return 0;}
   streak=streakData.day===yestKey?streakData.n+1:1;
   streakData={day:dailyKey,n:streak};dailyClaimPending=false;store.set('bananaStreak',streakData);
-  const reward=Math.min(50,5+streak*5);earnCoins(reward);saveProfile();return reward;}
+  const reward=streakRewardFor(streak);earnCoins(reward);saveProfile();return reward;}
 function claimStreakBanner(){const rw=claimStreak();if(!rw)return 0;streakReward=rw; /* remember the pay until its banner actually draws (like dailyReward, loop 375): a midnight rollover claim queued behind a hazard banner, then death, cleared the queue and the coins paid silently — the result line names it instead */
   /* banner subtitles are dropped by the loop-159 density rule, so a coin
      reward named only in the sub was paid silently: the streak/daily coin
      amounts now ride in the banner title itself, shortened to fit */
-  if(streak>=2)setBanner('🔥 '+streak+'일 연속! 🪙+'+rw,'연속 출석 보상 코인 +'+rw+' · 내일도 만나요',2.4,2);
+  if(streak>=2)setBanner('🔥 '+streak+'일 연속! 🪙+'+rw+(streak%7===0?' 보너스':''),'연속 출석 보상 코인 +'+rw+' · 내일도 만나요',2.4,2);
   else setBanner('🍌 오늘도 달려요! 🪙+'+rw,'출석 보상 코인 +'+rw+' · 내일 오면 연속 보너스',2.4,2);
   return rw;}
 const dailyProgress=()=>Math.max(0,_dailyCounters()[dailyGoal.k]-dailyBase[dailyGoal.k]);
@@ -376,7 +377,15 @@ const ACH=[{id:'first',txt:'첫 달리기',ok:()=>profile.runs+(runsCounted?0:((
 {id:'surv180',txt:'180초 생존',pay:50,ok:()=>Math.max(bestTime,survive||0)>=180,prog:()=>[Math.min(180,Math.floor(Math.max(bestTime,survive||0))),180]},
 {id:'coin1000',txt:'코인 1000개',pay:50,ok:()=>profile.coinTotal>=1000,prog:()=>[Math.min(1000,profile.coinTotal),1000]},
 {id:'kill200',txt:'누적 격추 200기',pay:50,ok:()=>profile.kills+Math.max(0,(kills||0)-settledKills)>=200,prog:()=>[Math.min(200,profile.kills+Math.max(0,(kills||0)-settledKills)),200]},
-{id:'time1800',txt:'총 생존 30분',pay:50,ok:()=>profile.time+Math.max(0,Math.floor(survive||0)-settledTime)>=1800,prog:()=>[Math.min(1800,profile.time+Math.max(0,Math.floor(survive||0)-settledTime)),1800]}];
+{id:'time1800',txt:'총 생존 30분',pay:50,ok:()=>profile.time+Math.max(0,Math.floor(survive||0)-settledTime)>=1800,prog:()=>[Math.min(1800,profile.time+Math.max(0,Math.floor(survive||0)-settledTime)),1800]},
+/* tier 3: tier 2 still ends inside a few weeks, leaving the panel with
+   nothing left to chase; these stretch across a month of play and pay
+   100 coins (two paid revives). Names stay short so the completion
+   popup keeps the +100 inside shortTxt's 22-char cap */
+{id:'surv300',txt:'300초 생존',pay:100,ok:()=>Math.max(bestTime,survive||0)>=300,prog:()=>[Math.min(300,Math.floor(Math.max(bestTime,survive||0))),300]},
+{id:'coin3000',txt:'코인 3000개',pay:100,ok:()=>profile.coinTotal>=3000,prog:()=>[Math.min(3000,profile.coinTotal),3000]},
+{id:'kill500',txt:'격추 500기',pay:100,ok:()=>profile.kills+Math.max(0,(kills||0)-settledKills)>=500,prog:()=>[Math.min(500,profile.kills+Math.max(0,(kills||0)-settledKills)),500]},
+{id:'time3600',txt:'총 생존 60분',pay:100,ok:()=>profile.time+Math.max(0,Math.floor(survive||0)-settledTime)>=3600,prog:()=>[Math.min(3600,profile.time+Math.max(0,Math.floor(survive||0)-settledTime)),3600]}];
 let achDone=(()=>{const raw=store.get('bananaAch',[]);if(!Array.isArray(raw)){saveRecovered=true;return[];}
   const known=new Set(ACH.map(a=>a.id)),out=[...new Set(raw.filter(id=>known.has(id)))];
   if(out.length!==raw.length)saveRecovered=true;return out;})();
@@ -3765,7 +3774,7 @@ function drawInfoPopup(){
   candyChip(576,320,64,64,32,'#ff5c9e','#fff');text('✕',608,354,36,'#fff','center',900);
   if(infoPopup==='ach'){text('🏅 업적 '+achDone.length+'/'+ACH.length,W/2,362,42,'#fff','center',900,420);
     ACH.forEach((a,i)=>{const done=achDone.includes(a.id),pr=done?null:a.prog();
-      text((done?'✓ ':'· ')+a.txt+(done?'':' '+pr[0]+'/'+pr[1]+' · +'+(a.pay||20)+'코인'),W/2,420+i*38,26,done?'#a7f3d0':'#eaf6ff','center',800,540);});} /* 12 rows now (tier 2 added): tighter pitch keeps the last row clear of the close line */
+      text((done?'✓ ':'· ')+a.txt+(done?'':' '+pr[0]+'/'+pr[1]+' · +'+(a.pay||20)+'코인'),W/2,402+i*29,24,done?'#a7f3d0':'#eaf6ff','center',800,540);});} /* 16 rows now (tier 3 added): tighter pitch/font and rows end at 837 and the close line sits at 878, both inside the panel face (ends 905) */
   else if(infoPopup==='daily'){text('📅 오늘의 도전',W/2,362,42,'#fff','center',900,420);
     text(dailyGoal.txt,W/2,470,44,'#ffd94d','center',900,540);
     text(dailyDone?'✓ 완료! 내일 새 도전':'보상 🪙 '+dailyGoal.pay+'개 · 점수 +'+dailyGoal.pts,W/2,550,30,'#eaf6ff','center',800,540); /* the reward line reads the goal's own pay, so a hard day visibly pays more before the run starts */
@@ -3773,8 +3782,8 @@ function drawInfoPopup(){
        yesterday-only both read '연속 출석 3일', hiding that starting today
        pays 🪙+25 (claimStreak: min(50,5+streak*5)) and what tomorrow pays
        once today is claimed. Same line, reward included, cap respected. */
-    {const claimed=streakData.day===dailyKey,nextN=claimed?streak+1:streakData.day===yestKey?streakData.n+1:1,rw=Math.min(50,5+nextN*5);
-     text(claimed?'연속 출석 '+streak+'일 · 내일 🪙+'+rw:'연속 출석 '+(nextN-1)+'일 → 오늘 '+nextN+'일 🪙+'+rw,W/2,630,30,'#ffe9a8','center',800,540);}
+    {const claimed=streakData.day===dailyKey,nextN=claimed?streak+1:streakData.day===yestKey?streakData.n+1:1,rw=streakRewardFor(nextN),bonus=nextN%7===0?' · 보너스 포함':' · '+Math.ceil(nextN/7)*7+'일 보너스 🪙+50';
+     text((claimed?'연속 출석 '+streak+'일 · 내일 🪙+'+rw:'연속 출석 '+(nextN-1)+'일 → 오늘 '+nextN+'일 🪙+'+rw)+bonus,W/2,630,30,'#ffe9a8','center',800,540);}
     /* the goal is earned inside one run, so leftover counters from the
        finished run must not read as cumulative progress ('진행 14/15'
        implied one more near-miss next run). Show today's best attempt. */
@@ -3783,7 +3792,7 @@ function drawInfoPopup(){
     missions.forEach((m,i)=>{text(missionTxt(m)+'  '+Math.min(m.done,m.n)+'/'+m.n,W/2,470+i*80,32,m.done>=m.n?'#a7f3d0':'#eaf6ff','center',800,540);});
     text('각 +'+mpay.eachPts+' 🪙'+mpay.eachCoin+' · 전부 +'+mpay.setPts+' 🪙'+mpay.setCoin+' · Lv↑ 보상↑',W/2,740,27,'#ffe9a8','center',800,540); /* the panel names this level's pay and that the next level pays more — levelling used to raise only the targets */
     text('최고 '+(best>0?fmtTime(bestTime)+' · '+best+'점':'아직 없음'),W/2,810,27,'#bdefff','center',700,540);}
-  text('닫으려면 눌러줘',W/2,872,24,'#eaf6ff','center',700,540);
+  text('닫으려면 눌러줘',W/2,infoPopup==='ach'?878:872,24,'#eaf6ff','center',700,540);
 }
 function draw(){
   ctx.setTransform(renderScale,0,0,renderScale,0,0);
