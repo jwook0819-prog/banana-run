@@ -464,7 +464,8 @@ function releasePointer(e,allowArm){if(e.pointerId===menuPointerId)menuPointerId
   if(titleSwipe&&e.pointerId===titleSwipe.id){const p=e.clientX!=null?toGame(e):titleSwipe,dx=p.x-titleSwipe.x,dy=p.y-titleSwipe.y;titleSwipe=null;
     if(state==='title'&&Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy))cycleSkinView(dx<0?1:-1); // horizontal swipe only: a vertical scroll over the stage must not change character
     else if(state==='title'&&Math.hypot(dx,dy)<24){if(p.x<W/2-150)cycleSkinView(-1);else if(p.x>W/2+150)cycleSkinView(1); // tapping a side preview selects that character, centre tap confirms current
-      else{skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);}}} // centre tap opens the character-select popupconst wasPrimary=!!(drag&&e.pointerId===drag.id);
+      else{skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);}}} // centre tap opens the character-select popup
+  const wasPrimary=!!(drag&&e.pointerId===drag.id);
   if(wasPrimary&&e.clientX!=null){const p=toGame(e);drag.max=Math.max(drag.max,Math.hypot(p.x-drag.sx,p.y-drag.sy));} // final lift position counts: a flick released far from its start is a drag, never a tap that arms dash
   activePointers.delete(e.pointerId);if(!wasPrimary)return;
   if(allowArm&&!drag.noArm&&state==='play'&&!paused&&!choosing&&performance.now()-drag.at<280&&drag.max<38){
