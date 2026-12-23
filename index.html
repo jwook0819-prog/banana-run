@@ -23,7 +23,7 @@
 const W=720,H=1280,cv=document.getElementById('cv'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true}),wrap=document.getElementById('wrap');
 let drag=null,secondTapFx=null,menuPointerId=null,menuGuardUntil=0; // one menu finger owns the buttons: a second simultaneous thumb must not double-toggle, re-cycle, or spend a dash on the transition frame
 const keys={},activePointers=new Map();let lastDir={x:0,y:-1}; // pointer ownership: a held second thumb can take over steering without a dead input gap
-let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false,padStickDir='',padStickNext=0,pauseChoice=-1; // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons; pauseChoice: keyboard/pad focus over the 7 setting rows + continue/restart/title (-1 = touch, no ring)
+let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false,padStickDir='',padStickNext=0,pauseChoice=-1,titleChoice=-1; // titleChoice: keyboard/pad focus over ach/daily/difficulty/sound/character/play/mission (-1 = touch, no ring) // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons; pauseChoice: keyboard/pad focus over the 7 setting rows + continue/restart/title (-1 = touch, no ring)
 let renderScale=1,baseRenderScale=1,perfScale=1,perfCheckT=0,perfStableT=0,perfNoticeT=0; // dynamic resolution: sustained frame drops lower only the backing-store resolution, never game speed or hitboxes
 function applyRenderScale(){const rs=Math.max(.72,Math.min(1.6,baseRenderScale*perfScale));if(Math.abs(rs-renderScale)>.01){renderScale=rs;cv.width=Math.round(W*rs);cv.height=Math.round(H*rs);}}
 function fit(){const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
@@ -607,6 +607,23 @@ function pickSkin(i){skinView=i; // one selection path for popup tap and keyboar
   if(skinUnlocked(i)){profile.skin=i;saveProfile();ensureArt(['player_santa','player_rudolph','player_mint','player_gold'][i]);skinPopup=false;titleMsg='🍌 '+SKINS[i].name+' 선택!';titleMsgT=2.6;}
   else skinPopupMsg='🔒 코인 '+SKINS[i].need+'개 · 보유 '+profile.coins+'개';
   SFX.item();vibe(16);burst(W/2,640,'#ffd94d',18,280);}
+function activateTitle(i){audio(); // one title activation path: touch coordinates, keyboard focus and pad focus all land here, so no title button is dead for any input
+  if(i===0){infoPopup='ach';}
+  else if(i===1){infoPopup='daily';}
+  else if(i===2){settings.mode=(settings.mode+1)%3;saveSettings();titleMsg='🎄 난이도 · '+mode().name;titleMsgT=2.6;}
+  else if(i===3){setMuted(!muted);}
+  else if(i===4){skinView=profile.skin;skinPopup=true;skinPopupMsg='';}
+  else if(i===5){start();return;}
+  else if(i===6){infoPopup='mission';}
+  else return;
+  SFX.item();vibe(14);}
+function moveTitleFocus(dir){ // spatial rows: [ach,diff] [daily,sound] [character,play,mission]
+  const rows=[[0,2],[1,3],[4,5,6]];
+  if(titleChoice<0){titleChoice=5;return;}
+  let r=rows.findIndex(row=>row.includes(titleChoice)),c=rows[r].indexOf(titleChoice);
+  if(dir==='l'||dir==='r'){c=(c+(dir==='l'?-1:1)+rows[r].length)%rows[r].length;}
+  else{r=(r+(dir==='u'?-1:1)+rows.length)%rows.length;c=Math.min(c,rows[r].length-1);}
+  titleChoice=rows[r][c];}
 /* one pause-menu activation path for touch, keyboard and gamepad: the 7
    setting rows used to be dead for keyboard/pad users (only resume worked).
    Touch passes its event so continue/restart keep the steering finger. */
@@ -721,6 +738,8 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
       else if(k==='arrowup'||k==='arrowdown'){skinView=(skinView+2)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
       else if(k==='enter'||k===' ')pickSkin(skinView);}
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();return;}
+  if(state==='title'&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright')){audio();padUsed=true;moveTitleFocus(k==='arrowup'?'u':k==='arrowdown'?'d':k==='arrowleft'?'l':'r');SFX.item();vibe(10);e.preventDefault();return;}
+  if(state==='title'&&titleChoice>=0&&!e.repeat&&(k==='enter'||k===' ')){activateTitle(titleChoice);e.preventDefault();return;}
   if(k===' '&&!e.repeat&&state==='play'&&!paused&&!choosing){audio();tryDash();e.preventDefault();return;} // space is the desktop dash key, not a dead key during play
   if(state==='play'&&paused&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright')){audio();padUsed=true;
     const d=(k==='arrowup'||k==='arrowleft')?-1:1;pauseChoice=pauseChoice<0?(d>0?0:9):(pauseChoice+d+10)%10;SFX.item();vibe(10);e.preventDefault();return;}
@@ -793,7 +812,9 @@ function pollPad(){
     else if(edge(0)||edge(1))tryDash();
     else if(edge(3)){setMuted(!muted);vibe(14);}}
   else if(state==='title'){
-    if(edge(0)||edge(9))start();
+    if(edge(12)||edge(13)||edge(14)||edge(15)||sU||sD||sL||sR){moveTitleFocus((edge(12)||sU)?'u':(edge(13)||sD)?'d':(edge(14)||sL)?'l':'r');SFX.item();vibe(10);}
+    else if(edge(9))start();
+    else if(edge(0))activateTitle(titleChoice>=0?titleChoice:5);
     else if(edge(3)){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);}
     else if(edge(2)){infoPopup='mission';SFX.item();vibe(14);}
     else if(edge(1)){settings.mode=(settings.mode+1)%3;saveSettings();titleMsg='🎄 난이도 · '+mode().name;titleMsgT=2.6;vibe(14);}}
@@ -2458,6 +2479,8 @@ function drawTitle(){
   candyBtn(568,1008,116,124,30,['#ffd94d','#f0a81e','#c97e0c','#7a4d00']);
   text('🎯',626,1050,44,'#fff','center',900);
   text('미션',626,1108,23,'#ffffff','center',900,104);
+  if(titleChoice>=0&&!skinPopup&&!infoPopup){const boxes=[[24,340,92,92],[24,448,92,92],[604,340,92,92],[604,448,92,92],[36,1008,116,124],[168,1008,384,124],[568,1008,116,124]],b=boxes[titleChoice];
+    ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=5;rr(b[0]+6,b[1]+6,b[2]-12,b[3]-12,24);ctx.stroke();ctx.restore();} // focus ring inset inside the button box: never overlaps neighbours or centre art
 }
 function drawSkinPopup(){
   ctx.fillStyle='rgba(20,10,44,.72)';ctx.fillRect(0,0,W,H); // dim: title behind is inert while popup is open
