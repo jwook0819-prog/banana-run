@@ -174,6 +174,7 @@ const BOSSES=[{icon:'👑',name:'눈사람 왕',core:'rgba(255,90,120,.72)',bar:
 const SEASON_BG=['obs_tree_spring','obs_tree_summer','obs_tree_autumn'];
 const SEASON_SPARK=['#e8f2ff','#ffd0e4','#c8fbf4','#ffd9a8'];
 let startSeason=safeInt(store.get('bananaStartSeason',0),0,0,3);
+const setStartSeason=i=>{startSeason=i;delete pendingSync.startSeason;store.set('bananaStartSeason',i);}; // an own title pick beats a queued cross-tab season, like skin/settings/mute
 const skinUnlocked=i=>profile.coins>=SKINS[i].need;
 if(!SKINS[profile.skin]||!skinUnlocked(profile.skin)){if(profile.skin!==0)saveRecovered=true;profile.skin=0;}
 const curSkin=()=>SKINS[profile.skin];
@@ -441,7 +442,8 @@ function applyPendingSync(force){
   if(pendingSync.settings){Object.assign(settings,pendingSync.settings);delete pendingSync.settings;}
   if('muted' in pendingSync){muted=pendingSync.muted;delete pendingSync.muted;}
   if('skin' in pendingSync&&(force||state!=='play')){const sk=pendingSync.skin;delete pendingSync.skin;
-    if(SKINS[sk]&&skinUnlocked(sk)){profile.skin=sk;if(!skinPopup)skinView=sk;ensureArt(SKIN_BACK[sk]);}}}
+    if(SKINS[sk]&&skinUnlocked(sk)){profile.skin=sk;if(!skinPopup)skinView=sk;ensureArt(SKIN_BACK[sk]);}}
+  if('startSeason' in pendingSync&&(force||state!=='play')){startSeason=pendingSync.startSeason;delete pendingSync.startSeason;}} // season also waits out a live/paused run: themeIdx derives from startSeason, so landing it mid-run would jump the current map
 /* two tabs of the game must not clobber each other: records merge upward
    (best/coins/runs/time/kills/achievements/missions), the daily streak
    follows the newest claim, and skin/settings/mute follow the other tab
@@ -458,7 +460,7 @@ function applyPendingSync(force){
    (newValue null) or a whole-storage clear (key null) from another tab
    is the same loss with no bytes at all, and the handler used to return
    before either could be restored. Unknown keys are not ours to rewrite. */
-const STORED_KEYS=['bananaDashBest','bananaDashBestTime','bananaProfile','bananaAch','bananaMissions','bananaStreak','bananaDailyDone','bananaDailyBest','bananaMuted','bananaSettings'];
+const STORED_KEYS=['bananaDashBest','bananaDashBestTime','bananaProfile','bananaAch','bananaMissions','bananaStreak','bananaDailyDone','bananaDailyBest','bananaMuted','bananaSettings','bananaStartSeason'];
 function restoreStoredValue(key){
   switch(key){
     case 'bananaDashBest':store.set(key,best);break;
@@ -471,6 +473,7 @@ function restoreStoredValue(key){
     case 'bananaDailyBest':refreshDaily(true);store.set(key,{day:dailyKey,n:dailyBest});break;
     case 'bananaMuted':store.set(key,'muted' in pendingSync?pendingSync.muted:muted);break;
     case 'bananaSettings':store.set(key,pendingSync.settings||settings);break;
+    case 'bananaStartSeason':store.set(key,'startSeason' in pendingSync?pendingSync.startSeason:startSeason);break;
   }
 }
 addEventListener('storage',e=>{if(!e.key){STORED_KEYS.forEach(restoreStoredValue);return;}
@@ -548,6 +551,8 @@ addEventListener('storage',e=>{if(!e.key){STORED_KEYS.forEach(restoreStoredValue
          future-dated value, which is another clock's today. */
       if(!(typeof v.day==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(v.day)&&dn(v.day)>dn(dailyKey)))
         store.set('bananaDailyBest',{day:dailyKey,n:dailyBest});}}
+  else if(e.key==='bananaStartSeason'){if(!Number.isInteger(v)||v<0||v>3){restoreStoredValue(e.key);return;}
+    if(state==='play')pendingSync.startSeason=v;else startSeason=v;} /* the season pills saved a preference the storage handler never knew: another tab's pick never reached this title, and a corrupt/deleted/cleared value stayed in storage until reload reset the season */
   else if(e.key==='bananaMuted'){const mv=safeBool(v,muted);
     if(state==='play')pendingSync.muted=mv;else muted=mv;}
   else if(e.key==='bananaSettings'&&plainObj(v)){
@@ -1154,7 +1159,7 @@ function activateTitle(i){audio(); // one title activation path: touch coordinat
   else if(i===4){skinView=profile.skin;skinPopup=true;skinPopupMsg='';}
   else if(i===5){start();return;}
   else if(i===6){infoPopup='mission';}
-  else if(i>=7&&i<=10){startSeason=i-7;store.set('bananaStartSeason',startSeason);titleMsg=SEASONS[startSeason].icon+' 시작 계절 · '+SEASONS[startSeason].name;titleMsgT=2.6;} // season pills were touch-only: keyboard/pad focus skipped the whole row, so those four visible buttons were dead without a pointer
+  else if(i>=7&&i<=10){setStartSeason(i-7);titleMsg=SEASONS[startSeason].icon+' 시작 계절 · '+SEASONS[startSeason].name;titleMsgT=2.6;} // season pills were touch-only: keyboard/pad focus skipped the whole row, so those four visible buttons were dead without a pointer
   else if(i===11&&saveRecovered){saveRecovered=false;titleChoice=5;} // save-recovery chip: tap-to-dismiss had no keyboard/pad equivalent, so it joins the title focus order only while visible
   else return;
   SFX.item();vibe(14);}
@@ -1335,7 +1340,7 @@ function pointerDown(e){if(sideButton(e))return;
       if(p.x>=604&&p.x<=696&&p.y>=448&&p.y<=540){setMuted(!muted);vibe(14);return;}
       if(p.x>=36&&p.x<=152&&p.y>=1008&&p.y<=1132){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);return;}
       if(p.x>=568&&p.x<=684&&p.y>=1008&&p.y<=1132){infoPopup='mission';SFX.item();vibe(14);return;}
-      for(let i=0;i<SEASONS.length;i++){const sx=45+i*160;if(p.x>=sx&&p.x<=sx+150&&p.y>=816&&p.y<=862){startSeason=i;store.set('bananaStartSeason',i);SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);titleMsg=SEASONS[i].icon+' 시작 계절 · '+SEASONS[i].name;titleMsgT=2.6;return;}} // start-season pills above the toast line
+      for(let i=0;i<SEASONS.length;i++){const sx=45+i*160;if(p.x>=sx&&p.x<=sx+150&&p.y>=816&&p.y<=862){setStartSeason(i);SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);titleMsg=SEASONS[i].icon+' 시작 계절 · '+SEASONS[i].name;titleMsgT=2.6;return;}} // start-season pills above the toast line
     }
     if(state==='over'&&p.x>=163&&p.x<=557&&p.y>=924&&p.y<=1040&&performance.now()-overAt>800){activateOver(1,e,p);return;} // 다시 pulse-max face (centre 982): top edge was visible but dead, bottom overlapped title/share row
     if(state==='title'&&p.x>=161&&p.x<=559&&p.y>=1006&&p.y<=1134){start();beginDrag(e,p,true);return;} // pulse-max face of the huge bottom PLAY, clear of character (152) and mission (568) squares
