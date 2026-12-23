@@ -3586,8 +3586,15 @@ function draw(){
      was actually about to shoot. Stun/slip/groggy/retreat are excluded;
      their real telegraph starts when wakeEnemy resets fire to .65. */
   aimSet=new Set(enemies.filter(e=>e.type!=='penguin'&&e.fire<.38&&e.y>40&&e.y<P.y-120&&!(e.stunT>0)&&!(e.slipT>0)&&!(e.wakeT>0)&&!e.retreat).sort((a,b)=>(a.fire-b.fire)||(Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))).slice(0,2));
+  /* spawn telegraphs sit at y262, but the warning row (boss HP / wind /
+     countdown, y222+) and the banner row (y284+, y352 with boss+wind) are
+     drawn after them: a central spawn lane's arrow and type emoji were
+     covered by exactly the rows that announce the busiest moments. Drop
+     the marker (lane x unchanged) below whichever rows are up. */
+  const _windRow=windWarn>0||windT>0,_countRow=!boss&&!_windRow&&((nextBoss-survive<=10)||(nextUpgrade-survive<=10&&nextBoss-survive>10));
+  const spawnMarkY=state==='play'&&!paused&&!choosing?(boss&&_windRow?452:(banner||boss||_windRow||_countRow)?392:262):262;
   pendingSpawns.forEach(p=>{const prog=clamp(1-p.t/.65,0,1),pulse=settings.calm?1:.75+.25*Math.sin(t*14);
-    const mx=p.type==='owl'?(p.fromLeft?44:W-44):p.x,my=p.type==='owl'?p.y:262;
+    const mx=p.type==='owl'?(p.fromLeft?44:W-44):p.x,my=p.type==='owl'?p.y:spawnMarkY;
     ctx.save();ctx.globalAlpha=(.35+.65*prog)*pulse;ctx.translate(mx,my);
     ctx.fillStyle='rgba(255,77,109,.16)';ctx.beginPath();ctx.arc(0,0,34,0,TAU);ctx.fill();
     ctx.strokeStyle='#ff5a5a';ctx.lineWidth=4;ctx.setLineDash([10,8]);ctx.lineDashOffset=-t*70;
@@ -3601,7 +3608,7 @@ function draw(){
     text(p.type==='crow'?'🐦‍⬛':p.type==='bat'?'🦇':p.type==='owl'?'🦉':p.type==='penguin'?'🐧':'⛄',0,54,30,'#fff');
     ctx.restore();});
   enemies.forEach(drawEnemy);
-  enemies.forEach(e=>{if(e.y<10){ctx.save();ctx.globalAlpha=.55+.4*Math.sin(t*10);text('▼',clamp(e.x,40,W-40),226,34,'#ff5a5a','center',900);ctx.restore();}});
+  enemies.forEach(e=>{if(e.y<10){ctx.save();ctx.globalAlpha=.55+.4*Math.sin(t*10);text('▼',clamp(e.x,40,W-40),spawnMarkY===262?226:spawnMarkY-20,34,'#ff5a5a','center',900);ctx.restore();}}); // same row-avoidance as the pending marker: y226 is inside the warning row
   // danger trajectory: dashed forecast only when a shot is actually heading at the banana
   if(state==='play')shots.map(s=>{const v2=s.vx*s.vx+s.vy*s.vy;if(!v2)return null;
       const tt=((P.x-s.x)*s.vx+(P.y-s.y)*s.vy)/v2;if(tt<0||tt>1.15)return null;
