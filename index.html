@@ -2099,7 +2099,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      if(passed&&!e.flyDone){e.flyDone=true;
        if(flyCd<=0&&invuln<=0&&jumpT<=0&&dashT<=0&&!(e.wakeT>0)&&e.minD>=55&&e.minD<=125){flyLv++;flyCd=1.2;const pts=100+flyLv*50;score+=pts;addFever(10);
          flyFx={x:e.x,y:Math.min(e.y,P.y+40),t:.65};
-         popup(P.x,P.y-178,'🪽 근접 비행 ×'+flyLv+'! +'+pts,'#ffd7a8',true);
+         popup(P.x,P.y-178,'🪽 근접 비행 ×'+flyLv+'! '+(pts<180?pts+'점':'+'+pts) /* flyby level 1 pays 150, under the small-bonus popup suppression, so the first close pass rewarded silently and the system announced itself only from level 2 — 'N점' form below 180, like the position streaks */,'#ffd7a8',true);
          burst(e.x,Math.min(e.y,P.y+40),'#ffd7a8',22,320);beep(1175,.16,'triangle',.09,392);vibe(22);}}}
     if(dashT>0&&e.type!=='boss'&&e.tackleSeq!==dashSeq&&segDist(P.px-e.px,P.py-e.py,P.x-e.x,P.y-e.y,0,0)<58){ // dash tackle: dashing INTO an enemy shoulder-checks it into a stun instead of a pointless invuln pass-through — the escape tool doubles as an opener, boss excluded
       /* groggy re-stun: tackling an enemy during its 0.65s wake-up grace puts it
@@ -2114,7 +2114,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       popup(e.x,e.y-104,'💥 대시 태클 ×'+dashTackleLv+'! +'+tpts+' 기절','#ffe9a8',true);
       if(regrog){const gpts=100+grogLv*60;score+=gpts;addFever(8);hitstop=Math.max(hitstop,.065);
         waves.push({x:e.x,y:e.y,r:92,t:.6});burst(e.x,e.y,'#c4b5fd',34,420);
-        popup(e.x,e.y-150,'💤 재기절 ×'+grogLv+'! +'+gpts+'','#c4b5fd',true);
+        popup(e.x,e.y-150,'💤 재기절 ×'+grogLv+'! '+(gpts<180?gpts+'점':'+'+gpts) /* re-stun level 1 pays 160 and was suppressed the same way: tackling a groggy enemy back down — a deliberate timing play — paid with no notice */,'#c4b5fd',true);
         beep(880+grogLv*110,.2,'triangle',.12,440);}
       beep(392,.18,'triangle',.13,392);vibe(34);return e.y<H+110;}
     if(!e.retreat&&!(e.wakeT>0)&&invuln<=0&&segDist(P.px-e.px,P.py-e.py,P.x-e.x,P.y-e.y,0,0)<(e.type==='boss'?78:47)){hurt(e.x,e.y,e.type==='boss'?'눈사람 왕에게 부딪혔어요':e.type==='snowman'?'눈사람에게 부딪혔어요':e.type==='bat'?'박쥐에게 부딪혔어요':e.type==='owl'?'부엉이에게 부딪혔어요':e.type==='penguin'?'펭귄 레이서에게 부딪혔어요':'까마귀에게 부딪혔어요');burst(e.x,e.y,'#ffd94d',18,300);return e.type==='boss';} // boss survives contact (else boss ref leaks and spawns stall forever)
@@ -2147,7 +2147,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       if(segDist((b.px==null?b.x:b.px)-(e.px==null?e.x:e.px),(b.py==null?b.y:b.py)-(e.py==null?e.y:e.py),b.x-e.x,b.y-e.y,0,0)<(e.type==='boss'?86:46)){if(b.pierce){b.hit.push(e);b.lock=null;b.pierceN=(b.pierceN||0)+1;
         /* pierce chain: the finale shot only pays extra when one bullet actually threads a second/third enemy — lining enemies up in the last half-second becomes a skill shot, not just a bigger bullet */
         if(b.pierceN>=2){const ppts=90+(b.pierceN-2)*70;score+=ppts;addFever(Math.min(14,6+(b.pierceN-2)*3));
-          waves.push({x:e.x,y:e.y,r:44+b.pierceN*8,t:.5});popup(e.x,e.y-104,'✨ 관통 ×'+b.pierceN+'! +'+ppts,'#ffd94d',true);
+          waves.push({x:e.x,y:e.y,r:44+b.pierceN*8,t:.5});popup(e.x,e.y-104,'✨ 관통 ×'+b.pierceN+'! '+(ppts<180?ppts+'점':'+'+ppts) /* pierce ×2/×3 pay 90/160 and were suppressed: threading two enemies with one finale shot — the skill shot the chain exists for — announced itself only from ×4 */,'#ffd94d',true);
           beep(1175+b.pierceN*196,.16,'triangle',.1,392);vibe(22);}}else b.dead=true;const crit=e.type==='boss'&&b.coreLane&&Math.abs(b.x-e.x)<34&&b.y>e.y+30;e.hp-=crit?2:1;e.flash=.12;burst(b.x,b.y,crit?'#ff4d6d':'#ffe27a',crit?18:7,crit?340:220);if(crit){score+=40;addFever(2);waves.push({x:e.x,y:e.y+78,r:42,t:.45});e.coreN=(e.coreN||0)+1;
           /* core crack: four jewel hits shatter the core and stagger the king — staying in the fan lane is a commitment with a payoff window, not just double damage per shot */
           if(e.coreN>=4&&e.hp>0){e.coreN=0;e.coreBreaks=(e.coreBreaks||0)+1;const cpts=350+(e.coreBreaks-1)*150;score+=cpts;addFever(16);const coreDash=refundDash();hitstop=Math.max(hitstop,.08);shake=Math.max(shake,9);e.fire=Math.max(e.fire,2.4);e.volleyWait=false;shots=shots.filter(sh=>Math.hypot(sh.x-e.x,sh.y-e.y)>430);
@@ -2158,7 +2158,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
           beep(1568,.12,'triangle',.1,392);vibe(16);} /* boss core: aligning directly under the fan to hit the belly jewel deals double damage — positioning under the boss is the risk, faster kill is the reward */
         if(e.hp<=0){e.dead=true;hitstop=Math.max(hitstop,.04);kills++;missionAdd('kill');killChain=killChainT>0?killChain+1:1;killChainT=2.8;const kmult=e.type==='boss'?1:Math.min(1+(killChain-1)*.5,3);addFever((e.type==='boss'?40:10)+Math.min(killChain-1,4)*2);const base=e.type==='boss'?1500:e.type==='snowman'?400:(e.type==='owl'||e.type==='penguin')?350:300;const pts=Math.round(base*kmult);score+=pts;
           /* stun finish: killing an enemy while it is stunned/slipping (tackle, bowling, peel, buddy, landing) pays an escalating bonus — crowd control you set up should be cashed in before it recovers, not left to drift away. Boss excluded. */
-          if(e.type!=='boss'&&(e.stunT>0||e.slipT>0)){stunFinishLv++;const fpts=110+stunFinishLv*60;score+=fpts;addFever(10);hitstop=Math.max(hitstop,.05);waves.push({x:e.x,y:e.y,r:82,t:.55});popup(e.x,e.y-104,'⭐ 기절 마무리 ×'+stunFinishLv+'! +'+fpts,'#ffd94d',true);burst(e.x,e.y,'#ffd94d',30,400);beep(1047+Math.min(stunFinishLv,6)*98,.18,'triangle',.12,392);vibe(30);
+          if(e.type!=='boss'&&(e.stunT>0||e.slipT>0)){stunFinishLv++;const fpts=110+stunFinishLv*60;score+=fpts;addFever(10);hitstop=Math.max(hitstop,.05);waves.push({x:e.x,y:e.y,r:82,t:.55});popup(e.x,e.y-104,'⭐ 기절 마무리 ×'+stunFinishLv+'! '+(fpts<180?fpts+'점':'+'+fpts) /* stun-finish level 1 pays 170 and was suppressed: cashing in crowd control you set up paid silently the first time */,'#ffd94d',true);burst(e.x,e.y,'#ffd94d',30,400);beep(1047+Math.min(stunFinishLv,6)*98,.18,'triangle',.12,392);vibe(30);
             /* last-call finish: cashing the crowd control in its final 0.5s (the red wake-up window) pays extra and refunds dash — waiting for the riskiest moment is a deliberate gamble, not just slow aim */const ccRemain=Math.max(e.stunT||0,e.slipT||0);if(ccRemain<=.5){lastCallLv++;const lpts=160+lastCallLv*80;score+=lpts;addFever(12);const lastDash=refundDash();hitstop=Math.max(hitstop,.07);waves.push({x:e.x,y:e.y,r:118,t:.6});popup(e.x,e.y-150,'⏰ 막판 마무리 ×'+lastCallLv+'! +'+(lpts+(lastDash==='대시 +60'?60:0))+(lastDash==='대시 +60'?'':' · '+lastDash),'#ff4d6d',true);burst(e.x,e.y,'#ff4d6d',34,440);beep(1568+Math.min(lastCallLv,5)*147,.22,'triangle',.13,587);vibe(42);}}/* last-seconds extension: a kill while counter-fire is about to expire buys +0.8s, max 3 per candy activation — finishing the marked hp-1 target keeps the flow alive without letting twin streams sustain the weapon forever */if(e.type!=='boss'&&weapon>0&&weapon<=3&&weaponExtendN<3){weaponExtendN++;weapon=Math.min(4.5,weapon+.8);popup(e.x,e.y+64,'🍬 막판 연장 +0.8초 ('+weaponExtendN+'/3)','#ff9de2',true);beep(1568,.14,'triangle',.09,392);}if(killChain>=2&&e.type!=='boss')popup(e.x,e.y-58,'🎯 격추 체인 ×'+killChain+'  점수 ×'+kmult,'#ffb3d9',killChain>=3);if(e.type==='boss'){boss=null;hitstop=.12;shake=16;flash=.3;setBanner('👑 왕 격추 +1500 하트·실드·황금','하트와 실드를 떨어뜨렸어요',2.2,2) /* kill drops (heart/star/gold) were subtitle-only; name them in the title so they get collected before passing */;dropCore('heart',e.x-50,e.y+40,0);dropCore('star',e.x+50,e.y+40,2);items.push({kind:'gold',x:e.x,y:e.y+90,r:30,ph:1});shots=[];vibe(80);nextUpgrade=Math.max(nextUpgrade,survive+18);nextWind=Math.max(nextWind,survive+14);deferEventsAfterBoss();}
           popup(e.x,e.y,'+'+pts,'#ffd94d');burst(e.x,e.y,'#ffb347',24,340);SFX.boom();}}}
     for(const it of items){if(b.dead)break;
@@ -4003,7 +4003,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     enemies.push({type:'snowman',pat:'turret',x:360,y:435,hp:2,maxHp:4,vx:0,vy:150,ph:3,fire:9,t:1,flash:0,diving:0,homeX:360});
     bullets.push({x:360,y:652,vx:0,vy:-880,r:12,pierce:true,pierceN:2,hit:[enemies[0]]});
     waves.push({x:360,y:560,r:64,t:.55});burst(360,560,'#ffd94d',24,360);
-    popup(360,462,'✨ 관통 ×2! +90','#ffd94d',true);
+    popup(360,462,'✨ 관통 ×2! 90점','#ffd94d',true);
     banner={txt:'✨ 관통 연쇄!',sub:'피날레 탄 한 발로 적을 이어 꿰뚫으면 단계 보너스',t:9};freezeDemo=true;}
   if(demo==='feverblast'){nextWind=9999;enemies=[];bullets=[];pops=[];items=[];weapon=0;shield=1;invuln=0;feverT=0;fever=18;P.x=P.tx=360;dashCd=0;dashReadyT=.55;
     shots=[{x:120,y:620,vx:35,vy:300,r:13,kind:'snow',near:false},{x:600,y:600,vx:-35,vy:310,r:12,kind:'ice',near:false},{x:210,y:520,vx:30,vy:300,r:13,kind:'snow',near:false}];
