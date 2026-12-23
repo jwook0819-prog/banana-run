@@ -2059,7 +2059,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       if(!e.retreat&&e.t>36){e.retreat=true;e.fire=999;e.volleyWait=false;shots=[];bullets.forEach(b=>{if(b.lock===e)b.lock=null;});score+=600;setBanner('👑 왕 물러남! +600 하트','버텨낸 보상 · 다음엔 격추해 보세요',2.2,2) /* heart drop was subtitle-only, so the reward fell past unannounced */;dropCore('heart',e.x,e.y+90,0);beep(523,.35,'triangle',.12,262);vibe(40);}
       if(e.retreat){e.y-=260*dt;e.x+=Math.sin(e.t*2.2)*90*dt;}
       else{e.y=Math.min(240,e.y+e.vy*dt);e.x+=Math.sin(e.t*.85)*210*dt;e.x=clamp(e.x,110,W-110);
-        e.candyT-=dt;if(e.candyT<=0){e.candyT=11;if(weapon<=0&&!items.some(i=>i.kind==='candy')){dropCore('candy',P.x,-40,0);popup(W/2,330,'🍬 반격 캔디 보급!','#ffb7d9',true);}}}}
+        e.candyT-=dt;if(e.candyT<=0){if(weapon<=0&&!items.some(i=>i.kind==='candy')){dropCore('candy',P.x,-40,0);popup(W/2,330,'🍬 반격 캔디 보급!','#ffb7d9',true);e.candyT=3;}else e.candyT=weapon>0?Math.min(3,weapon+.5):1.5;}}} /* resupply used to recheck only every 11s: a check landing while counter-fire was still active (or while a candy was falling past, about to be missed) reset the full 11s, so the weapon then expired — or the candy scrolled away — and the boss was unhittable for up to ~11s of dead time. Recheck just after the weapon lapses, shortly after a falling candy should have been collected or missed, and 3s after an actual drop (long enough for it to reach the banana or scroll off) */
 
     else if(e.pat==='sweep'){ // crow: wide readable sine sweep across lanes
       if(!e.homeX)e.homeX=e.x;
