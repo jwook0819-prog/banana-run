@@ -1280,7 +1280,7 @@ function hurt(x,y,cause){
   if(invuln>0)return;dashBufferT=0;dashBufferTap=null;
   {const dx=x-P.x,dy=y-P.y;hitAng=Math.hypot(dx,dy)>8?Math.atan2(dy,dx):-Math.PI/2;hitDirT=.95;hitShield=shield>0;}
   if(shield>0){ // item shield cancels the attack + clears every projectile
-    shield--;pressure=Math.max(.78,pressure-.05);hitstop=Math.max(hitstop,.055);nearChain=0;noHurtT=0;cleanLv=0;invuln=1.2;flash=.35;vibe(30); // a shield-absorbed hit is still a hit: it used to keep the no-hit streak (and the >28s pressure ramp) running, so clean bonuses farmed through repeated shield blocks
+    shield--;pressure=Math.max(.78,pressure-.05);hitstop=Math.max(hitstop,.055);nearChain=0;noHurtT=0;cleanLv=0;edgeT=0;edgeLv=0;edgeGrace=0;edgeSide=0;weaveChain=0;weaveT=0;frontT=0;frontLv=0;frontGrace=0;noDashT=0;noDashLv=0;stillT=0;stillLv=0;stillGrace=0;windBraceT=0;invuln=1.2;flash=.35;vibe(30); // a shield-absorbed hit is still a hit: it used to keep the no-hit streak (loop 281) and every position streak running — edge/front/still/no-dash/weave only froze through the 1.2s invuln, so hugging a wall behind a replenished shield farmed risk bonuses through repeated blocks. Same streak reset as a life hit; escalating levels (fly/tackle/groggy) stay, the shield did its job there
     burst(P.x,P.y,'#7ee2ff',26,340);
     const cleared=shots.length;shots.forEach(s=>burst(s.x,s.y,'#bdefff',4,140));shots=[];
     const conv=cleared*20;score+=conv;addFever(Math.min(30,cleared*3));waves.push({x:P.x,y:P.y,r:52,t:.55});
