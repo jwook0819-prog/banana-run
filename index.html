@@ -1414,32 +1414,32 @@ function drawPlayer(){
   for(const sd of[-1,1])for(let k=0;k<2;k++){
     const sway=Math.sin(P.flap*1.5+sd+k)*4.2;
     const rootX=sd*(22+k*7), rootY=38-k*16;
-    const tipX=sd*(57-k*8)+sway, tipY=62-k*22+sway*.5;
+    const tipX=sd*(74-k*10)+sway, tipY=66-k*24+sway*.5;
     const pg=ctx.createLinearGradient(rootX,rootY,tipX,tipY);
     pg.addColorStop(0,'#ffe45e');pg.addColorStop(.45,'#ffc21c');pg.addColorStop(1,'#f08c00');
     ctx.fillStyle=pg;ctx.beginPath();
     ctx.moveTo(rootX,rootY-10);
-    ctx.quadraticCurveTo(sd*(58-k*7),rootY+2-k*8,tipX,tipY-16);      // upper edge sweeping out-down
+    ctx.quadraticCurveTo(sd*(72-k*9),rootY+2-k*8,tipX,tipY-16);      // upper edge sweeping out-down
     ctx.quadraticCurveTo(tipX+sd*10,tipY-4,tipX-sd*4,tipY+8);        // curled tip
-    ctx.quadraticCurveTo(sd*(59-k*8),rootY+22-k*6,rootX+sd*4,rootY+12); // lower edge back to waist
+    ctx.quadraticCurveTo(sd*(73-k*10),rootY+22-k*6,rootX+sd*4,rootY+12); // lower edge back to waist
     ctx.quadraticCurveTo(rootX-sd*2,rootY,rootX,rootY-10);
     ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(146,84,8,.85)';ctx.lineWidth=3.8;ctx.lineJoin='round';ctx.stroke();
     // pale inner peel face along the ribbon
     ctx.fillStyle='rgba(255,248,214,.45)';ctx.beginPath();
     ctx.moveTo(sd*(30+k*6),rootY-4);
-    ctx.quadraticCurveTo(sd*(54-k*8),rootY+4-k*8,tipX-sd*12,tipY-8);
-    ctx.quadraticCurveTo(sd*(50-k*8),rootY+14-k*6,sd*(32+k*5),rootY+7);
+    ctx.quadraticCurveTo(sd*(68-k*9),rootY+4-k*8,tipX-sd*12,tipY-8);
+    ctx.quadraticCurveTo(sd*(64-k*9),rootY+14-k*6,sd*(32+k*5),rootY+7);
     ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2.8;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(rootX+sd*6,rootY-5);ctx.quadraticCurveTo(sd*(54-k*8),rootY+2-k*8,tipX-sd*9,tipY-11);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(rootX+sd*6,rootY-5);ctx.quadraticCurveTo(sd*(68-k*9),rootY+2-k*8,tipX-sd*9,tipY-11);ctx.stroke();
   }
   const bg=ctx.createLinearGradient(-46,-70,48,76);
   bg.addColorStop(0,'#fffbe0');bg.addColorStop(.30,'#ffe98a');bg.addColorStop(.66,'#ffcf3d');bg.addColorStop(1,'#f39c12');
   ctx.fillStyle=bg;
   ctx.beginPath();
   ctx.moveTo(31,-97);                                  // top tip kicked right like a real banana
-  ctx.bezierCurveTo(63,-56,62,8,46,48);                // plump right outer curve (chibi roundness)
+  ctx.bezierCurveTo(58,-56,57,8,43,48);                // plump right outer curve (chibi roundness)
   ctx.bezierCurveTo(36,75,10,88,-19,80);               // bottom sweeping left, rounded — no pizza point
   ctx.bezierCurveTo(-34,58,-33,18,-31,-18);            // deep concave inner curve = crescent, not potato
   ctx.bezierCurveTo(-27,-56,-3,-90,31,-97);            // inner upper sweeping to the kicked tip
