@@ -1079,7 +1079,7 @@ addEventListener('compositionend',()=>{imeComposing=false;imeEndedAt=performance
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // browser/OS shortcuts (Ctrl+R, Ctrl+S, Alt+Arrow…) must never revive, share, change difficulty or steer
   let k=keyName(e);
   if((e.isComposing||imeComposing||e.keyCode===229)&&
-     ['enter',' ','escape','tab','arrowup','arrowdown','arrowleft','arrowright','1','2','3'].includes(k))return; // IME confirm/cancel/candidate keys, not game keys
+     ['enter',' ','escape','tab','arrowup','arrowdown','arrowleft','arrowright','1','2','3','4'].includes(k))return; // IME confirm/cancel/candidate keys, not game keys ('4' joined when the skin popup gained direct picks: choosing the 4th IME candidate used to pick the gold skin)
   if((k==='enter'||k===' ')&&performance.now()-imeEndedAt<80)return; // Safari order: compositionend, then the confirming Enter
   /* the numpad was dead with NumLock on (its digits never matched the
      arrow/WASD steering or any menu key). In live play np1-9 steer
