@@ -196,6 +196,33 @@ const MODES=[{name:'쉬움',speed:.9,pace:165,spawn:1.18,score:.8},{name:'보통
 const mode=()=>MODES[settings.mode];
 const saveSettings=()=>store.set('bananaSettings',settings);
 const vibe=ms=>{if(!settings.haptics)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+/* screen wake lock: a long survival run should not dim or lock the phone
+   between touches. One frame-level sync covers every transition path
+   (touch, keyboard, gamepad, revive, pause, result) instead of sprinkling
+   acquire/release calls through each handler. Unsupported or denied
+   environments (some iframes) back off instead of retrying every frame. */
+let wakeLock=null,wakeLockPending=false,wakeLockRetryAt=0;
+function syncWakeLock(){
+  const want=state==='play'&&!paused&&!document.hidden;
+  if(!want){
+    if(wakeLock){const lock=wakeLock;wakeLock=null;
+      try{const r=lock.release();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+    return;
+  }
+  if(wakeLock||wakeLockPending||!navigator.wakeLock||performance.now()<wakeLockRetryAt)return;
+  wakeLockPending=true;
+  try{
+    navigator.wakeLock.request('screen').then(lock=>{
+      wakeLockPending=false;
+      if(state!=='play'||paused||document.hidden){
+        try{const r=lock.release();if(r&&r.catch)r.catch(()=>{});}catch(e){}
+        return;
+      }
+      wakeLock=lock;
+      if(lock.addEventListener)lock.addEventListener('release',()=>{if(wakeLock===lock)wakeLock=null;});
+    }).catch(()=>{wakeLockPending=false;wakeLockRetryAt=performance.now()+15000;});
+  }catch(e){wakeLockPending=false;wakeLockRetryAt=performance.now()+15000;}
+}
 let enemies=[],shots=[],bullets=[],items=[],parts=[],pops=[],trees=[],snows=[],pendingSpawns=[],wallGap=null; // tree-wall gap guarantee: the advertised escape lane stays open until the wall passes
 const P={x:W/2,y:862,vx:0,vy:0,tx:W/2,ty:862,tilt:0,flap:0};
 for(let i=0;i<26;i++)trees.push({x:Math.random()<.5?rnd(8,86):rnd(W-86,W-8),y:rnd(-100,H),s:rnd(.7,1.35),ph:rnd(0,TAU)});
@@ -455,6 +482,7 @@ function interruptPause(){clearInput();dashBufferT=0;dashBufferTap=null;
   // baselines make resuming after this settle double-count nothing.
   if(state==='play')settleRun();
   if(state==='play'&&!choosing){paused=true;resumeT=0;} // upgrade choice already freezes the world; do not stack pause over it
+  syncWakeLock(); // release immediately on hide/pagehide; do not wait for a frame that may never run
   if(AC&&AC.state==='running'){try{const r=AC.suspend();if(r&&r.catch)r.catch(()=>{});}catch(e){}}}
 function rememberPointer(e,p,role){activePointers.set(e.pointerId,{id:e.pointerId,x:p.x,y:p.y,clientX:e.clientX,clientY:e.clientY,role});
   try{cv.setPointerCapture(e.pointerId);}catch(err){}}
@@ -2609,6 +2637,7 @@ function frame(now){
   if(hitstop>0&&state==='play'&&!paused){hitstop-=baseDt;dt*=.12;pdt=dt;} // hitstop freezes everything for impact
   else if(slowT>0&&state==='play'&&!paused){slowT-=baseDt;dt*=.45;} // bullet time: world slows, player-time (pdt) stays real-time
   // substep so low-fps devices keep real-time speed
+  syncWakeLock();
   pollPad();
   const steps=Math.max(1,Math.ceil(baseDt/(1/60))),h=dt/steps,ph=pdt/steps;
   if(!freezeDemo)for(let i=0;i<steps;i++)update(h,ph);
@@ -2927,7 +2956,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     banner={txt:'💎 코어 균열!',sub:'약점 4번이면 왕이 경직돼 발사가 멈춰요',t:9};freezeDemo=true;}
   if(demo==='over'||demo==='nextgoal'){lives=0;survive=132;score=5200;dist=1840;kills=23;runNear=41;runMaxNear=9;coins=86;runMaxCoin=12;runFever=3;revived=true;deathCause='고드름에 맞았어요';gameOver();}
   window.__demo={items:()=>items.map(i=>({kind:i.kind,x:Math.round(i.x),y:Math.round(i.y),safe:!!i.safe})),state:()=>state,score:()=>Math.floor(score),dash:()=>({dashCd,peelCharge,tapArmed:!!lastTapInfo}),
-    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,infoPopup,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
+    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,infoPopup,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,wake:!!wakeLock,wakePending:wakeLockPending,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
 }
 </script>
 </body>
