@@ -1587,7 +1587,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(overFxT>0)overFxT-=dt;
   {const ol=overdrive();if(ol>overLv){overLv=ol;overFxT=2.2;
     setBanner('🚀 오버드라이브 ×'+ol+'!','속도 ×'+(gameSpeed()/300).toFixed(1)+' · 탄과 공세가 빨라져요'+(ol<6?' · 다음 단계까지 30초':' · 최고 단계!'),2.1,2);
-    popup(P.x,P.y-178,'🚀 오버드라이브 ×'+ol+'!','#ff9ad5',true);
+    popup(P.x,P.y-178,'🚀 오버드라이브 ×'+ol+'! '+(ol<6?'다음까지 30초':'최고 단계'),'#ff9ad5',true); /* the popup repeated the banner title verbatim on the same screen, while the next-stage timing lived only in the never-rendered subtitle (speed already shows in the HUD) — carry that instead of duplicating the announcement */
     waves.push({x:P.x,y:P.y,r:76,t:.65});burst(P.x,P.y-60,'#ff9ad5',30,430);
     beep(659+ol*74,.2,'sawtooth',.07,330);setTimeout(()=>beep(988+ol*74,.24,'triangle',.11,494),110);vibe(42);}}
   if(survive>=(centuryLv+1)*100){centuryLv++;const pts=1000*centuryLv;score+=pts;addFever(30);const centuryShieldOc=gainShield(P.x,P.y-80);const centuryDash=refundDash(); /* capped shield converts to overcharge like every other shield gain, instead of silently vanishing while the banner claims +1 */
@@ -4130,7 +4130,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     enemies=[{type:'crow',pat:'sweep',x:215,y:560,hp:2,vx:0,vy:180,ph:1,fire:9,t:1,flash:0,diving:0,homeX:215},{type:'bat',pat:'dive',x:515,y:520,hp:2,vx:0,vy:180,ph:2,fire:9,t:1,flash:0,diving:0,homeX:515}];
     items=[];bullets=[];pops=[];shots=[{x:270,y:730,vx:40,vy:340,r:13,kind:'snow',near:false},{x:470,y:690,vx:-40,vy:340,r:12,kind:'ice',near:false}];
     waves.push({x:P.x,y:P.y,r:120,t:.65});burst(P.x,P.y-60,'#ff9ad5',30,420);
-    popup(P.x,P.y-178,'🚀 오버드라이브 ×3!','#ff9ad5',true);
+    popup(P.x,P.y-178,'🚀 오버드라이브 ×3! 다음까지 30초','#ff9ad5',true);
     banner={txt:'🚀 오버드라이브 ×3!',sub:'속도 ×'+(gameSpeed()/300).toFixed(1)+' · 탄과 공세가 빨라져요 · 다음 단계까지 30초',t:9};freezeDemo=true;}
   if(demo==='bosscore'){nextWind=9999;nextBoss=9999;survive=96;score=12400;dist=2980;lives=3;shield=1;weapon=6;dashCd=1.2;dashReadyT=0;fever=52;P.x=P.tx=360;
     boss={type:'boss',pat:'boss',x:360,y:560,hp:28,maxHp:36,vx:0,vy:0,ph:0,fire:9,t:2,flash:0,diving:0,homeX:360,candyT:9,retreat:false};enemies=[boss];
