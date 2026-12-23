@@ -441,6 +441,14 @@ function revive(){if(state!=='over'||revived)return;revived=true;lives=1;pressur
      a candy gate, blizzard wind, pending spawns and a close boss could still kill the 1-life
      banana the frame invincibility ended. Clear/delay everything that can reach the revive spot. */
   const cleared=shots.length;shots=[];pendingSpawns=[];wavePending=false; // a near-miss wave queued by the fatal frame must not blast (and pay) after revive
+  /* player-side leftovers from before death froze on the result screen and
+     resumed inside the revive safe zone: in-flight candy (finale pierce
+     included) could kill on the revive frame, a buddy snowball could stun
+     for +60, a dropped peel could slip an enemy for +150, and a recorded
+     thread pass could pair with a post-revive shot — all paying while the
+     1-life banana cannot be hit. The weapon itself stays armed and refires
+     under player control; only the pre-death projectiles/traps/records go. */
+  bullets=[];buddyShots=[];peels=[];threadPasses=[];
   enemies=enemies.filter(e=>e.type==='boss'||Math.hypot(e.x-P.x,e.y-P.y)>280);
   /* delaying every fire timer to 1.4s also cancels any volley queue slot from
      before death — the ⏳ ring used to survive revive and claim a shot was
