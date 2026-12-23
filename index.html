@@ -935,6 +935,7 @@ function pickUpgrade(i){const u=choices[i];if(!u)return;choosing=false;choices=[
 function toGame(e){const r=cv.getBoundingClientRect();
   return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
 function clearInput(){drag=null;menuPointerId=null;activePointers.clear();secondTapFx=null;lastTapInfo=null;tapRing=null;
+  dashBufferT=0;dashBufferTap=null; /* a buffered dash is a live-play press: every clearInput caller is leaving live play (manual pause, upgrade choice, game over, title, restart, tab-hide interrupt), but only the interrupt/choice paths cleared the buffer — pausing by hand within the 0.38s buffer window froze the reservation through the whole pause and fired a stale dash (peel spent, old tap direction) right after the resume grace, when the situation it was pressed for was long gone */
   for(const k in keys)keys[k]=false;}
 function interruptPause(){clearInput();dashBufferT=0;dashBufferTap=null;
   // bank the run slice now: closing the tab / killing the app mid-run used to
