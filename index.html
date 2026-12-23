@@ -1111,14 +1111,14 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
       else if(['1','2','3','4','np1','np2','np3','np4'].includes(k))pickSkin(Number(k.slice(-1))-1); // upgrade cards take 1-3 as direct picks, but the four character cards swallowed 1-4 with no response — same direct pick here (locked stays open with its coin condition, via pickSkin)
       else if(k==='m')setMuted(!muted);} // mute is a global shortcut (title/play/pause/result/choice all answer it, F fullscreen already works here too): the modal branch used to swallow M with no response at all, so the popup was the one screen where sound could not be toggled
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();return;}
-  if(state==='title'&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright')){audio();padUsed=true;moveTitleFocus(k==='arrowup'?'u':k==='arrowdown'?'d':k==='arrowleft'?'l':'r');SFX.item();vibe(10);e.preventDefault();return;}
+  if(state==='title'&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright'||k==='w'||k==='a')){audio();padUsed=true;moveTitleFocus(k==='arrowup'||k==='w'?'u':k==='arrowdown'?'d':k==='arrowleft'||k==='a'?'l':'r');SFX.item();vibe(10);e.preventDefault();return;} // W/A join title focus too: D/S keep their difficulty/skin shortcuts below, so those two were the only WASD keys still dead here
   if(state==='title'&&titleChoice>=0&&!e.repeat&&(k==='enter'||k===' ')){activateTitle(titleChoice);e.preventDefault();return;}
   if((k===' '||k==='enter'||k==='np0'||k==='np5')&&!e.repeat&&state==='play'&&!paused&&!choosing){audio();tryDash();e.preventDefault();return;} // space / Enter / numpad centre is the desktop dash key: Enter confirmed in every menu but sat dead in live play
   /* WASD steers in live play, but in the pause rows, upgrade cards and
      character popup it sat dead while the arrows navigated — a keyboard
      player's hand is already on WASD. It navigates there too. Title and
-     result keep their letter shortcuts instead (D difficulty / S skin /
-     S share), so WASD is not remapped over those. */
+     result keep their letter shortcuts (D difficulty / S skin / S share);
+     the WASD keys without a shortcut there navigate spatially instead. */
   if(state==='play'&&paused&&!e.repeat&&['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){audio();padUsed=true;
     const d=(k==='arrowup'||k==='arrowleft'||k==='w'||k==='a')?-1:1;pauseChoice=pauseChoice<0?(d>0?0:9):(pauseChoice+d+10)%10;SFX.item();vibe(10);e.preventDefault();return;}
   if(k==='enter'&&!e.repeat&&state==='play'&&paused){audio();activatePause(pauseChoice>=0?pauseChoice:7);e.preventDefault();return;}
@@ -1139,7 +1139,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
   if(!e.repeat&&k==='m'&&(state==='play'||paused||state==='title'||state==='over')){audio();setMuted(!muted);return;} // mute shortcut also lives on the result screen, where no speaker button is drawn
   if(!e.repeat&&state==='title'&&k==='d'){audio();settings.mode=(settings.mode+1)%3;saveSettings();titleMsg='🎄 난이도 · '+mode().name;titleMsgT=2.6;return;}
   if(!e.repeat&&state==='title'&&(k==='s'||k==='c')){audio();skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);return;}
-  if(state==='over'&&performance.now()-overAt>800&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright')){audio();padUsed=true;moveOverFocus(k==='arrowup'?'u':k==='arrowdown'?'d':k==='arrowleft'?'l':'r');SFX.item();vibe(10);e.preventDefault();return;}
+  if(state==='over'&&performance.now()-overAt>800&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright'||k==='w'||k==='a'||k==='d')){audio();padUsed=true;moveOverFocus(k==='arrowup'||k==='w'?'u':k==='arrowdown'?'d':k==='arrowleft'||k==='a'?'l':'r');SFX.item();vibe(10);e.preventDefault();return;} // W/A/D join result focus: S keeps its share shortcut below, so those three were the only WASD keys still dead here
   if(state==='over'&&overChoice>=0&&performance.now()-overAt>800&&!e.repeat&&(k==='enter'||k===' ')){activateOver(overChoice);e.preventDefault();return;}
   if(!e.repeat&&state==='over'&&performance.now()-overAt>800){audio();
     if(k==='r'){activateOver(revived?1:0);return;} // R revives while revive remains, then becomes retry instead of going dead
@@ -3496,8 +3496,8 @@ function syncSrStatus(){
   if(sig===srSig)return;srSig=sig;
   srStatus.textContent=
     state==='title'?(skinPopup?'캐릭터 선택 팝업. Tab이나 방향키, WASD로 고르고 엔터로 선택, Esc로 닫기':
-      infoPopup?'정보 패널. 아무 키나 눌러 닫기':(saveRecovered?'저장 복구 완료. Tab이나 End로 칩에 이동해 엔터로 닫기. ':'')+'타이틀 화면. 엔터로 시작, Tab으로 메뉴 이동, S로 캐릭터 선택'):
-    state==='over'?'게임 종료. 생존 '+fmtTime(survive)+', 등급 '+grade()+'. Tab으로 버튼 이동, 엔터로 선택'+(revived?', R로 다시':', R로 부활'):
+      infoPopup?'정보 패널. 아무 키나 눌러 닫기':(saveRecovered?'저장 복구 완료. Tab이나 End로 칩에 이동해 엔터로 닫기. ':'')+'타이틀 화면. 엔터로 시작, W/A나 Tab으로 메뉴 이동, S로 캐릭터 선택'):
+    state==='over'?'게임 종료. 생존 '+fmtTime(survive)+', 등급 '+grade()+'. W/A/D나 Tab으로 버튼 이동, 엔터로 선택'+(revived?', R로 다시':', R로 부활'):
     choosing?'강화 선택. Tab이나 방향키, WASD로 고르고 엔터로 선택':
     paused?'일시정지. Tab이나 방향키, WASD로 설정 고르고 엔터로 변경, 스페이스로 계속':'플레이 중. 드래그 이동, 스페이스 대시, P 일시정지';
 }
