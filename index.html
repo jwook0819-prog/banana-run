@@ -2014,7 +2014,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       const finaleTotal=pts+(finaleDash==='대시 +60'?60:0);
       popup(P.x,P.y-178,'🔥 피날레! '+(finaleTotal<180?finaleTotal+'점':'+'+finaleTotal)+(emberTotal?' 잔불'+emberTotal+' 쓸기':cleared?' 잔불 코인'+cleared+'개':''),'#ffd94d',true); /* the sweep instruction sat past shortTxt's 22-char cut ('…잔불 10개…'), so the collect-all-embers rule never showed; short label keeps total, count and instruction inside the cap. A finale clearing fewer than two shots paid 120/150, under the small-bonus popup suppression, so fever ending in open space dropped the 2x score with no notice at all — 'N점' form below 180, like the overcharge labels */
       burst(P.x,P.y,'#ff9f1a',40,440);shake=Math.max(shake,6);beep(1047,.3,'triangle',.13,-523);vibe(42);}}
-  else if(fever>0)fever=Math.max(0,fever-3*dt);
+  else if(fever>=80)addFever(4*dt); /* Cookie Run skill gauges charge on a regular interval and the full state is a promise the player plans around (Slide Cookie: charges every 8.8s, then the button activates). Our 80% '곧!' state decayed at 3/s, so the warning could expire with no skill and the positioning prep was wasted; from 80 the gauge instead auto-charges +4/s, so '곧!' always fires within 5s (sooner with coins/near-misses) and the player can dive in or line up the boss core on a known clock. Below 80 the 3/s decay stays, so reaching 80 still has to be earned by active play */else if(fever>0)fever=Math.max(0,fever-3*dt);
   spawnC-=dt;if(spawnC<=0){spawnCoinLine();spawnC=rnd(4,6);}
 
   /* ice patch: optional slippery terrain — laggy steering + overshoot, but bonus score/fever while sliding */
