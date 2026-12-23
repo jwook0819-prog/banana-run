@@ -1673,7 +1673,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      frame it wakes while still overlapping the banana must not be an instant
      contact hit. It gets 0.65s groggy (no contact, no fire), is nudged away,
      and a close wake pays a small escape bonus. */
-  const wakeEnemy=e=>{if(e.type==='boss'||e.wakeT>0)return;e.wakeT=.65;e.fire=Math.max(e.fire,.65);e.chainSlipped=false;e.volleyWait=false; // waking resets the fire timer, so a volley queue slot from before the stun/slip no longer exists — the ⏳ ring must not claim it is still next to shoot
+  const wakeEnemy=e=>{if(e.type==='boss'||e.wakeT>0)return;e.wakeT=.65;e.fire=Math.max(e.fire,.65);e.chainSlipped=false;e.volleyWait=false;e.bait=null; // waking resets the fire timer, so a volley queue slot from before the stun/slip no longer exists — the ⏳ ring must not claim it is still next to shoot; the aim-bait spot from before the CC is stale the same way, the next telegraph records a fresh one
     const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);
     if(d<125){const dir=dx===0?(P.x<W/2?1:-1):Math.sign(dx);e.x=clamp(e.x+dir*52,50,W-50);if(e.homeX)e.homeX=clamp(e.x,90,W-90);
       /* wake-escape pay only when the waking enemy could actually have hit:
@@ -2419,7 +2419,13 @@ ctx.restore();}
       ctx.quadraticCurveTo(P.x-weaveDir*90,P.y+off-34,P.x,P.y+off);ctx.stroke();}
     ctx.setLineDash([]);ctx.fillStyle='#bdefff';ctx.beginPath();
     ctx.moveTo(P.x+weaveDir*24,P.y);ctx.lineTo(P.x-weaveDir*8,P.y-18);ctx.lineTo(P.x-weaveDir*8,P.y+18);ctx.closePath();ctx.fill();ctx.restore();}
-  if(state==='play'){for(const e of enemies){if(!e.bait)continue;const moved=Math.hypot(P.x-e.bait.x,P.y-e.bait.y),ready=moved>=175;
+  /* aim-bait chip only while the bonus can actually pay: it used to show
+     '유인 ✓' through stun/slip/wake (the spot survives CC until the next
+     telegraph overwrites it), during bait cooldown, and while invulnerable
+     or airborne — every one of those refuses payout at fire time, so the
+     green check promised a bonus that could not land. Same guard family
+     as the aim lines / volley ring (loops 293-294). */
+  if(state==='play'&&baitCd<=0&&invuln<=0&&jumpT<=0){for(const e of enemies){if(!e.bait||e.dead||e.stunT>0||e.slipT>0||e.wakeT>0||e.retreat||e.fire>=.38)continue;const moved=Math.hypot(P.x-e.bait.x,P.y-e.bait.y),ready=moved>=175;
     ctx.save();ctx.globalAlpha=.9;ctx.strokeStyle=ready?'#57e6a9':'#ff5a5a';ctx.lineWidth=4;ctx.setLineDash([10,9]);ctx.lineDashOffset=-t*90;
     ctx.beginPath();ctx.arc(e.bait.x,e.bait.y,46,0,TAU);ctx.stroke();ctx.setLineDash([]);
     labelChip(ready?'유인 ✓':'유인 중',e.bait.x,e.bait.y-128,22,ready?'rgba(24,140,90,.94)':'rgba(180,40,60,.94)','#fff');ctx.restore();}}
