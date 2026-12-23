@@ -2290,6 +2290,11 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
          tree used to be deleted by a body-block that hurt() had ignored */
       if(d<50&&invuln<=0){hurt(it.x,it.y,'크리스마스 트리에 부딪혔어요');burst(it.x,it.y,'#57c785',20,300);return false;}
     }else if(d<64){
+      /* judge the risk before the pickup effect runs: a star (or gift shield)
+         clears every shot and a pad turns invulnerability on, so checking
+         afterward erased the very danger the player just grabbed through
+         and those three pickups could never earn the risk-grab bonus */
+      const riskGrab=it.kind!=='coin'&&invuln<=0&&jumpT<=0&&shots.some(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<175);
       if(it.kind!=='coin'){addFever(6);SFX.item();vibe(18);runItems++;missionAdd('item');}burst(it.x,it.y,'#ffd94d',20,300);
       if(it.kind==='coin'){coins++;profile.coins++;if(profile.coins%10===0)saveProfile();coinChain++;coinChainT=5;runMaxCoin=Math.max(runMaxCoin,coinChain);addFever(4);const mult=(coinChain>=8?3:coinChain>=5?2:1)*(feverT>0?2:1),pts=15*mult;score+=pts;
         popup(it.x,it.y-28,'🪙 +'+pts+(mult>1?' ×'+mult:''),'#ffd94d',mult>1);beep(784*Math.pow(2,[0,2,4,7,9,12,14,16,19,21,24][Math.min(Math.max(coinChain-1,0),10)]/12),.09,'sine',.09);
@@ -2341,7 +2346,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         if(mixKinds.length>=3){mixLv++;const pts=300+mixLv*150;score+=pts;addFever(18);const mixDash=refundDash();waves.push({x:P.x,y:P.y,r:76,t:.55});
           popup(P.x,P.y-196,'🌈 아이템 믹스 ×'+mixLv+'! +'+(pts+(mixDash==='대시 +60'?60:0))+(mixDash==='대시 +60'?'':' · '+mixDash),'#ffd94d',true);burst(P.x,P.y,'#ff9ad5',38,420);beep(1047,.28,'triangle',.13,523);vibe(42);mixKinds=[];mixT=0;}
         else popup(it.x,it.y-72,'🌈 믹스 '+mixKinds.length+'/3 · 다른 종류!','#ffd7e2',true); /* the gather instruction ran past the 22-char cut ('다른 아이템을…') */}}
-      if(it.kind!=='coin'&&invuln<=0&&jumpT<=0&&shots.some(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<175)){score+=120;addFever(10);popup(P.x,P.y-150,'🎁 위험 수집 보너스 120점','#ffd94d',true);burst(P.x,P.y,'#ffd94d',24,360);beep(1047,.22,'triangle',.12,523);} // risk-grab pay only when nearby fire could actually hit
+      if(riskGrab){score+=120;addFever(10);popup(P.x,P.y-150,'🎁 위험 수집 보너스 120점','#ffd94d',true);burst(P.x,P.y,'#ffd94d',24,360);beep(1047,.22,'triangle',.12,523);} // risk-grab pay only when nearby fire could actually hit at the grab
       score+=30;return false; /* pickup base: folded into the primary score label above (gold/gift/tree/overcharge show +30 more); secondary bonuses (mix/risk/mission/chain) stay component-exact, and non-score pickups keep it silent like the suppressed coin popup */
     }
     if(it.y>=H+100){if(it.kind==='coin'){coinGroupMiss(it);if(it.ember===emberSeq&&emberTotal>0){emberTotal=0;emberGot=0;popup(P.x,P.y-150,'🔥 잔불 하나 놓쳤어요','#ffb347',false);}}return false;}return true;
