@@ -3317,26 +3317,43 @@ function drawHUD(){
   ctx.fillStyle='#fff';rr(664,39,9,26,4);ctx.fill();rr(678,39,9,26,4);ctx.fill();
   // one merged status strip: only timers the player must act on
   const segs=[];
-  if(shield>0)segs.push(['hud_shield','×'+shield]);
-  if(weapon>0)segs.push(['hud_candy',Math.ceil(weapon)+'초']);
-  if(dashCd>0)segs.push(['hud_dash',dashCd.toFixed(1)]);
-  if(peelCharge>0)segs.push(['item_peel','×'+peelCharge]);
+  if(shield>0)segs.push(['hud_shield','×'+shield,'🛡']);
+  if(weapon>0)segs.push(['hud_candy',Math.ceil(weapon)+'초','🍬']);
+  if(dashCd>0)segs.push(['hud_dash',dashCd.toFixed(1),'💨']);
+  if(peelCharge>0)segs.push(['item_peel','×'+peelCharge,'🍌']);
+  /* twin/cocoa/clock are timed effects the player plans around (twin
+     absorbs a shot, cocoa negates wind/ice, clock slows the world), but
+     none of them ever showed remaining time — only an expiry popup for
+     twin/cocoa and nothing for the clock. Add them to the same strip,
+     soonest-expiring first, capped at five segments so the strip stays
+     one row at loop-159 density; the core four are never pushed out. */
+  const extraTimers=[];
+  if(twinT>0)extraTimers.push([twinT,SKIN_BACK[profile.skin],Math.ceil(twinT)+'초','👥']);
+  if(cocoaT>0)extraTimers.push([cocoaT,'item_cocoa',Math.ceil(cocoaT)+'초','☕']);
+  if(slowT>0)extraTimers.push([slowT,'item_clock',Math.ceil(slowT)+'초','⏰']);
+  extraTimers.sort((a,b)=>a[0]-b[0]).forEach(x=>{if(segs.length<5)segs.push([x[1],x[2],x[3]]);});
   /* The status strip has its own row (y116) above every warning row
      (y222+), so boss/wind/countdown warnings must not hide the shield,
      counter-fire, dash and peel timers exactly when they matter most. */
   if(segs.length){
     if(art('hud_shield')){ // icon strip: each timer reads as a sprite icon + value
-      const sz=30,gap=6,sep=18;let inner=0;
-      segs.forEach(sg=>{inner+=sz+gap+textW(sg[1],25,900);});inner+=sep*(segs.length-1);
+      /* five segments at the normal metrics overflow the 380px strip and
+         the clip ate the last timer; shrink icon/font/separator instead
+         of dropping a segment or widening into the hearts/mute boxes */
+      let sz=30,gap=6,sep=18,fs=25,inner=0;
+      const measure=()=>{let v=sep*(segs.length-1);segs.forEach(sg=>{v+=sz+gap+textW(sg[1],fs,900);});return v;};
+      inner=measure();
+      if(inner+44>380){sz=24;gap=4;sep=8;fs=21;inner=measure();}
       const w=Math.min(380,inner+44),x0=W/2-w/2;
       infoBar(x0,116,w,44,22,'rgba(90,60,160,.82)');
       ctx.save();ctx.beginPath();ctx.rect(x0+8,116,w-16,44);ctx.clip();
       let cx=x0+22;
-      segs.forEach((sg,i)=>{const im=art(sg[0]);if(im)ctx.drawImage(im,cx,123,30,30);
-        const tw=textW(sg[1],25,900);text(sg[1],cx+sz+gap,139,25,'#fff','left',900,tw+30);cx+=sz+gap+tw;
+      segs.forEach((sg,i)=>{const im=art(sg[0]);
+        if(im)ctx.drawImage(im,cx,138-sz/2,sz,sz);else text(sg[2],cx+sz/2,139,fs,'#fff','center',900);
+        const tw=textW(sg[1],fs,900);text(sg[1],cx+sz+gap,139,fs,'#fff','left',900,tw+30);cx+=sz+gap+tw;
         if(i<segs.length-1){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(cx+sep/2,138,2.4,0,TAU);ctx.fill();cx+=sep;}});
       ctx.restore();
-    }else{const label=segs.map(sg=>sg[0]==='hud_shield'?'🛡'+sg[1]:sg[0]==='hud_candy'?'🍬'+sg[1]:sg[0]==='hud_dash'?'💨'+sg[1]:'🍌'+sg[1]).join('  ·  ');
+    }else{const label=segs.map(sg=>sg[2]+sg[1]).join('  ·  ');
       const w=Math.min(380,textW(label,25,900)+64);infoBar(W/2-w/2,116,w,44,22,'rgba(90,60,160,.82)');text(label,W/2,139,25,'#fff','center',900,w-36);}
   }
   if(windWarnRow){const wy=bossWarn?276:222,bp=clamp(windBraceT/1.4,0,1);
