@@ -1816,11 +1816,18 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       for(let k=0;k<6&&strikes.some(z=>Math.abs(z.x-sx)<150);k++)sx=rnd(105,W-105);
       strikes.push({x:sx,y:P.y-speed*.92*tt+rnd(-70,70),r:rnd(72,86),t:tt,hit:false,ph:rnd(0,TAU)});}
     setBanner('🧊 고드름! 붉은 원 밖으로','붉은 원 밖으로 나가세요',1.5,3);beep(1568,.3,'sine',.09,-700);vibe(26);}
-  strikes=strikes.filter(st=>{if(state!=='play')return true;st.y+=speed*.92*dt;st.t-=dt;
+  strikes=strikes.filter(st=>{if(state!=='play')return true;const prevRelX=st.prx==null?P.x-st.x:st.prx,prevRelY=st.pry==null?P.y-st.y:st.pry;st.y+=speed*.92*dt;st.t-=dt;st.prx=P.x-st.x;st.pry=P.y-st.y;
     if(!st.hit&&st.t<=0){st.hit=true;const d=Math.hypot(P.x-st.x,P.y-st.y);
       burst(st.x,st.y,'#bdefff',30,380);burst(st.x,st.y,'#ffffff',18,300);shake=Math.max(shake,5);beep(1180,.22,'triangle',.1,-760);vibe(28);
       if(d<st.r&&jumpT<=0)hurt(st.x,st.y,'하늘 고드름 낙하에 맞았어요');
-      else if(d<st.r+58&&invuln<=0&&jumpT<=0){score+=80;addFever(7);popup(st.x,st.y-96,'🧊 낙하 아슬아슬 80점' /* same suppression: the near-impact pay for leaving the red circle in time never displayed */,'#bdefff',true);}} // near-impact pay only when the icicle could actually have hit
+      /* near-impact judged on the relative segment since the last check, like
+         ring/gate/snowball/thread/flyby: hazards are checked before the banana
+         moves, so escaping from the centre in the final substep carried the
+         endpoint past the r+58 band and the fastest escape paid nothing while
+         a slower one still inside the band paid. Being inside the circle
+         during that final interval and out at impact is the close call;
+         leaving earlier still pays nothing. */
+      else if((d<st.r+58||segDist(prevRelX,prevRelY,st.prx,st.pry,0,0)<st.r)&&invuln<=0&&jumpT<=0){score+=80;addFever(7);popup(st.x,st.y-96,'🧊 낙하 아슬아슬 80점' /* same suppression: the near-impact pay for leaving the red circle in time never displayed */,'#bdefff',true);}} // near-impact pay only when the icicle could actually have hit
     return st.t>-.34&&st.y<H+140;});
   if(state!=='play')return; // a fatal hazard ends this substep: no movement, spawns, shots or pickups may score after settlement
   /* blizzard gust event: telegraphed sideways push the player must counter */
