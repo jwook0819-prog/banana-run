@@ -1409,40 +1409,40 @@ function drawPlayer(){
   }
   // cute banana body: curved crescent, thick middle, tapered ends
   ctx.translate(0,bob);
-  // peel flaps curl OUT and UP from the hips like an opened jacket collar —
-  // never down to a point, so the legs stay visible and no skirt triangle forms
+  // peel strips droop OUT and DOWN from the waist like a real opened peel,
+  // tips curling back up — long ribbons, never a skirt triangle, legs visible
   for(const sd of[-1,1])for(let k=0;k<2;k++){
-    const sway=Math.sin(P.flap*1.5+sd+k)*3.4;
-    const rootX=sd*(24+k*6), rootY=30-k*16;
-    const tipX=sd*(67-k*9)+sway, tipY=-6-k*24+sway*.4;
+    const sway=Math.sin(P.flap*1.5+sd+k)*4.2;
+    const rootX=sd*(22+k*7), rootY=18-k*22;
+    const tipX=sd*(69-k*11)+sway, tipY=68-k*36+sway*.5;
     const pg=ctx.createLinearGradient(rootX,rootY,tipX,tipY);
-    pg.addColorStop(0,'#ffe98a');pg.addColorStop(.55,'#ffc93d');pg.addColorStop(1,'#eda51f');
+    pg.addColorStop(0,'#fff3a6');pg.addColorStop(.5,'#ffd94d');pg.addColorStop(1,'#f5a623');
     ctx.fillStyle=pg;ctx.beginPath();
-    ctx.moveTo(rootX,rootY);
-    ctx.quadraticCurveTo(sd*(50-k*6),rootY-4-k*12,tipX,tipY+13);
-    ctx.quadraticCurveTo(tipX+sd*8,tipY+2,tipX-sd*6,tipY-8);
-    ctx.quadraticCurveTo(sd*(45-k*7),rootY-24-k*11,sd*(30+k*4),rootY-14);
-    ctx.quadraticCurveTo(rootX+sd*2,rootY-6,rootX,rootY);
+    ctx.moveTo(rootX,rootY-10);
+    ctx.quadraticCurveTo(sd*(56-k*8),rootY-2-k*8,tipX,tipY-16);      // upper edge sweeping out-down
+    ctx.quadraticCurveTo(tipX+sd*10,tipY-4,tipX-sd*4,tipY+8);        // curled tip
+    ctx.quadraticCurveTo(sd*(52-k*8),rootY+22-k*6,rootX+sd*4,rootY+12); // lower edge back to waist
+    ctx.quadraticCurveTo(rootX-sd*2,rootY,rootX,rootY-10);
     ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(122,66,6,.88)';ctx.lineWidth=4.6;ctx.lineJoin='round';ctx.stroke();
-    // pale inner peel face along the curl
-    ctx.fillStyle='rgba(255,243,196,.62)';ctx.beginPath();
-    ctx.moveTo(sd*(32+k*5),rootY-6);
-    ctx.quadraticCurveTo(sd*(47-k*7),rootY-14-k*11,tipX-sd*11,tipY+2);
-    ctx.quadraticCurveTo(sd*(42-k*7),rootY-22-k*9,sd*(34+k*4),rootY-13);
+    ctx.strokeStyle='rgba(122,66,6,.9)';ctx.lineWidth=4.8;ctx.lineJoin='round';ctx.stroke();
+    // pale inner peel face along the ribbon
+    ctx.fillStyle='rgba(255,248,214,.66)';ctx.beginPath();
+    ctx.moveTo(sd*(30+k*6),rootY-4);
+    ctx.quadraticCurveTo(sd*(54-k*8),rootY+4-k*8,tipX-sd*12,tipY-8);
+    ctx.quadraticCurveTo(sd*(50-k*8),rootY+14-k*6,sd*(32+k*5),rootY+7);
     ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2.6;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(rootX+sd*5,rootY-4);ctx.quadraticCurveTo(sd*(47-k*6),rootY-12-k*11,tipX-sd*8,tipY);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2.8;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(rootX+sd*6,rootY-5);ctx.quadraticCurveTo(sd*(54-k*8),rootY+2-k*8,tipX-sd*9,tipY-11);ctx.stroke();
   }
   const bg=ctx.createLinearGradient(-46,-70,48,76);
   bg.addColorStop(0,'#fffbe0');bg.addColorStop(.30,'#ffe98a');bg.addColorStop(.66,'#ffcf3d');bg.addColorStop(1,'#f39c12');
   ctx.fillStyle=bg;
   ctx.beginPath();
-  ctx.moveTo(26,-90);                                  // top tip, leaning like a real banana
-  ctx.bezierCurveTo(58,-56,59,4,46,42);                // plump right outer curve (chibi roundness)
-  ctx.bezierCurveTo(36,70,16,84,-8,80);                // rounded U bottom — never a pizza point
-  ctx.bezierCurveTo(-32,70,-44,36,-38,-4);             // concave inner curve keeps the crescent read
-  ctx.bezierCurveTo(-37,-38,-14,-79,26,-90);           // inner upper sweeping to the tip
+  ctx.moveTo(40,-94);                                  // top tip kicked right like a real banana
+  ctx.bezierCurveTo(66,-56,64,8,47,46);                // plump right outer curve (chibi roundness)
+  ctx.bezierCurveTo(37,72,12,86,-16,80);               // bottom sweeping left, rounded — no pizza point
+  ctx.bezierCurveTo(-34,64,-38,26,-34,-10);            // concave inner curve keeps the crescent read
+  ctx.bezierCurveTo(-30,-48,-2,-86,40,-94);            // inner upper sweeping to the kicked tip
   ctx.closePath();ctx.fill();
   ctx.strokeStyle='#5b3200';ctx.lineWidth=7;ctx.lineJoin='round';ctx.stroke();
   // warm shade on the right flank + cool rim light on the left
@@ -1466,7 +1466,8 @@ function drawPlayer(){
   ctx.beginPath();ctx.arc(-30,-62,4,0,TAU);ctx.fill();
   // brown stem + bottom tip
   ctx.fillStyle='#7a4a16';
-  ctx.save();ctx.translate(3,-80);ctx.rotate(.28);rr(-6,-16,13,20,5);ctx.fill();ctx.restore();
+  ctx.save();ctx.translate(27,-86);ctx.rotate(.52);rr(-7,-18,15,23,6);ctx.fill();
+  ctx.fillStyle='#9a6a24';rr(-7,-18,15,7,3);ctx.fill();ctx.restore();
   ctx.fillStyle='rgba(138,90,30,.75)';ctx.beginPath();ctx.ellipse(-4,74,7,4.6,0,0,TAU);ctx.fill();
   ctx.fillStyle='rgba(146,96,10,.35)';
   [[-28,34,4],[30,44,3.4],[24,-42,3]].forEach(sp=>{ctx.beginPath();ctx.arc(sp[0],sp[1],sp[2],0,TAU);ctx.fill();});
