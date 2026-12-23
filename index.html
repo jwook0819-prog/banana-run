@@ -427,7 +427,7 @@ addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JS
        result screen is open left the '🏆 신기록!' chip (and an S-grade
        'S 신기록!' next goal) claiming a record already beaten. */
     if(bestTime>prev&&survive<=bestTime){bestWarn=false;bestLive=false;newBestTime=false;}}
-  else if(e.key==='bananaProfile'&&plainObj(v)){const inRuns=safeInt(v.runs,0,0,999999),inCoins=safeInt(v.coins,0,0,999999999),inTime=safeInt(v.time,0,0,999999999),inKills=safeInt(v.kills,0,0,999999999);
+  else if(e.key==='bananaProfile'){if(!plainObj(v)){saveProfile();return;}const inRuns=safeInt(v.runs,0,0,999999),inCoins=safeInt(v.coins,0,0,999999999),inTime=safeInt(v.time,0,0,999999999),inKills=safeInt(v.kills,0,0,999999999);
     profile.runs=Math.max(profile.runs,inRuns);
     profile.coins=Math.max(profile.coins,inCoins);
     profile.time=Math.max(profile.time,inTime);
@@ -443,11 +443,11 @@ addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JS
        not echo it back. */
     const storedSkin='skin' in pendingSync?pendingSync.skin:profile.skin;
     if(profile.runs!==inRuns||profile.coins!==inCoins||profile.time!==inTime||profile.kills!==inKills||storedSkin!==v.skin)saveProfile();}
-  else if(e.key==='bananaAch'&&Array.isArray(v)){const known=new Set(ACH.map(a=>a.id));
+  else if(e.key==='bananaAch'){if(!Array.isArray(v)){if(achDone.length)store.set('bananaAch',achDone);return;}const known=new Set(ACH.map(a=>a.id));
     const incoming=[...new Set(v.filter(id=>known.has(id)))];
     incoming.forEach(id=>{if(!achDone.includes(id))achDone.push(id);});
     if(achDone.length!==incoming.length)store.set('bananaAch',achDone);}
-  else if(e.key==='bananaMissions'&&Array.isArray(v)){
+  else if(e.key==='bananaMissions'){if(!Array.isArray(v)){store.set('bananaMissions',missions);return;}
     /* mission progress used to be whole-array last-write-wins: a stale tab
        could erase another tab's progress or resurrect a completed set.
        Merge per mission instead — a higher set level wins outright, and
@@ -459,19 +459,20 @@ addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JS
       else if(rlv===(m.lv||1)){m.n=Math.max(m.n,rn);m.done=Math.min(Math.max(m.done,rdone),m.n);}
       if((m.lv||1)!==rlv||m.n!==rn||m.done!==rdone)differs=true;});
     if(differs)store.set('bananaMissions',missions);}
-  else if(e.key==='bananaStreak'&&plainObj(v)){
+  else if(e.key==='bananaStreak'){
     /* a second tab claiming today's streak must retire this tab's stale
        copy, or starting here pays the attendance reward a second time */
     refreshDaily(true);
-    const day=typeof v.day==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(v.day)?v.day:'';
-    if(day){const dn=s=>{const[a,b,c]=s.split('-').map(Number);return a*372+b*31+c;};
+    const day=plainObj(v)&&typeof v.day==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(v.day)?v.day:'';
+    if(!day){if(streakData.day)store.set('bananaStreak',streakData);} /* a malformed whole-value write (old build, corrupted tab) sat in storage under this tab's valid streak: the merge only ran for a parseable day, so closing before the next claim reloaded the streak as day 1 — write ours back, like the daily-best guard */
+    else{const dn=s=>{const[a,b,c]=s.split('-').map(Number);return a*372+b*31+c;};
       const n=safeInt(v.n,0,0,36500);
       if(!streakData.day||dn(day)>dn(streakData.day)||(day===streakData.day&&n>streakData.n)){
         streakData={day,n};streak=day===dailyKey||day===yestKey?n:0;}
       else if(day!==streakData.day||n!==streakData.n)store.set('bananaStreak',streakData);}} /* a stale tab could likewise leave yesterday's claim (or today's lower count) in storage under this tab's newer streak: closing before the next claim then broke or shrank it on reload */
   else if(e.key==='bananaDailyDone'){refreshDaily(true);if(v===dailyKey){dailyDone=true;dailyBest=dailyGoal.n;}
     else if(dailyDone)store.set('bananaDailyDone',dailyKey);} /* same stale-write hole for today's completed challenge: yesterday's date left in storage made the reward earnable again after reload */
-  else if(e.key==='bananaDailyBest'&&plainObj(v)){refreshDaily(true);
+  else if(e.key==='bananaDailyBest'){refreshDaily(true);if(!plainObj(v)){if(dailyBest>0)store.set('bananaDailyBest',{day:dailyKey,n:dailyBest});return;}
     if(v.day===dailyKey){const incoming=Math.min(dailyGoal.n,safeInt(v.n,0,0,100000));
       dailyBest=Math.max(dailyBest,incoming);
       if(dailyBest>incoming)store.set('bananaDailyBest',{day:dailyKey,n:dailyBest});}
