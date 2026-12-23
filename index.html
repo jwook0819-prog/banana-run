@@ -660,12 +660,33 @@ function tryDash(tap){if(state!=='play'||paused||choosing)return;
     waves.push({x:P.x,y:P.y,r:46,t:.5});popup(P.x,P.y-190,'⚡ 퍼펙트 대시! +150 · 쿨다운 환급','#ffd94d',true);
     burst(P.x,P.y,'#ffd94d',34,420);beep(1568,.22,'triangle',.13,784);vibe(38);}invuln=Math.max(invuln,.34);let dx=P.tx-P.x,dy=P.ty-P.y;if(tap&&Math.hypot(tap.x-P.x,tap.y-P.y)>70){dx=tap.x-P.x;dy=tap.y-P.y;}else if(Math.hypot(dx,dy)<20){dx=lastDir.x;dy=lastDir.y;}if(Math.hypot(dx,dy)<.1){dx=0;dy=-1;}const land=dashLanding(dx,dy);P.tx=land.x;P.ty=land.y;if(land.slid)popup(P.x,P.y-150,'🧱 벽 타고 꺾기!','#ffb347',false);
   if(peelCharge>0){peelCharge--;peels.push({x:P.x,y:P.y-40,rot:rnd(-.4,.4),t:9});popup(P.x,P.y+120,'🍌 껍질 투하!','#ffe9a8',false);}burst(P.x,P.y+40,'#ffe9a8',16,260);beep(520,.16,'triangle',.11,620);vibe(16);popup(P.x,P.y-110,'대시!','#ffe9a8',true);}
+/* result sharing carries the result screen itself as an image when the
+   platform accepts files: a text-only brag card was the weakest link of
+   the share button. The snapshot is encoded synchronously inside the
+   tap (an async toBlob callback can outlive the transient activation
+   Safari requires for navigator.share), downscaled to 540x960 JPEG so
+   encoding stays fast. Every failure degrades in order — file share,
+   text share, clipboard, honest failure label — and a user-cancelled
+   sheet (AbortError) never falls through to a surprise clipboard copy. */
+function resultImageFile(){try{
+    const c=document.createElement('canvas');c.width=540;c.height=960;
+    c.getContext('2d').drawImage(cv,0,0,540,960);
+    const b64=c.toDataURL('image/jpeg',.85).split(',')[1];if(!b64)return null;
+    const bin=atob(b64),bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    return new File([bytes],'banana-run-result.jpg',{type:'image/jpeg'});
+  }catch(e){return null;}} // tainted canvas / no File: text sharing still works
 function shareResult(){if(shareBusy)return;shareBusy=true;
   const msg='🍌 한 판 더! 바나나런\n생존 '+fmtTime(survive)+' · 등급 '+grade()+' · 점수 '+Math.floor(score)+'\n아슬아슬 '+runNear+'회 · 최고 연속 ×'+runMaxNear+' · 코인 '+coins+'개\n너도 한 판 더 달려봐!';
   const done=txt=>{shareBusy=false;shareMsgTxt=txt;shareMsgT=2.2;vibe(20);};
   const copy=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).then(()=>done('✓ 복사됨')).catch(()=>done('공유 실패'));else done('공유 실패');};
-  if(navigator.share)navigator.share({title:'한 판 더! 바나나런',text:msg}).then(()=>done('✓ 공유됨')).catch(err=>{if(err&&err.name==='AbortError'){shareBusy=false;return;}copy();});
-  else copy();} // share button is never dead: sheet -> clipboard -> honest failure label, and double-taps cannot stack sheets
+  const shareText=()=>{if(!navigator.share){copy();return;}
+    navigator.share({title:'한 판 더! 바나나런',text:msg}).then(()=>done('✓ 공유됨')).catch(err=>{if(err&&err.name==='AbortError'){shareBusy=false;return;}copy();});};
+  const file=navigator.share&&navigator.canShare?resultImageFile():null;
+  if(file&&navigator.canShare({files:[file]}))
+    navigator.share({title:'한 판 더! 바나나런',text:msg,files:[file]}).then(()=>done('✓ 공유됨'))
+      .catch(err=>{if(err&&err.name==='AbortError'){shareBusy=false;return;}shareText();});
+  else shareText();} // share button is never dead, and double-taps cannot stack sheets
 let skinView=profile.skin,skinPopup=false,skinPopupMsg='',infoPopup=null; // info chips open a real panel (achievements/daily/missions), never a far-away note that looks dead // one character button under start opens the front-view select popup; the main art stays uncovered until then
 /* returning to the title must clear the finished run's stage: enemies,
    items, shots and event hazards used to freeze on top of the central
