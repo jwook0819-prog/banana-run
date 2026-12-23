@@ -3280,7 +3280,10 @@ function drawInfoPopup(){
     text(dailyGoal.txt,W/2,470,44,'#ffd94d','center',900,540);
     text(dailyDone?'✓ 완료! 내일 새 도전':'보상 🪙 30개 · 점수 +1000',W/2,550,30,'#eaf6ff','center',800,540);
     text('연속 출석 '+streak+'일',W/2,630,30,'#ffe9a8','center',800,540);
-    text(dailyDone?'잘했어!':'한 판 달려서 달성해봐',W/2,710,28,'#bdefff','center',700,540);}
+    /* the mission panel shows x/n progress but the daily panel never did:
+       how close today's goal is (7/15 near-misses) was invisible until the
+       completion banner landed. Same line, capped at the goal. */
+    text(dailyDone?'잘했어!':'진행 '+Math.min(dailyProgress(),dailyGoal.n)+'/'+dailyGoal.n+' · 한 판 달려서 달성해봐',W/2,710,28,'#bdefff','center',700,540);}
   else{text('🎯 미션',W/2,362,42,'#fff','center',900,420);
     missions.forEach((m,i)=>{text(missionTxt(m)+'  '+Math.min(m.done,m.n)+'/'+m.n,W/2,470+i*80,32,m.done>=m.n?'#a7f3d0':'#eaf6ff','center',800,540);});
     text('전부 완료하면 +500 · 새 미션',W/2,740,27,'#ffe9a8','center',800,540);
