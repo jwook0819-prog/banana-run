@@ -1311,8 +1311,8 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     popup(P.x,P.y-178,'🚀 오버드라이브 ×'+ol+'!','#ff9ad5',true);
     waves.push({x:P.x,y:P.y,r:76,t:.65});burst(P.x,P.y-60,'#ff9ad5',30,430);
     beep(659+ol*74,.2,'sawtooth',.07,330);setTimeout(()=>beep(988+ol*74,.24,'triangle',.11,494),110);vibe(42);}}
-  if(survive>=(centuryLv+1)*100){centuryLv++;const pts=1000*centuryLv;score+=pts;addFever(30);shield=Math.min(2,shield+1);dashCd=0;
-    setBanner('🎉 '+(centuryLv*100)+'초 센추리!','+'+pts+'점 · 실드 +1 · 피버 충전 · 대시 충전',2.2,2);
+  if(survive>=(centuryLv+1)*100){centuryLv++;const pts=1000*centuryLv;score+=pts;addFever(30);const centuryShieldOc=gainShield(P.x,P.y-80);dashCd=0; /* capped shield converts to overcharge like every other shield gain, instead of silently vanishing while the banner claims +1 */
+    setBanner('🎉 '+(centuryLv*100)+'초 센추리!','+'+pts+'점 · '+(centuryShieldOc?'실드 과충전 +250':'실드 +1')+' · 피버 충전 · 대시 충전',2.2,2);
     waves.push({x:P.x,y:P.y,r:60,t:.7},{x:P.x,y:P.y,r:20,t:.55});
     burst(P.x,P.y-60,'#ffd94d',42,460);burst(P.x-90,P.y-30,'#ff9ad5',26,380);burst(P.x+90,P.y-30,'#7ee2ff',26,380);
     beep(784,.22,'triangle',.13,392);setTimeout(()=>beep(988,.22,'triangle',.12,494),110);setTimeout(()=>beep(1319,.3,'triangle',.12,659),220);vibe(50);} // century reward: every 100s survived pays out — a long-run goal beyond the 30s milestone banner
