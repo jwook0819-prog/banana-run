@@ -918,6 +918,7 @@ function tryDash(tap){if(state!=='play'||paused||choosing)return;
     const tt=((P.x-sh.x)*sh.vx+(P.y-sh.y)*sh.vy)/v2;if(tt<0||tt>.45)continue;
     if(Math.hypot(P.x-(sh.x+sh.vx*tt),P.y-(sh.y+sh.vy*tt))<46){perfect=true;break;}}
   if(dashT>0&&dashCoinN===2)popQ.push({x:P.x,y:P.y-150,txt:'💨 대시 코인 2/3 놓쳤어요',col:'#ffe9a8',big:false,force:true,wait:0}); /* re-dash inside a refunded cooldown reset a 2/3 sweep before its expiry notice could fire; queue it past the dash popups filling the 2-popup cap */
+  if(noDashT>=9.6)popQ.push({x:P.x,y:P.y-150,txt:'🧘 노대시 '+Math.round(noDashT/12*100)+'% 놓쳤어요',col:'#a7f3d0',big:false,force:true,wait:0}); /* the 12s no-dash timer has no progress readout, so dashing at 11s silently reset a near-complete focus bonus the player never knew was one second away — same silent-loss class as the headwind brace. Near-complete only (80%+), queued past the dash/peel/perfect popups filling the 2-popup cap; the level itself survives, only the timer restarts */
   noDashT=0;dashCoinN=0;dashSeq++;dashT=.28;dashCd=dashCdMax*(perfect?.55:1);
   if(perfect){slowT=Math.max(slowT,.5);score+=150;addFever(12);hitstop=Math.max(hitstop,.045);
     waves.push({x:P.x,y:P.y,r:46,t:.5});popup(P.x,P.y-190,'⚡ 퍼펙트 대시! 150점 쿨다운 환급' /* 'N점' form: '+150' tripped the small-bonus popup suppression (<180), so this popup — and the cooldown-refund notice that is its whole point — never displayed at all (the loop-394 truncation fix was moot while suppressed) */,'#ffd94d',true);
