@@ -1901,7 +1901,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
          while a shot could actually hit you: during revive/return invuln
          or airborne on a pad the buddy farmed it with no risk on the road,
          same gate as the cc-shield/intercept bonuses (loops 315/317) */
-      if(invuln<=0&&jumpT<=0){score+=60;addFever(5);popup(e.x,e.y-92,'⛄ 눈친구 눈덩이! 기절 +60','#bdefff',true);}
+      if(invuln<=0&&jumpT<=0){score+=60;addFever(5);popup(e.x,e.y-92,'⛄ 눈친구 눈덩이! 기절 60점' /* '+60' tripped the small-bonus popup suppression (<180), so the paid buddy stun never announced itself while the invulnerable no-pay stun did — 'N점' form like peel slip / snowball dodge */,'#bdefff',true);}
       else popup(e.x,e.y-92,'⛄ 눈친구 눈덩이! 기절','#bdefff',true);
       burst(e.x,e.y,'#ffffff',30,360);burst(e.x,e.y,'#7ee2ff',18,280);beep(1180,.2,'triangle',.1,-520);vibe(26);return false;}
     return bs.t>0&&bs.x>-70&&bs.x<W+70&&bs.y>-90&&bs.y<H+70;});
@@ -1986,7 +1986,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
          on a pad) used to collect the escape bonus with zero risk. The nudge
          and groggy grace above stay either way. */
       if(invuln<=0&&jumpT<=0){score+=90;addFever(6);waves.push({x:e.x,y:e.y,r:62,t:.5});
-      popup(e.x,e.y-104,'💤 깨어남 탈출! +90','#c4b5fd',true);burst(e.x,e.y,'#c4b5fd',20,300);beep(740,.16,'sine',.09,220);vibe(16);}}};
+      popup(e.x,e.y-104,'💤 깨어남 탈출! 90점' /* same suppression: '+90' hid the wake-escape pay entirely, so standing clear of a waking enemy rewarded silently */,'#c4b5fd',true);burst(e.x,e.y,'#c4b5fd',20,300);beep(740,.16,'sine',.09,220);vibe(16);}}};
   /* enemies fly in and attack */
   enemies=enemies.filter(e=>{if(state!=='play')return true; // fatal contact freezes the rest of the pack in place
     e.px=e.x;e.py=e.y; // substep start for relative swept contact/tackle checks
@@ -3921,7 +3921,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
   if(demo==='riskgrab'){nextWind=9999;shots.push({x:P.x-120,y:P.y-110,vx:80,vy:300,r:13,kind:'snow',near:true},{x:P.x+125,y:P.y-90,vx:-80,vy:310,r:12,kind:'ice',near:true});items.push({kind:'heart',x:P.x,y:P.y-210,r:30,ph:0});popup(P.x,P.y-150,'🎁 위험 수집 보너스 120점','#ffd94d',true);banner={txt:'🎁 위험 수집 보너스!',sub:'탄이 가까울 때 도움 아이템을 먹으면 +120·피버',t:9};freezeDemo=true;}
   if(demo==='peelchain'){nextWind=9999;enemies.push({type:'crow',pat:'sweep',x:330,y:640,hp:2,vx:0,vy:180,ph:1,fire:9,t:1,flash:0,diving:0,homeX:330,slipT:2.2},{type:'bat',pat:'dive',x:430,y:610,hp:2,vx:0,vy:180,ph:2,fire:9,t:1,flash:0,diving:0,homeX:430,chainSlipped:true,slipT:2.2});peels.push({x:360,y:760,rot:.2,t:9});popup(430,500,'🍌 미끄덩 연쇄! +200','#ffe9a8',true);banner={txt:'🍌 미끄덩 연쇄!',sub:'미끄러지는 적이 다른 적에 부딪히면 같이 미끄러져요',t:9};freezeDemo=true;}
   if(demo==='buddytoss'){nextWind=9999;const e={type:'crow',pat:'sweep',x:455,y:660,hp:2,vx:0,vy:180,ph:1,fire:9,t:1,flash:0,diving:0,homeX:455,stunT:1.4};enemies.push(e);
-    buddyShots.push({x:252,y:792,vx:300,vy:-560,target:e,t:2.6});popup(360,545,'⛄ 눈친구 눈덩이! 기절 +60','#bdefff',true);
+    buddyShots.push({x:252,y:792,vx:300,vy:-560,target:e,t:2.6});popup(360,545,'⛄ 눈친구 눈덩이! 기절 60점' /* '+60' tripped the small-bonus popup suppression (<180), so the paid buddy stun never announced itself while the invulnerable no-pay stun did — 'N점' form like peel slip / snowball dodge */,'#bdefff',true);
     banner={txt:'⛄ 눈친구 눈덩이 투척!',sub:'14초마다 적 한 기를 1.5초 기절시켜요',t:9};freezeDemo=true;}
   if(demo==='thread'){nextWind=9999;threadFxT=.65;shots.push({x:P.x-78,y:P.y-6,vx:-18,vy:330,r:13,kind:'snow',near:true},{x:P.x+82,y:P.y-18,vx:18,vy:330,r:12,kind:'ice',near:true});popup(P.x,P.y-178,'🧵 사이 통과! +180','#a7f3d0',true);banner={txt:'🧵 탄막 사이 통과!',sub:'양쪽 탄 사이를 빠져나가면 +180·피버 충전',t:9};freezeDemo=true;}
   if(demo==='edge'){nextWind=9999;P.x=P.tx=92;edgeSide=-1;edgeT=6.4;edgeLv=2;edgeGrace=.6;shots.push({x:300,y:720,vx:-90,vy:300,r:13,kind:'snow',near:false},{x:430,y:640,vx:-60,vy:310,r:12,kind:'ice',near:false});popup(190,P.y-150,'🧱 가장자리 질주 ×2! +200','#ffd94d',true);banner={txt:'🧱 가장자리 질주!',sub:'벽에 붙어 버티면 2.5초마다 커지는 보너스',t:9};freezeDemo=true;}
@@ -4065,7 +4065,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     enemies.push({type:'crow',pat:'sweep',x:512,y:840,hp:2,maxHp:2,vx:0,vy:180,ph:1,fire:9,t:1,flash:0,diving:0,homeX:512,wakeT:.55});
     enemies.push({type:'bat',pat:'dive',x:215,y:650,hp:2,maxHp:2,vx:0,vy:180,ph:2,fire:9,t:1,flash:0,diving:0,homeX:215,stunT:.38});
     waves.push({x:512,y:840,r:74,t:.55});burst(512,840,'#c4b5fd',24,320);
-    popup(455,728,'💤 깨어남 탈출! +90','#c4b5fd',true);
+    popup(455,728,'💤 깨어남 탈출! 90점' /* same suppression: '+90' hid the wake-escape pay entirely, so standing clear of a waking enemy rewarded silently */,'#c4b5fd',true);
     banner={txt:'💤 깨어남 유예!',sub:'겹쳐 깨어나도 0.65초간 접촉·발사 없이 물러나요',t:9};freezeDemo=true;}
   if(demo==='regrog'){nextWind=9999;enemies=[];shots=[];bullets=[];pops=[];items=[];weapon=0;shield=1;P.x=245;P.y=P.ty=1040;P.tx=470;dashT=.28;dashCd=.2;dashSeq=9;dashTackleLv=1;grogLv=2;
     enemies.push({type:'crow',pat:'sweep',x:505,y:835,hp:2,maxHp:2,vx:0,vy:180,ph:1,fire:9,t:1,flash:.12,diving:0,homeX:505,stunT:1.7,tackleSeq:9,bowlSeq:9,bowlN:1,knockX:300,knockY:-220});
