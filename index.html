@@ -419,6 +419,7 @@ function beginDrag(e,p,noArm){drag={id:e.pointerId,sx:p.x,sy:p.y,px:P.tx,py:P.ty
     clientX:e.clientX,clientY:e.clientY,at:performance.now(),max:0,noArm:!!noArm};
   rememberPointer(e,p,'primary');}
 function releasePointer(e,allowArm){const wasPrimary=!!(drag&&e.pointerId===drag.id);
+  if(wasPrimary&&e.clientX!=null){const p=toGame(e);drag.max=Math.max(drag.max,Math.hypot(p.x-drag.sx,p.y-drag.sy));} // final lift position counts: a flick released far from its start is a drag, never a tap that arms dash
   activePointers.delete(e.pointerId);if(!wasPrimary)return;
   if(allowArm&&!drag.noArm&&state==='play'&&!paused&&!choosing&&performance.now()-drag.at<280&&drag.max<38){
     lastTapInfo={at:performance.now(),x:drag.sx,y:drag.sy};tapRing={x:drag.sx,y:drag.sy,t:.34};
@@ -488,13 +489,17 @@ cv.addEventListener('pointerdown',e=>{audio();const p=toGame(e);
   else if(lastTapInfo&&now-lastTapInfo.at>=340){lastTapInfo=null;tapRing=null;}
   beginDrag(e,p,false);
 });
-cv.addEventListener('pointermove',e=>{const held=activePointers.get(e.pointerId);if(!held&&(!drag||e.pointerId!==drag.id))return;const p=toGame(e);
-  if(held){held.x=p.x;held.y=p.y;held.clientX=e.clientX;held.clientY=e.clientY;}
-  if(!drag||e.pointerId!==drag.id)return; // a held second thumb keeps its current spot for a clean promotion
-  drag.cx=p.x;drag.cy=p.y;drag.clientX=e.clientX;drag.clientY=e.clientY;drag.max=Math.max(drag.max,Math.hypot(p.x-drag.sx,p.y-drag.sy));
-  if(Math.hypot(p.x-drag.sx,p.y-drag.sy)>24){const dd=Math.hypot(p.x-drag.sx,p.y-drag.sy);lastDir={x:(p.x-drag.sx)/dd,y:(p.y-drag.sy)/dd};}
-  P.tx=clamp(drag.px+(p.x-drag.sx)*settings.sens,46,W-46);
-  P.ty=clamp(drag.py+(p.y-drag.sy)*settings.sens,250,H-90);
+cv.addEventListener('pointermove',e=>{const held=activePointers.get(e.pointerId);if(!held&&(!drag||e.pointerId!==drag.id))return;
+  // browsers coalesce fast touch samples into one event: replay every sample so a quick
+  // out-and-back flick still registers its true max travel (tap-arm guard) and direction
+  const samples=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!samples.length)samples.push(e);
+  for(const s of samples){const p=toGame(s);
+    if(held){held.x=p.x;held.y=p.y;held.clientX=s.clientX;held.clientY=s.clientY;}
+    if(!drag||e.pointerId!==drag.id)continue; // a held second thumb keeps its current spot for a clean promotion
+    drag.cx=p.x;drag.cy=p.y;drag.clientX=s.clientX;drag.clientY=s.clientY;drag.max=Math.max(drag.max,Math.hypot(p.x-drag.sx,p.y-drag.sy));
+    if(Math.hypot(p.x-drag.sx,p.y-drag.sy)>24){const dd=Math.hypot(p.x-drag.sx,p.y-drag.sy);lastDir={x:(p.x-drag.sx)/dd,y:(p.y-drag.sy)/dd};}
+    P.tx=clamp(drag.px+(p.x-drag.sx)*settings.sens,46,W-46);
+    P.ty=clamp(drag.py+(p.y-drag.sy)*settings.sens,250,H-90);}
 });
 // arm double-tap only after a genuinely short tap — a quick re-grab after dragging must never dash (or waste a peel)
 cv.addEventListener('pointerup',e=>releasePointer(e,true));
