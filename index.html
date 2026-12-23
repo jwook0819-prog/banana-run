@@ -1751,9 +1751,16 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(survive>=nextSnowball&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&snowballs.length<1){lastEvent=survive;nextSnowball=survive+rnd(23,31);
     snowballs.push({x:rnd(120,W-120),y:-120,r:36,rot:0,ph:rnd(0,TAU),warn:1});
     setBanner('☃️ 대형 눈덩이! 대시로 부수기','차선에서 벗어나거나 대시로 부수세요',1.6,3) /* counterplay lived in the never-rendered subtitle: dash-smash (+250) was undiscoverable from the warning */;beep(262,.4,'sine',.1,-90);vibe(30);}
-  snowballs=snowballs.filter(sb=>{if(state!=='play')return true;const sbPrevY=sb.y;sb.y+=speed*1.04*dt;sb.r=Math.min(60,sb.r+7*dt);sb.rot+=dt*3.4;sb.warn=Math.max(0,sb.warn-dt);
+  snowballs=snowballs.filter(sb=>{if(state!=='play')return true;const prevRelX=sb.prx==null?sb.x-P.x:sb.prx,prevRelY=sb.pry==null?sb.y-P.y:sb.pry;sb.y+=speed*1.04*dt;sb.r=Math.min(60,sb.r+7*dt);sb.rot+=dt*3.4;sb.warn=Math.max(0,sb.warn-dt);
     if(Math.random()<.6*quality*pf)parts.push({x:sb.x+rnd(-sb.r,sb.r),y:sb.y+sb.r*.7,vx:rnd(-70,70),vy:rnd(60,150),t:rnd(.3,.55),r:rnd(2,5),col:'rgba(255,255,255,.95)'});
-    const d=segDist(sb.x-P.x,sbPrevY-P.y,sb.x-P.x,sb.y-P.y,0,0); // swept: a fast roll/dash cannot skip the smash-or-hurt circle between frames
+    const relX=sb.x-P.x,relY=sb.y-P.y;sb.prx=relX;sb.pry=relY;
+    /* relative swept, like the ring/gate: hazards are checked before the
+       banana moves, so a segment at the current P.x/P.y only covered the
+       ball's own roll — a fast upward drag crossed the centre between
+       checks, took no hit (and no dash smash), and then collected the
+       +100 dodge pay for a lane it had flown straight through. Judge the
+       relative segment between checks instead. */
+    const d=segDist(prevRelX,prevRelY,relX,relY,0,0);
     if(d<sb.r+26){if(dashT>0){score+=250;addFever(16);hitstop=Math.max(hitstop,.06);shake=Math.max(shake,7);
         popup(sb.x,sb.y-90,'💥 눈덩이 박살! +250','#bdefff',true);burst(sb.x,sb.y,'#ffffff',44,430);SFX.boom();vibe(45);return false;}
       /* invulnerable pass-through: hurt() no-ops while invuln, but the hazard
