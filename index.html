@@ -519,17 +519,25 @@ function syncWakeLock(){
       try{const r=lock.release();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
     return;
   }
-  if(wakeLock||wakeLockPending||!navigator.wakeLock||performance.now()<wakeLockRetryAt)return;
+  /* the wakeLock getter itself can throw (permission policy, a
+     half-implemented WebView bridge): it sat outside the try below, so
+     syncWakeLock threw inside frameStep, error recovery paused the run,
+     and every resume threw and re-paused — the run could never continue.
+     The lock is optional: fail open and back off like a denied request. */
+  try{if(wakeLock&&wakeLock.released)wakeLock=null;}catch(e){wakeLock=null;wakeLockRetryAt=performance.now()+15000;} /* a lock whose release subscription failed (below) is still held, but nothing clears it when the system releases it: poll released so a stale lock cannot block re-acquiring for the rest of the run */
+  if(wakeLock||wakeLockPending||performance.now()<wakeLockRetryAt)return;
+  let wl=null;try{wl=navigator.wakeLock;}catch(e){wakeLockRetryAt=performance.now()+15000;return;}
+  if(!wl)return;
   wakeLockPending=true;
   try{
-    navigator.wakeLock.request('screen').then(lock=>{
+    wl.request('screen').then(lock=>{
       wakeLockPending=false;
       if(state!=='play'||paused||document.hidden||canvasLost){
         try{const r=lock.release();if(r&&r.catch)r.catch(()=>{});}catch(e){}
         return;
       }
       wakeLock=lock;
-      if(lock.addEventListener)lock.addEventListener('release',()=>{if(wakeLock===lock)wakeLock=null;});
+      try{if(lock.addEventListener)lock.addEventListener('release',()=>{if(wakeLock===lock)wakeLock=null;});}catch(e){} /* a throwing subscription used to land in the catch below with wakeLock already set: the lock stayed 'held' forever after the system released it. The released poll above covers this path. */
     }).catch(()=>{wakeLockPending=false;wakeLockRetryAt=performance.now()+15000;});
   }catch(e){wakeLockPending=false;wakeLockRetryAt=performance.now()+15000;}
 }
