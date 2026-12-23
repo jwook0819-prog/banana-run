@@ -2254,7 +2254,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
          popup(cover.x,cover.y-118,'🛡 기절 방패'+(ccShieldLv>=2?' ×'+ccShieldLv:'')+'! '+(cpts<180?cpts+'점':'+'+cpts) /* stun-cover pay is 35/50/65... and only passes 180 at level 11, so hiding behind a stunned enemy — the deliberate cover play — rewarded silently at every reachable level */,'#7ee2ff',ccShieldLv>=2);
          beep(988+Math.min(ccShieldLv,6)*110,.12,'triangle',.08,330);vibe(16);}
        return false;}}
-    if(threadCd<=0&&invuln<=0&&jumpT<=0&&dashT<=0&&s.vy>0&&prevY<P.y&&s.y>=P.y){const dx=s.x-P.x,adx=Math.abs(dx);
+    /* relative crossing, like the ring/gate/snowball: comparing only the
+       shot's own y against the current P.y missed a fast upward drag that
+       crossed both shot planes between checks, so threading the needle
+       upward paid nothing. Judge the relative sign change and interpolate
+       the side offset at the actual crossing. */
+    const prevRelY=prevY-P.py,relY=s.y-P.y;
+    if(threadCd<=0&&invuln<=0&&jumpT<=0&&dashT<=0&&s.vy>0&&prevRelY<0&&relY>=0){const dx=(prevX-P.px)+((s.x-P.x)-(prevX-P.px))*(prevRelY/(prevRelY-relY)),adx=Math.abs(dx);
       if(adx>=52&&adx<=132){threadPasses.push({side:dx<0?-1:1,at:survive});
         if(threadPasses.some(tp=>tp.side<0)&&threadPasses.some(tp=>tp.side>0)){threadPasses=[];threadCd=4;threadFxT=.65;score+=180;addFever(14);
           popup(P.x,P.y-178,'🧵 사이 통과! +180','#a7f3d0',true);burst(P.x-72,P.y,'#a7f3d0',16,300);burst(P.x+72,P.y,'#a7f3d0',16,300);
