@@ -161,7 +161,7 @@ let profile=(()=>{const raw=store.get('bananaProfile',{}),o=plainObj(raw)?raw:{}
   return{runs:safeInt(o.runs,0,0,999999),coins,
     coinTotal:Math.max(coins,safeInt(o.coinTotal,0,0,999999999)), /* lifetime earned: skin unlocks/achievements read this, so spending the balance can never re-lock a skin (pre-coinTotal saves migrate from the balance, which was lifetime until coins became spendable) */
     time:safeInt(o.time,0,0,999999999),kills:safeInt(o.kills,0,0,999999999),
-    skin:safeInt(o.skin,0,0,99)};})();
+    skin:safeInt(o.skin,0,0,99),startShield:o.startShield===true,shieldAt:safeInt(o.shieldAt,0,0,9999999999999)};})(); /* startShield: a bought next-run shield (second coin sink); shieldAt timestamps buy/consume so a stale tab cannot resurrect a consumed one */
 const earnCoins=n=>{profile.coins+=n;profile.coinTotal+=n;}; // every coin source pays balance + lifetime together; only the paid revive spends, and only the balance
 let countedRun=false,runsCounted=false,settledTime=0,settledKills=0;
 /* a skin changed in another tab queues in pendingSync during a live run,
@@ -277,7 +277,11 @@ function ensureSeasonArt(i){const names=i===0?['enemy_crow','enemy_bat','enemy_o
   names.forEach(k=>ensureArt(k));}
 function ensureSkinArt(i){ensureArt(SKIN_BACK[i]);ensureArt(SKIN_BACK[i]+'_f2');}
 let fever=0,feverT=0,revived=false,paidRevived=false,newBest=false,newBestTime=false;
-const REVIVE_COST=50;const canRevive=()=>!revived||(!paidRevived&&profile.coins>=REVIVE_COST); // coins had no sink: skin unlocks are lifetime thresholds, so past 400 every coin (missions/daily/streak/achievements included) bought nothing. One extra revive per run for 50 coins (~a minute of coin lines) is the sink; the free revive stays first
+const REVIVE_COST=50,START_SHIELD_COST=30; /* second coin sink: 30 coins (~30s of coin lines) buys a shield for the next run only, so coins keep a use between revives without stacking power */
+function buyStartShield(){if(profile.startShield){skinPopupMsg='🛡 시작 실드 준비됨 · 다음 판 적용';}
+  else if(profile.coins<START_SHIELD_COST){skinPopupMsg='🛡 시작 실드 🪙'+START_SHIELD_COST+' · '+(START_SHIELD_COST-profile.coins)+'개 부족';}
+  else{profile.coins-=START_SHIELD_COST;profile.startShield=true;profile.shieldAt=Date.now();saveProfile();skinPopupMsg='🛡 시작 실드 준비됨 · 다음 판 적용';}
+  SFX.item();vibe(16);}const canRevive=()=>!revived||(!paidRevived&&profile.coins>=REVIVE_COST); // coins had no sink: skin unlocks are lifetime thresholds, so past 400 every coin (missions/daily/streak/achievements included) bought nothing. One extra revive per run for 50 coins (~a minute of coin lines) is the sink; the free revive stays first
 /* daily challenge: one date-seeded goal per day, reward once — a reason to come back tomorrow */
 const _dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 let dailyKey=_dayKey(new Date());
@@ -365,12 +369,19 @@ const ACH=[{id:'first',txt:'첫 달리기',ok:()=>profile.runs+(runsCounted?0:((
 {id:'coin200',txt:'코인 200개',ok:()=>profile.coinTotal>=200,prog:()=>[Math.min(200,profile.coinTotal),200]},
 {id:'kill50',txt:'누적 격추 50기',ok:()=>profile.kills+Math.max(0,(kills||0)-settledKills)>=50,prog:()=>[Math.min(50,profile.kills+Math.max(0,(kills||0)-settledKills)),50]},
 {id:'time600',txt:'총 생존 10분',ok:()=>profile.time+Math.max(0,Math.floor(survive||0)-settledTime)>=600,prog:()=>[Math.min(600,profile.time+Math.max(0,Math.floor(survive||0)-settledTime)),600]},
-{id:'gold',txt:'황금 바나나 해금',ok:()=>profile.coinTotal>=400,prog:()=>[Math.min(400,profile.coinTotal),400]}];
+{id:'gold',txt:'황금 바나나 해금',ok:()=>profile.coinTotal>=400,prog:()=>[Math.min(400,profile.coinTotal),400]},
+/* tier 2: the first eight finish inside the first sessions, leaving no
+   long-term goal; these four stretch across weeks and pay 50 coins
+   (a full paid revive) instead of 20 */
+{id:'surv180',txt:'180초 생존',pay:50,ok:()=>Math.max(bestTime,survive||0)>=180,prog:()=>[Math.min(180,Math.floor(Math.max(bestTime,survive||0))),180]},
+{id:'coin1000',txt:'코인 1000개',pay:50,ok:()=>profile.coinTotal>=1000,prog:()=>[Math.min(1000,profile.coinTotal),1000]},
+{id:'kill200',txt:'누적 격추 200기',pay:50,ok:()=>profile.kills+Math.max(0,(kills||0)-settledKills)>=200,prog:()=>[Math.min(200,profile.kills+Math.max(0,(kills||0)-settledKills)),200]},
+{id:'time1800',txt:'총 생존 30분',pay:50,ok:()=>profile.time+Math.max(0,Math.floor(survive||0)-settledTime)>=1800,prog:()=>[Math.min(1800,profile.time+Math.max(0,Math.floor(survive||0)-settledTime)),1800]}];
 let achDone=(()=>{const raw=store.get('bananaAch',[]);if(!Array.isArray(raw)){saveRecovered=true;return[];}
   const known=new Set(ACH.map(a=>a.id)),out=[...new Set(raw.filter(id=>known.has(id)))];
   if(out.length!==raw.length)saveRecovered=true;return out;})();
-function checkAch(){let n=0;ACH.forEach(a=>{if(achDone.includes(a.id)||!a.ok())return;achDone.push(a.id);earnCoins(20);
-  if(state==='play'){popup(W/2,520+n*44,'🏅 업적! '+a.txt+' 🪙+20','#ffd94d',false,true);burst(P.x,P.y-60,'#ffd94d',26,340);SFX.item();vibe(45);}n++;}); /* '업적 달성! … · 코인 +20' ran past shortTxt's 22-char cut for 7 of 8 achievements: the +20 coin pay was truncated away (and the cut split the coin emoji's surrogate pair on the two longest, rendering a broken glyph). Short label keeps name and pay inside the cap for all eight */
+function checkAch(){let n=0;ACH.forEach(a=>{if(achDone.includes(a.id)||!a.ok())return;achDone.push(a.id);earnCoins(a.pay||20);
+  if(state==='play'){popup(W/2,520+n*44,'🏅 업적! '+a.txt+' 🪙+'+(a.pay||20),'#ffd94d',false,true);burst(P.x,P.y-60,'#ffd94d',26,340);SFX.item();vibe(45);}n++;}); /* '업적 달성! … · 코인 +20' ran past shortTxt's 22-char cut for 7 of 8 achievements: the +20 coin pay was truncated away (and the cut split the coin emoji's surrogate pair on the two longest, rendering a broken glyph). Short label keeps name and pay inside the cap for all eight */
  if(n){store.set('bananaAch',achDone);saveProfile();}}
 let nextWind=32,windWarn=0,windT=0,windDir=1,windBraceT=0,windBraceLv=0; // headwind brace: actively pushing against a blizzard gust pays a bonus
 let peels=[],peelCharge=1;
@@ -520,6 +531,9 @@ addEventListener('storage',e=>{if(!e.key){STORED_KEYS.forEach(restoreStoredValue
        same lifetime, and keeping ours converges once either tab saves). */
     const inTotal=Math.max(inCoins,safeInt(v.coinTotal,0,0,999999999));
     if(inTotal>profile.coinTotal){profile.coinTotal=inTotal;profile.coins=inCoins;}
+    const inShieldAt=safeInt(v.shieldAt,0,0,9999999999999);
+    if(inShieldAt>profile.shieldAt){profile.shieldAt=inShieldAt;profile.startShield=v.startShield===true;
+      if(inTotal===profile.coinTotal&&inCoins<profile.coins)profile.coins=inCoins;} /* a shield bought in another tab spends balance at equal lifetime: adopt the lower balance with the newer shield state, never resurrect the spent coins */
     profile.time=Math.max(profile.time,inTime);
     profile.kills=Math.max(profile.kills,inKills);
     const sk=safeInt(v.skin,0,0,99);
@@ -532,7 +546,7 @@ addEventListener('storage',e=>{if(!e.key){STORED_KEYS.forEach(restoreStoredValue
        what arrived — the other tab then merges an equal value and does
        not echo it back. */
     const storedSkin='skin' in pendingSync?pendingSync.skin:profile.skin;
-    if(profile.runs!==inRuns||profile.coins!==inCoins||profile.coinTotal!==inTotal||profile.time!==inTime||profile.kills!==inKills||storedSkin!==v.skin)saveProfile();}
+    if(profile.runs!==inRuns||profile.coins!==inCoins||profile.coinTotal!==inTotal||profile.time!==inTime||profile.kills!==inKills||storedSkin!==v.skin||profile.startShield!==(v.startShield===true)||profile.shieldAt!==inShieldAt)saveProfile();}
   else if(e.key==='bananaAch'){if(!Array.isArray(v)){if(achDone.length)store.set('bananaAch',achDone);return;}const known=new Set(ACH.map(a=>a.id));
     const incoming=[...new Set(v.filter(id=>known.has(id)))];
     incoming.forEach(id=>{if(!achDone.includes(id))achDone.push(id);});
@@ -652,7 +666,7 @@ for(let i=0;i<90;i++)snows.push({x:rnd(0,W),y:rnd(0,H),r:rnd(1.2,3.6),v:rnd(40,1
 function reset(){
   runMode=settings.mode; // difficulty changes made in pause apply from this next run
   clearInput();banner=null;bannerQ=null;aimSet.clear(); // a queued hazard banner from the last run must not open the next one
-  score=0;dist=0;lives=3;shield=0;weapon=0;invuln=0;kills=0;survive=0;speedUpT=0;
+  score=0;dist=0;lives=3;shield=profile.startShield?1:0;if(profile.startShield){profile.startShield=false;profile.shieldAt=Date.now();saveProfile();}weapon=0; /* bought shield applies to exactly this run, then is spent */invuln=0;kills=0;survive=0;speedUpT=0;
   spawnE=1.35;spawnO=3.2;spawnI=2.6;introStar=true;shootT=0;shake=0;flash=0;hitDirT=0;nearChain=0;milestone=0;centuryLv=0;gradeLv=0;gradeFxT=0;overLv=0;overFxT=0;bestLive=false;paused=false;resumeT=0;invuln=1.2;runNear=0;runItems=0;runMaxNear=0;runMaxCoin=0;runFever=0;killChain=0;killChainT=0;interceptCd=0;interceptChain=0;interceptChainT=0;weaponExtendN=0;finaleWarned=false;slowT=0;clockT=0;clockEndPending=false;bestWarn=false;patternT=14;deathCause='';streakReward=0;dailyReward=0;
   enemies=[];pendingSpawns=[];wallGap=null;nextVolleyAt=-99;shots=[];bullets=[];items=[];parts=[];pops=[];popQ=[];boss=null;nextBoss=90;bossLv=0;bossWarned=false;bossWarnAt=-99;prints=[];printT=0;fever=0;feverT=0;revived=false;paidRevived=false;newBest=false;newBestTime=false;nextWind=32;windWarn=0;windT=0;windDir=1;windBraceT=0;windBraceLv=0;peels=[];peelCharge=1;rings=[];nextRing=16;ringCombo=0;ices=[];nextIce=28;onIce=false;iceBonusOn=false;ornaments=0;treeSets=0;sleigh=null;nextSleigh=24;snowballs=[];nextSnowball=35;gates=[];nextGate=20;gateCombo=0;lastEvent=-99;strikes=[];nextStrike=42;coins=0;coinChain=0;coinChainT=0;coinGroups={};coinPerfectLv=0;emberTotal=0;emberGot=0;emberLv=0;emberSeq=0;dashCoinN=0;dashCoinLv=0;dashSeq=0;dashTackleLv=0;bowlStrikeSeq=0;stunFinishLv=0;lastCallLv=0;grogLv=0;ccShieldLv=0;ccShieldT=0;mixKinds=[];mixT=0;mixLv=0;baitLv=0;baitCd=0;baitFx=null;hitstop=0;spawnC=1.0;waves=[];wavePending=false;jumpT=0;twinT=0;cocoaT=0;helpDry=0;twin.x=W/2-180;twin.y=980;dashT=0;dashCd=0;dashReadyT=0;dashBufferT=0;dashBufferTap=null;recoverT=0;returnT=0;reviveT=0;earT=0;earSide=0;threadCd=0;threadFxT=0;threadPasses=[];lastTapInfo=null;tapRing=null;nearT=0;themeIdx=startSeason;seasonBanner=null;hurtT=0;dangerT=0;focusT=0;pressure=1;noHurtT=0;cleanLv=0;edgeT=0;edgeLv=0;edgeGrace=0;edgeSide=0;weaveSide=0;weaveChain=0;weaveT=0;weaveFxT=0;weaveDir=0;frontT=0;frontLv=0;frontGrace=0;noDashT=0;noDashLv=0;stillT=0;stillLv=0;stillGrace=0;flyLv=0;flyCd=0;flyFx=null;choosing=false;choices=[];nextUpgrade=45;upgradeWarned=false;upgradeWarnAt=-99;countedRun=false;runsCounted=false;settledTime=0;settledKills=0;magnetR=190;dashCdMax=2.4;scoreMult=1;upgradeLv=0;
   dailyBase={survive:0,near:0,coin:0,kill:0};
@@ -984,7 +998,7 @@ function upgradeDesc(u){
  if(u.id==='weapon')return weapon>0?'반격 '+weapon.toFixed(1)+'→8.0초'+(weapon+8>8?' · 과충전':''):'8초 격추';
  if(u.id==='peel')return '껍질 '+peelCharge+'→'+Math.min(3,peelCharge+2)+'개'+(peelCharge+2>3?' · 과충전':'');
  if(u.id==='fever')return feverT>0?'피버 '+feverT.toFixed(1)+'→'+Math.min(8,feverT+45*.018).toFixed(1)+'초'+(feverT>7.199?' · 과충전':''):fever+45>=100?'게이지 '+Math.floor(fever)+'→피버 6초'+(fever>=55.5?' · 과충전':''):'게이지 '+Math.floor(fever)+'→'+Math.min(100,Math.floor(fever)+45); /* reaching 100 does not leave a full gauge: addFever resets it to 0 and starts 6s of fever, so '게이지 90→100' hid the actual result the card buys. Overcharge is named only when the waste converts to a whole point (waste>=.5, like the gift fever): the gauge drifts continuously (cocoa/ice/decay), so at 55.1 the card promised overcharge and the pick popup paid '과충전 0점' */
- if(u.id==='coins')return '코인 '+profile.coins+'→'+(profile.coins+25)+'개';
+ if(u.id==='coins')return '코인 '+profile.coins+'→'+(profile.coins+25)+'개 · 부활 절반'; /* 25 is exactly half a paid revive: name the exchange rate so the card's value reads at a glance */
  return u.desc;
 }
 function openUpgrade(){choosing=true;padChoice=1;clearInput();dashBufferT=0;dashBufferTap=null;upgradeLv++;nextUpgrade=survive+45;upgradeWarned=false;upgradeWarnAt=-99;drag=null;
@@ -1344,6 +1358,7 @@ function pointerDown(e){if(sideButton(e))return;
       infoPopup=null;SFX.item();vibe(12);return;}
     if(state==='title'&&skinPopup){ // popup owns every tap while open: cards apply, X/outside closes, nothing leaks to title buttons behind it
       if(p.x>=576&&p.x<=640&&p.y>=280&&p.y<=344){skinPopup=false;skinView=profile.skin;SFX.item();vibe(12);return;} // close X
+      if(p.x>=150&&p.x<=570&&p.y>=950&&p.y<=1010){buyStartShield();return;}
       for(let i=0;i<SKINS.length;i++){const cx=90+(i%2)*280,cy=360+Math.floor(i/2)*280;
         if(p.x>=cx&&p.x<=cx+260&&p.y>=cy&&p.y<=cy+260){pickSkin(i);return;}}
       if(p.x<60||p.x>660||p.y<260||p.y>1060){skinPopup=false;skinView=profile.skin;vibe(12);} // outside tap closes
@@ -1450,6 +1465,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
       else if(k==='arrowup'||k==='arrowdown'||k==='w'||k==='s'){skinView=(skinView+2)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
       else if(k==='enter'||k===' ')pickSkin(skinView);
       else if(['1','2','3','4','np1','np2','np3','np4'].includes(k))pickSkin(Number(k.slice(-1))-1); // upgrade cards take 1-3 as direct picks, but the four character cards swallowed 1-4 with no response — same direct pick here (locked stays open with its coin condition, via pickSkin)
+      else if(k==='b')buyStartShield();
       else if(k==='m')setMuted(!muted);
       else if(k==='p'||k==='r'||k==='t'||k==='c'){skinPopupMsg='캐릭터를 골라줘';vibe(12);}} // mute is a global shortcut (title/play/pause/result/choice all answer it, F fullscreen already works here too): the modal branch used to swallow M with no response at all, so the popup was the one screen where sound could not be toggled; P (pause attempt) and R/T/C (restart/title/character shortcuts from other screens) answer with the pick prompt like a choice does
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();return;}
@@ -1641,7 +1657,8 @@ function pollPad(){
   else if(state==='title'&&skinPopup){
     if(edge(14)||edge(15)||sL||sR){skinView=(skinView+((edge(14)||sL)?-1:1)+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
     else if(edge(12)||edge(13)||sU||sD){skinView=(skinView+2)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
-    else if(edge(2)||edge(3)){skinView=(skinView+(edge(2)?-1:1)+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
+    else if(edge(3))buyStartShield(); /* pad Y buys the start shield (labelled in the popup); X still cycles characters */
+    else if(edge(2)){skinView=(skinView-1+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
     else if(edge(0))pickSkin(skinView);
     else if(edge(1)||edge(9)){skinPopup=false;skinView=profile.skin;SFX.item();vibe(12);}}
   else if(choosing){
@@ -3675,7 +3692,7 @@ function drawTitle(){
   // top resource bar: coins (tap = character popup) · best (tap = missions)
   candyChip(24,18,206,56,28,'rgba(44,28,96,.88)','#ffd94d');
   {const _im=art('hud_coin');if(_im)ctx.drawImage(_im,38,30,32,32);else text('🪙',54,47,28,'#ffe9a8');
-   text(String(profile.coins),82,47,30,'#ffd94d','left',900,130);}
+   text(String(profile.coins),82,47,30,'#ffd94d','left',900,58);text('실드·부활',178,47,19,'#ffe9a8','center',800,86);} /* the coin bar named only a number: the two things coins buy ride inside the same chip, no new element */
   candyChip(490,18,206,56,28,'rgba(44,28,96,.88)','#ffd94d');
   text(best>0?'🏆 '+fmtTime(bestTime):'🏆 —',593,47,28,'#ffe9a8','center',900,180);
   // emblem + logo under the resource bar
@@ -3731,7 +3748,9 @@ function drawSkinPopup(){
     if(locked)text('🔒',cx+216,cy+44,40,'#fff');
     text(SKINS[i].name,cx+130,cy+172,30,'#fff','center',900,232);
     text(sel?'✓ 선택 중':locked?'🪙 누적 '+SKINS[i].need+'개 · '+(SKINS[i].need-profile.coinTotal)+'개 부족':'눌러서 선택',cx+130,cy+206,26,sel?'#dcfce7':'#ffe9a8','center',800,232);} /* locked cards named only the price: 보유 at the popup foot forced mental subtraction per card — the shortfall is the actionable number */
-  text(skinPopupMsg||('보유 🪙 '+profile.coins+'개 · 추가 부활 '+REVIVE_COST+'개'),W/2,940,26,'#ffe9a8','center',800,540);
+  text(skinPopupMsg||('외형만 달라요 · 보유 🪙 '+profile.coins+'개 · 부활 '+REVIVE_COST+'개'),W/2,928,25,'#ffe9a8','center',800,540); /* skins are cosmetic: say so where the price is, so nobody saves 400 expecting power */
+  candyChip(150,950,420,60,30,profile.startShield?'#2f9e57':'rgba(44,28,96,.92)',profile.startShield?'#a7f3d0':'#ffd94d');
+  text(profile.startShield?'🛡 시작 실드 준비됨':'🛡 시작 실드 🪙'+START_SHIELD_COST+' · 다음 판',W/2,981,27,profile.startShield?'#dcfce7':'#ffe9a8','center',900,400);
 }
 function drawInfoPopup(){
   ctx.fillStyle='rgba(20,10,44,.72)';ctx.fillRect(0,0,W,H);
@@ -3739,7 +3758,7 @@ function drawInfoPopup(){
   candyChip(576,320,64,64,32,'#ff5c9e','#fff');text('✕',608,354,36,'#fff','center',900);
   if(infoPopup==='ach'){text('🏅 업적 '+achDone.length+'/'+ACH.length,W/2,362,42,'#fff','center',900,420);
     ACH.forEach((a,i)=>{const done=achDone.includes(a.id),pr=done?null:a.prog();
-      text((done?'✓ ':'· ')+a.txt+(done?'':' '+pr[0]+'/'+pr[1]+' · +20코인'),W/2,432+i*54,30,done?'#a7f3d0':'#eaf6ff','center',800,540);});}
+      text((done?'✓ ':'· ')+a.txt+(done?'':' '+pr[0]+'/'+pr[1]+' · +'+(a.pay||20)+'코인'),W/2,420+i*38,26,done?'#a7f3d0':'#eaf6ff','center',800,540);});} /* 12 rows now (tier 2 added): tighter pitch keeps the last row clear of the close line */
   else if(infoPopup==='daily'){text('📅 오늘의 도전',W/2,362,42,'#fff','center',900,420);
     text(dailyGoal.txt,W/2,470,44,'#ffd94d','center',900,540);
     text(dailyDone?'✓ 완료! 내일 새 도전':'보상 🪙 30개 · 점수 +1000',W/2,550,30,'#eaf6ff','center',800,540);
@@ -4066,7 +4085,7 @@ function syncSrStatus(){
   const sig=state+'|'+(paused?1:0)+'|'+(choosing?1:0)+'|'+(skinPopup?1:0)+'|'+(infoPopup||'')+'|'+(saveRecovered?1:0);
   if(sig===srSig)return;srSig=sig;
   srStatus.textContent=
-    state==='title'?(skinPopup?'캐릭터 선택 팝업. Tab이나 방향키, WASD로 고르고 엔터로 선택, Esc로 닫기':
+    state==='title'?(skinPopup?'캐릭터 선택 팝업. Tab이나 방향키, WASD로 고르고 엔터로 선택, B로 시작 실드 구매, Esc로 닫기':
       infoPopup?'정보 패널. 아무 키나 눌러 닫기':(saveRecovered?'저장 복구 완료. Tab이나 End로 칩에 이동해 엔터로 닫기. ':'')+'타이틀 화면. 엔터로 시작, W/A나 Tab으로 메뉴 이동, S로 캐릭터 선택'):
     state==='over'?'게임 종료. 생존 '+fmtTime(survive)+', 등급 '+grade()+', 난이도 '+MODES[runMode].name+'. W/A/D나 Tab으로 버튼 이동, 엔터로 선택'+(canRevive()?', R로 부활':', R로 다시'):
     choosing?'강화 선택. Tab이나 방향키, WASD로 고르고 엔터로 선택':
