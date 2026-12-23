@@ -1719,7 +1719,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
        clear of the lane through revive/return invuln (or a jump pad) used
        to collect +100 for a dodge that carried no risk — ghosted only
        covered overlapping the ball. Same family as ring/gate (303/304). */
-    if(!sb.passed&&sb.y>P.y+90){sb.passed=true;if(!sb.ghosted&&invuln<=0&&jumpT<=0){score+=100;addFever(8);popup(sb.x,P.y-120,'☃️ 눈덩이 회피 +100','#bdefff',true);}}
+    if(!sb.passed&&sb.y>P.y+90){sb.passed=true;if(!sb.ghosted&&invuln<=0&&jumpT<=0){score+=100;addFever(8);popup(sb.x,P.y-120,'☃️ 눈덩이 회피 100점' /* '+100' tripped the small-bonus popup suppression (<180), so successfully dodging the telegraphed lane paid silently while dash-smashing it (+250) announced itself — 'N점' form like perfect dash / risk-grab */,'#bdefff',true);}}
     return sb.y<H+150;});
   /* candy-cane slalom gate: a precision line — thread the green gap, clipping a post hurts */
   if(survive>=nextGate&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&gates.length<1){lastEvent=survive;nextGate=survive+rnd(21,29);
@@ -1758,7 +1758,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     if(!st.hit&&st.t<=0){st.hit=true;const d=Math.hypot(P.x-st.x,P.y-st.y);
       burst(st.x,st.y,'#bdefff',30,380);burst(st.x,st.y,'#ffffff',18,300);shake=Math.max(shake,5);beep(1180,.22,'triangle',.1,-760);vibe(28);
       if(d<st.r&&jumpT<=0)hurt(st.x,st.y,'하늘 고드름 낙하에 맞았어요');
-      else if(d<st.r+58&&invuln<=0&&jumpT<=0){score+=80;addFever(7);popup(st.x,st.y-96,'🧊 낙하 아슬아슬 +80','#bdefff',true);}} // near-impact pay only when the icicle could actually have hit
+      else if(d<st.r+58&&invuln<=0&&jumpT<=0){score+=80;addFever(7);popup(st.x,st.y-96,'🧊 낙하 아슬아슬 80점' /* same suppression: the near-impact pay for leaving the red circle in time never displayed */,'#bdefff',true);}} // near-impact pay only when the icicle could actually have hit
     return st.t>-.34&&st.y<H+140;});
   if(state!=='play')return; // a fatal hazard ends this substep: no movement, spawns, shots or pickups may score after settlement
   /* blizzard gust event: telegraphed sideways push the player must counter */
