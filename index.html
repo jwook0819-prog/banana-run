@@ -495,9 +495,13 @@ function nextGoal(){const th=[[40,'C'],[75,'B'],[120,'A'],[180,'S']].find(x=>sur
   if(!newBest&&best>score)return{label:'🎯 신기록까지 '+(best-Math.floor(score)+1)+'점',frac:clamp(score/Math.max(1,best),0,1)};
   return{label:'🎯 S 신기록!',frac:1};}
 function deathTip(){const c=deathCause;
-  if(c.includes('낙하')||c.includes('고드름'))return'💡 붉은 원 밖으로!';
+  /* shot deaths share words with hazard deaths: an icicle/snowball SHOT
+     ('고드름에/눈덩이에 맞았어요') is dodged by leaving the aim line, not
+     by leaving a strike circle or a rolling lane that was never there */
+  if(c.includes('낙하'))return'💡 붉은 원 밖으로!';
   if(c.includes('캔디'))return'💡 초록 틈 가운데로!';
-  if(c.includes('눈덩이')||c.includes('굴러'))return'💡 차선 벗어나기!';
+  if(c.includes('굴러'))return'💡 차선 벗어나기!';
+  if(c.includes('고드름')||c.includes('눈덩이'))return'💡 예고선에서 벗어나기!';
   if(c.includes('박쥐')||c.includes('까마귀'))return'💡 예고선에서 벗어나기!';
   if(c.includes('부엉이'))return'💡 아래 고드름 주의!';
   if(c.includes('펭귄'))return'💡 튕긴 뒤 궤적 보기!';
@@ -3454,7 +3458,10 @@ function draw(){
       text(c[0],cx+126,cy+20,20,'#bdefff','center',700,220);
       text(c[1],cx+126,cy+46,28,'#ffffff','center',900,220);});
     text(newBestTime?'🏆 최고 기록!':'최고까지 '+Math.max(1,Math.ceil(bestTime-survive))+'초',W/2,772,25,'#ffe9a8','center',800);
-    if(deathCause)text('💥 '+deathCause+(streakReward?' · 🔥'+streak+'일 🪙'+streakReward:''),W/2,802,22,'#ffb3ab','center',800);
+    /* cause + its tip share the one line: deathCause is always set on a
+       real death, so the old else-branch meant the per-cause tip never
+       showed at all. A streak reward takes the slot instead that day. */
+    if(deathCause)text('💥 '+deathCause+(streakReward?' · 🔥'+streak+'일 🪙'+streakReward:' · '+deathTip()),W/2,802,22,'#ffb3ab','center',800);
     else text(deathTip()+(streakReward?' · 🔥'+streak+'일 🪙'+streakReward:''),W/2,802,21,'#bdefff','center',700);
     if(!revived){ctx.save();ctx.translate(W/2,874);const rp=1+Math.sin(t*5)*.02;ctx.scale(rp,rp);
       candyBtn(-200,-44,400,88,44,['#ffe45c','#ffb703','#e8890c','#8a4d00']);
