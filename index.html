@@ -687,7 +687,7 @@ function openUpgrade(){choosing=true;padChoice=1;clearInput();dashBufferT=0;dash
  /* choice guarantee: capped builds used to shrink to two cards (only score/weapon
     were uncapped), and a 1-life banana could be offered no survival card at all.
     Peel/fever/coins keep the pool deep, and the urgent survival card is always in. */
- const capped={heart:lives>=5,shield:shield>=2,magnet:magnetR>=330,dash:dashCdMax<=1.1,peel:peelCharge>=3};
+ const capped={heart:lives>=5,shield:shield>=2,magnet:magnetR>=330,dash:dashCdMax<=1.1,peel:peelCharge>=3,weapon:weapon>=8};
  const pool=UPGRADES.filter(u=>!capped[u.id]);
  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
  choices=[];const urgentId=lives<=1?'heart':shield===0?'shield':null;
@@ -710,7 +710,13 @@ function pickUpgrade(i){const u=choices[i];if(!u)return;choosing=false;choices=[
  else if(u.id==='dash'){const waste=1.1-(dashCdMax-.45);dashCdMax=Math.max(1.1,dashCdMax-.45);dashCd=Math.min(dashCd,dashCdMax);
   if(waste>0){score+=40;addFever(4);bonusTxt=' 과충전!';}}
  else if(u.id==='score')scoreMult+=.2;
- else if(u.id==='weapon'){weapon+=8;weaponExtendN=0;finaleWarned=false;}
+ else if(u.id==='weapon'){const waste=weapon+8-Math.min(8,weapon+8);weapon=Math.min(8,weapon+8);weaponExtendN=0;finaleWarned=false;
+  /* counter-fire caps at 8s everywhere else (candy pickup refresh, finale
+     window, last-seconds extension): the card used to stack straight past
+     it, so picking it at 7s left bought 15s of counter-fire and the card
+     stayed in the pool at full duration. Cap it and convert the wasted
+     refresh like magnet/peel above. */
+  if(waste>0){score+=180;addFever(12);bonusTxt=' 과충전 +180';}}
  else if(u.id==='peel'){const waste=peelCharge+2-Math.min(3,peelCharge+2);peelCharge=Math.min(3,peelCharge+2);
   if(waste>0){score+=180*waste;addFever(12);bonusTxt=' 과충전 +'+(180*waste);}}
  else if(u.id==='fever')addFever(45);
