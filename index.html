@@ -786,7 +786,7 @@ function pickUpgrade(i){const u=choices[i];if(!u)return;choosing=false;choices=[
  else if(u.id==='magnet'){const waste=magnetR+55-Math.min(330,magnetR+55);magnetR=Math.min(330,magnetR+55);
   if(waste>0){score+=180;addFever(12);bonusTxt=' 과충전 +180';}}
  else if(u.id==='dash'){const waste=1.1-(dashCdMax-.45);dashCdMax=Math.max(1.1,dashCdMax-.45);dashCd=Math.min(dashCd,dashCdMax);
-  if(waste>0){score+=40;addFever(4);bonusTxt=' 과충전!';}}
+  if(waste>0){score+=40;addFever(4);bonusTxt=' 과충전 40점';}} /* '40점' not '+40': a bare +40 would trip the small-bonus popup suppression and swallow the whole card popup, so the conversion amount used to be hidden behind a bare '과충전!' */
  else if(u.id==='score')scoreMult+=.2;
  else if(u.id==='weapon'){const waste=weapon+8-Math.min(8,weapon+8);weapon=Math.min(8,weapon+8);weaponExtendN=0;finaleWarned=false;
   /* counter-fire caps at 8s everywhere else (candy pickup refresh, finale
@@ -804,7 +804,7 @@ function pickUpgrade(i){const u=choices[i];if(!u)return;choosing=false;choices=[
   const waste=feverT>0?Math.max(0,45-(8-feverT)/.018):Math.max(0,fever+45-100);
   /* 'N점' not '+N': the conversion is at most +90, and a bare +N under 180
      would trip the small-bonus popup suppression and swallow the whole
-     card popup (the dash card's bare '과충전!' avoids the same trap) */
+     card popup (the dash card's '과충전 40점' avoids the same trap) */
   addFever(45);if(waste>0)bonusTxt=' 과충전 '+Math.round(waste*2)+'점';}
  else if(u.id==='coins'){profile.coins+=25;saveProfile();}
  const cleared=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<240).length;shots=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)>=240);strikes=strikes.filter(st=>Math.hypot(st.x-P.x,st.y-P.y)>st.r+78);invuln=Math.max(invuln,1.1);returnT=1.1;waves.push({x:P.x,y:P.y,r:70,t:.6});
