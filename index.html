@@ -1646,7 +1646,8 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       /* a ready-dash refund converts to +60: fold it into the shown total
          here and on the ember sweep, where a separate label would push the
          ember count past the 22-char popup cap and truncate it away */
-      popup(P.x,P.y-178,'🔥 피날레! +'+(pts+(finaleDash==='대시 +60'?60:0))+(emberTotal?' 잔불'+emberTotal+' 쓸기':cleared?' 잔불 코인'+cleared+'개':''),'#ffd94d',true); /* the sweep instruction sat past shortTxt's 22-char cut ('…잔불 10개…'), so the collect-all-embers rule never showed; short label keeps total, count and instruction inside the cap */
+      const finaleTotal=pts+(finaleDash==='대시 +60'?60:0);
+      popup(P.x,P.y-178,'🔥 피날레! '+(finaleTotal<180?finaleTotal+'점':'+'+finaleTotal)+(emberTotal?' 잔불'+emberTotal+' 쓸기':cleared?' 잔불 코인'+cleared+'개':''),'#ffd94d',true); /* the sweep instruction sat past shortTxt's 22-char cut ('…잔불 10개…'), so the collect-all-embers rule never showed; short label keeps total, count and instruction inside the cap. A finale clearing fewer than two shots paid 120/150, under the small-bonus popup suppression, so fever ending in open space dropped the 2x score with no notice at all — 'N점' form below 180, like the overcharge labels */
       burst(P.x,P.y,'#ff9f1a',40,440);shake=Math.max(shake,6);beep(1047,.3,'triangle',.13,-523);vibe(42);}}
   else if(fever>0)fever=Math.max(0,fever-3*dt);
   spawnC-=dt;if(spawnC<=0){spawnCoinLine();spawnC=rnd(4,6);}
