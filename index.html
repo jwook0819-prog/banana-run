@@ -1805,13 +1805,12 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      if(edgeT>=(edgeLv+1)*2.5){edgeLv++;const pts=120+80*(edgeLv-1);score+=pts;addFever(8+Math.min(edgeLv,5));
        popup(P.x,P.y-150,'🧱 가장자리 질주 ×'+edgeLv+'! '+(pts<180?pts+'점':'+'+pts) /* first edge level pays 120, under the small-bonus popup suppression, so the streak system announced itself only from level 2 — 'N점' form below 180, like peel slip / snowball dodge */,'#ffd94d',true);
        burst(es<0?24:W-24,P.y,'#ffd94d',26,340);beep(784*Math.pow(2,Math.min(edgeLv,6)/6),.16,'triangle',.1,196);vibe(24);}}
-   else if(edgeT>0&&!(invuln>0&&esRaw)){edgeGrace-=pdt;if(edgeGrace<=0){edgeT=0;edgeLv=0;edgeSide=0;}}}
+   else if(edgeT>0&&!(invuln>0&&esRaw)){edgeGrace-=pdt;if(edgeGrace<=0){if(edgeLv>=2)chainEnd.push('가장자리'+edgeLv);edgeT=0;edgeLv=0;edgeSide=0;}}} /* position streaks (edge/front/still) reset silently when the grace ran out: at level 2+ the next hold paid level 1 again with no notice the escalating streak was lost — same silent-expiry class as the chains, collected into the same popup emitted after stillness below */
   /* weave combo: darting from one outer third of the road to the other within 4s
      crosses every bullet lane, so alternating crossings pay escalating bonuses.
      Wind-forced crossings only re-anchor the side — chosen movement earns it. */
   if(weaveFxT>0)weaveFxT-=pdt;
   if(weaveT>0){weaveT-=pdt;if(weaveT<=0){if(weaveChain>=3)chainEnd.push('위빙'+weaveChain);weaveChain=0;}}
-  if(chainEnd.length){const lines=[];let cur='';for(const c of chainEnd){const nx=cur?cur+'·'+c:c;if(('⏳ '+nx+' 끝').length>22&&cur){lines.push(cur);cur=c;}else cur=nx;}if(cur)lines.push(cur);lines.forEach((ln,i)=>popup(P.x,P.y-150-i*44,'⏳ '+ln+' 끝','#bdefff',false));} /* six chains expiring together overflow shortTxt's 22-char cut, so pack labels into fitting lines instead of truncating the tail away */
   {const wz=survive>=8&&jumpT<=0?(P.x<=225?-1:P.x>=W-225?1:0):0;
    if(wz&&wz!==weaveSide){
      if(windT>0||invuln>0){weaveSide=wz;weaveT=4;} // wind-forced or invulnerable crossings only re-anchor — no pay
@@ -1831,7 +1830,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      if(frontT>=(frontLv+1)*2.5){frontLv++;const pts=110+70*(frontLv-1);score+=pts;addFever(8+Math.min(frontLv,5));
        popup(clamp(P.x,190,W-190),Math.max(430,P.y-150),'🚀 전방 질주 ×'+frontLv+'! '+(pts<180?pts+'점':'+'+pts) /* frontline level 1 pays 110 and was suppressed the same way */,'#ffb347',true);
        burst(P.x,P.y-54,'#ff9f1a',26,340);beep(698*Math.pow(2,Math.min(frontLv,6)/6),.16,'triangle',.1,175);vibe(24);}}
-   else if(frontT>0&&!(invuln>0&&frontRaw)){frontGrace-=pdt;if(frontGrace<=0){frontT=0;frontLv=0;}}}
+   else if(frontT>0&&!(invuln>0&&frontRaw)){frontGrace-=pdt;if(frontGrace<=0){if(frontLv>=2)chainEnd.push('전방'+frontLv);frontT=0;frontLv=0;}}}
   /* no-dash focus: saving the dash for 12s pays an escalating bonus, so pure
      positioning is a real route instead of dashing at every threat. Dashing only
      restarts the timer (the level survives); getting hit resets both.
@@ -1855,7 +1854,8 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
        popup(clamp(P.x,200,W-200),Math.max(430,P.y-170),'🪷 정지 집중 ×'+stillLv+'! '+(pts<180?pts+'점':'+'+pts) /* stillness level 1 pays 140 and was suppressed the same way */,'#c4b5fd',true);
        waves.push({x:P.x,y:P.y,r:48,t:.5});burst(P.x,P.y-30,'#c4b5fd',26,320);
        beep(587*Math.pow(2,Math.min(stillLv,6)/6),.18,'triangle',.1,147);vibe(22);}}
-   else if(stillT>0&&!(invuln>0&&stillRaw)){stillGrace-=pdt;if(stillGrace<=0){stillT=0;stillLv=0;}}}
+   else if(stillT>0&&!(invuln>0&&stillRaw)){stillGrace-=pdt;if(stillGrace<=0){if(stillLv>=2)chainEnd.push('정지'+stillLv);stillT=0;stillLv=0;}}}
+  if(chainEnd.length){const lines=[];let cur='';for(const c of chainEnd){const nx=cur?cur+'·'+c:c;if(('⏳ '+nx+' 끝').length>22&&cur){lines.push(cur);cur=c;}else cur=nx;}if(cur)lines.push(cur);lines.forEach((ln,i)=>popup(P.x,P.y-150-i*44,'⏳ '+ln+' 끝','#bdefff',false));} /* all expiring chains/streaks expiring together overflow shortTxt's 22-char cut, so pack labels into fitting lines instead of truncating the tail away */
   /* headwind brace: a blizzard gust shoves the banana sideways for 3.2s. Merely
      being pushed is free, but actively steering against it (target or velocity
      opposed to the wind) for 1.4s pays an escalating bonus + fever + dash refill.
