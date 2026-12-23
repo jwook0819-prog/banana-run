@@ -754,7 +754,7 @@ function coinGroupCollect(it){if(!it.gid)return;const g=coinGroups[it.gid];if(!g
     popup(P.x,P.y-178,'🌟 퍼펙트 ×'+coinPerfectLv+'! +'+pts,'#ffd94d',true);waves.push({x:P.x,y:P.y,r:70,t:.55});
     burst(P.x,P.y,'#ffd94d',38,420);beep(1047,.3,'triangle',.13,523);setTimeout(()=>beep(1568,.28,'triangle',.11,392),70);vibe(42);delete coinGroups[it.gid];}
   else if(g.got+g.missed>=g.total)delete coinGroups[it.gid];}
-function coinGroupMiss(it){if(!it.gid)return;const g=coinGroups[it.gid];if(!g)return;g.missed++;if(g.got+g.missed>=g.total)delete coinGroups[it.gid];}
+function coinGroupMiss(it){if(!it.gid)return;const g=coinGroups[it.gid];if(!g)return;g.missed++;if(g.missed===1&&g.got>=g.total-2)popup(P.x,P.y-150,'🪙 퍼펙트 놓쳤어요 '+g.got+'/'+g.total,'#ffd94d',false); /* the near-perfect notice at 7/9 promised a perfect two coins away, then missing the 8th killed it silently — same silent-loss class as the ember miss; only after that promise, so an early miss stays quiet for density */if(g.got+g.missed>=g.total)delete coinGroups[it.gid];}
 /* fairness director: cap simultaneous bullets/enemies so late-game pressure
    rises through speed and patterns, never through an unreadable wall with no gap.
    The budget grows with survival time and shrinks when the player is struggling. */
