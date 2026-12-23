@@ -1463,9 +1463,9 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
          the combo even though hurt() no-opped — punished for a hit that never
          landed. Ghost through instead: no combo reset, no pass bonus either;
          if invuln ends while still clipping, the post hurts then. */
-      if(invuln>0)gt.ghosted=true;
+      if(invuln>0||jumpT>0)gt.ghosted=true;
       else{gt.passed=true;gateCombo=0;hurt(P.x,P.y,'캔디 지팡이에 부딪혔어요');burst(P.x,P.y,'#ff5a8a',26,340);return false;}}
-    if(!gt.passed&&prevY<P.y&&gt.y>=P.y){gt.passed=true;if(gt.ghosted)return gt.y<H+140;const dx=Math.abs(P.x-gt.x);
+    if(!gt.passed&&prevY<P.y&&gt.y>=P.y){gt.passed=true;if(gt.ghosted||invuln>0||jumpT>0)return gt.y<H+140;const dx=Math.abs(P.x-gt.x); /* threading the gap while revive/return invuln (or a jump pad) ignores every shot on the line paid the perfect bonus and grew the combo for a line that carried no risk — the golden ring ghost (loop 303) had the same hole here. Ghost through: no pay, combo neither grown nor reset, no miss popup. */
       if(dx<gt.gap/2-24){gateCombo++;const perfect=dx<34,pts=(200+Math.min(gateCombo,5)*60)*(perfect?2:1)*(feverT>0?2:1);
         score+=pts;addFever(perfect?20:12);
         popup(gt.x,P.y-150,(perfect?'🎯 게이트 퍼펙트! ':'🍭 게이트 통과! ')+'+'+pts+(gateCombo>1?' ×'+gateCombo+'콤보':''),'#ff9ad5',true);
