@@ -403,15 +403,18 @@ function applyPendingSync(force){
    silently dropped either */
 addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JSON.parse(e.newValue);}catch(err){return;}
   if(e.key==='bananaDashBest'){const prev=best;best=Math.max(best,safeInt(v,0,0,999999999));
-    if(best>prev&&state==='play'&&Math.floor(score||0)<=best)newBest=false;}
+    if(best>prev&&Math.floor(score||0)<=best)newBest=false;}
   else if(e.key==='bananaDashBestTime'){const prev=bestTime;bestTime=Math.max(bestTime,safeNum(v,0,0,86400));
     /* another tab can raise the standing record above this run after the
        10s warning / live-record popup already fired (or after an interrupt
        settle banked a provisional record): the latches and new-record flags
        stayed set, so approaching and passing the new record announced
        nothing and the result still claimed a record this run no longer
-       holds. Re-arm only while this run is still behind the new record. */
-    if(bestTime>prev&&state==='play'&&survive<=bestTime){bestWarn=false;bestLive=false;newBestTime=false;}}
+       holds. Re-arm only while this run is still behind the new record.
+       Not play-only: a better run finishing in another tab while this
+       result screen is open left the '🏆 신기록!' chip (and an S-grade
+       'S 신기록!' next goal) claiming a record already beaten. */
+    if(bestTime>prev&&survive<=bestTime){bestWarn=false;bestLive=false;newBestTime=false;}}
   else if(e.key==='bananaProfile'&&plainObj(v)){profile.runs=Math.max(profile.runs,safeInt(v.runs,0,0,999999));
     profile.coins=Math.max(profile.coins,safeInt(v.coins,0,0,999999999));
     profile.time=Math.max(profile.time,safeInt(v.time,0,0,999999999));
