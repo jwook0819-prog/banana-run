@@ -789,7 +789,12 @@ function enemyFire(e){const room=shotCap()-shots.length;if(room<=0)return false;
     for(let k=0;k<n;k++){const a=Math.PI/2+(k-(n-1)/2)*.30+Math.sin(t*1.7)*.12;
       shots.push({x:e.x,y:e.y+62,vx:Math.cos(a)*sp*.9,vy:Math.sin(a)*sp*.9,r:13,kind:'snow',near:false});}}
   else if(e.type==='snowman'){const n=Math.min(3,room);
-    for(let k=0;k<n;k++){const a=Math.atan2(dy,dx)+(k-(n-1)/2)*.24;
+    /* budget-truncated fan must stay on the telegraphed lanes (-.24/0/+.24):
+       recentring a 2-shot fan put both shots at ±.12, exactly in the gaps
+       between the three aim lines, so dodging into a shown gap was a hit.
+       Two remaining budget slots fire the two outer lanes instead. */
+    const offs=n===1?[0]:n===2?[-.24,.24]:[-.24,0,.24];
+    for(const off of offs){const a=Math.atan2(dy,dx)+off;
       shots.push({x:e.x,y:e.y+34,vx:Math.cos(a)*sp*.92,vy:Math.sin(a)*sp*.92,r:13,kind:'snow',near:false});}
   }else if(e.type==='owl'){
     shots.push({x:e.x,y:e.y+34,vx:e.vx*.25,vy:sp*1.05,r:12,kind:'ice',near:false});
