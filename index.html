@@ -2148,7 +2148,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
           burst(e.bait.x,e.bait.y,'#7ee2ff',24,320);beep(880,.16,'triangle',.1,440);vibe(24);}
         e.bait=null;e.fire=e.type==='boss'?Math.max(.85,1.5-bossLv*.12):Math.max(.82,2.05-1.0*diff())*mode().spawn/pressure/(1+overdrive()*.04)*rnd(.85,1.2);}
       else{e.volleyWait=true;e.fire=.18;}} // bullet budget full: retry shortly, do not consume a volley turn
-    {const fd=Math.hypot(e.x-P.x,e.y-P.y);
+    {const fd=segDist(P.px-e.px,P.py-e.py,P.x-e.x,P.y-e.y,0,0); // relative segment, not endpoint: a fast upward drag can cross beside an enemy (80px away mid-substep) while both frame endpoints sit >125px off, so endpoint sampling never recorded the close pass it actually made — same relative-segment hole as ring/gate/snowball/thread
      /* flyby distance is only recorded while the banana can actually be hit:
         the payout below already refused invulnerable/airborne/dash passes,
         but minD kept updating through them, so an enemy that brushed past
