@@ -1353,7 +1353,12 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     beep(784,.22,'triangle',.13,392);setTimeout(()=>beep(988,.22,'triangle',.12,494),110);setTimeout(()=>beep(1319,.3,'triangle',.12,659),220);vibe(50);} // century reward: every 100s survived pays out — a long-run goal beyond the 30s milestone banner
   if(!bestWarn&&bestTime>20&&survive>bestTime-10&&survive<=bestTime){bestWarn=true;popup(P.x,P.y-150,'🏁 최고 기록까지 10초!','#ffd94d',true);beep(880,.16,'triangle',.1,220);}
   if(!bestLive&&bestTime>10&&survive>bestTime){bestLive=true;popup(P.x,P.y-150,'🏆 최고 기록 경신 중!','#ffd94d',true);SFX.item();}
-  noHurtT+=dt;{const pt=lives<=1?.78:noHurtT>28?1.12:1;pressure+=clamp(pt-pressure,-dt*.025,dt*.012);}if(noHurtT>=(cleanLv+1)*20){cleanLv++;const bonus=250*cleanLv;score+=bonus;addFever(8);popup(P.x,P.y-170,'✨ 무피격 '+cleanLv*20+'초! +'+bonus,'#a7f3d0',true);burst(P.x,P.y-40,'#a7f3d0',22,300);beep(1175,.16,'triangle',.1,294);}checkDaily();checkAch();
+  /* clean-streak time must be time that could actually be hit: it used to
+     accumulate through start/revive/return invuln (and jump-pad airtime),
+     so the 20s no-hit bonus — and the 28s pressure rise — arrived after
+     only ~17.5s of real exposure following a revive. Freeze it while
+     invulnerable/airborne, same as every position streak. */
+  if(invuln<=0&&jumpT<=0)noHurtT+=dt;{const pt=lives<=1?.78:noHurtT>28?1.12:1;pressure+=clamp(pt-pressure,-dt*.025,dt*.012);}if(noHurtT>=(cleanLv+1)*20){cleanLv++;const bonus=250*cleanLv;score+=bonus;addFever(8);popup(P.x,P.y-170,'✨ 무피격 '+cleanLv*20+'초! +'+bonus,'#a7f3d0',true);burst(P.x,P.y-40,'#a7f3d0',22,300);beep(1175,.16,'triangle',.1,294);}checkDaily();checkAch();
   if(AC&&!muted){bgmT-=dt;if(bgmT<=0){bgmT=.24-.07*diff();const notes=[523,659,784,659,587,740,880,740,523,659,784,1047,880,784,659,587];beep(notes[bgmStep++%notes.length],.22,'triangle',.022);if(bgmStep%4===0)beep(131,.5,'sine',.032);if(bgmStep%8===4)beep(196,.42,'sine',.024);if(diff()>.35&&bgmStep%2===0)beep(notes[(bgmStep+4)%notes.length]*2,.16,'sine',.008);}}
   printT-=dt;if(printT<=0){printT=.16;prints.push({x:P.x+(prints.length%2?22:-22),y:P.y+66,t:1});if(prints.length>40)prints.shift();}prints.forEach(pr=>{pr.y+=speed*dt;pr.t-=dt*.35;});prints=prints.filter(pr=>pr.t>0&&pr.y<H+30);
   trailT-=dt;if(trailT<=0){trailT=.05;const spray=clamp(Math.abs(P.vx)/520,0,1.6)+diff()*.7;for(let i=0;i<1+Math.round(spray*2*quality);i++)parts.push({x:P.x+rnd(-28,28),y:P.y+58,vx:-P.vx*rnd(.18,.34)+rnd(-55,55),vy:rnd(100,190)+spray*70,t:rnd(.32,.58),r:rnd(2,5+spray*2),col:feverT>0?'hsl('+((t*420)%360)+',95%,65%)':'rgba(255,255,255,.92)'});}
