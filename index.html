@@ -513,6 +513,10 @@ function nextGoal(){const th=[[40,'C'],[75,'B'],[120,'A'],[180,'S']].find(x=>sur
   if(th){const gGap=Math.ceil(th[0]-survive),bGap=newBestTime?1e9:Math.max(1,Math.ceil(bestTime-survive));
     if(bGap<gGap)return{label:'🎯 최고 '+fmtTime(bestTime)+'까지 '+bGap+'초',frac:clamp(survive/Math.max(1,bestTime),0,1)};
     return{label:'🎯 '+th[1]+'등급까지 '+gGap+'초',frac:clamp(survive/th[0],0,1)};}
+  /* S grade alone is not a record: with a 250s best time, dying at 190s
+     with a beaten score record read 'S 신기록!' and hid the 60s still
+     owed to the time record. Name the record actually still standing. */
+  if(!newBestTime&&bestTime>=survive)return{label:'🎯 최고 '+fmtTime(bestTime)+'까지 '+Math.max(1,Math.ceil(bestTime-survive))+'초',frac:clamp(survive/Math.max(1,bestTime),0,1)};
   if(!newBest&&best>score)return{label:'🎯 신기록까지 '+(best-Math.floor(score)+1)+'점',frac:clamp(score/Math.max(1,best),0,1)};
   return{label:'🎯 S 신기록!',frac:1};}
 function deathTip(){const c=deathCause;
