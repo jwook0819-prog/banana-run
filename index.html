@@ -2795,7 +2795,7 @@ function syncSrStatus(){
 }
 function frame(now){
   syncSrStatus();
-  const rawMs=now-last;const baseDt=Math.min(.05,rawMs/1000);if(shareMsgT>0)shareMsgT-=baseDt;if(titleMsgT>0)titleMsgT-=baseDt;if(pauseMsgT>0)pauseMsgT-=baseDt;if(chooseMsgT>0)chooseMsgT-=baseDt;let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
+  const rawMs=now-last;const baseDt=Math.min(.1,Math.max(0,rawMs/1000)); /* 100ms cap, substepped below: 10-19fps keeps real-time speed; longer hitches cannot teleport the world */if(shareMsgT>0)shareMsgT-=baseDt;if(titleMsgT>0)titleMsgT-=baseDt;if(pauseMsgT>0)pauseMsgT-=baseDt;if(chooseMsgT>0)chooseMsgT-=baseDt;let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
   if(rawMs>0&&rawMs<=80)frameEMA=frameEMA*.95+rawMs*.05;else frameEMA=16.7; // a tab switch / long pause is not evidence the device is slow
   if(perfNoticeT>0)perfNoticeT-=baseDt;
   if(state==='play'&&!paused&&!choosing&&rawMs<=80){perfCheckT+=baseDt;
