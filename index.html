@@ -285,8 +285,9 @@ const MODES=[{name:'쉬움',speed:.9,pace:165,spawn:1.18,score:.8},{name:'보통
 const mode=()=>MODES[settings.mode];
 const saveSettings=()=>store.set('bananaSettings',settings);
 /* two tabs of the game must not clobber each other: records merge upward
-   (best/coins/runs/time/kills/achievements), and skin/settings/mute follow
-   the other tab only outside a live run, so nothing shifts mid-dodge */
+   (best/coins/runs/time/kills/achievements/missions), the daily streak
+   follows the newest claim, and skin/settings/mute follow the other tab
+   only outside a live run, so nothing shifts mid-dodge */
 addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JSON.parse(e.newValue);}catch(err){return;}
   if(e.key==='bananaDashBest')best=Math.max(best,safeInt(v,0,0,999999999));
   else if(e.key==='bananaDashBestTime')bestTime=Math.max(bestTime,safeNum(v,0,0,86400));
@@ -298,6 +299,24 @@ addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JS
     if(state!=='play'&&SKINS[sk]&&skinUnlocked(sk)){profile.skin=sk;if(!skinPopup)skinView=sk;}}
   else if(e.key==='bananaAch'&&Array.isArray(v)){const known=new Set(ACH.map(a=>a.id));
     v.forEach(id=>{if(known.has(id)&&!achDone.includes(id))achDone.push(id);});}
+  else if(e.key==='bananaMissions'&&Array.isArray(v)){
+    /* mission progress used to be whole-array last-write-wins: a stale tab
+       could erase another tab's progress or resurrect a completed set.
+       Merge per mission instead — a higher set level wins outright, and
+       within one level each mission keeps its furthest progress. */
+    missions.forEach(m=>{const r=v.find(x=>plainObj(x)&&x.k===m.k);if(!r)return;
+      const rlv=safeInt(r.lv,1,1,999),rn=safeInt(r.n,m.n,1,100000),rdone=safeInt(r.done,0,0,rn);
+      if(rlv>(m.lv||1)){m.lv=rlv;m.n=rn;m.done=rdone;}
+      else if(rlv===(m.lv||1)){m.n=Math.max(m.n,rn);m.done=Math.min(Math.max(m.done,rdone),m.n);}});}
+  else if(e.key==='bananaStreak'&&plainObj(v)){
+    /* a second tab claiming today's streak must retire this tab's stale
+       copy, or starting here pays the attendance reward a second time */
+    refreshDaily();
+    const day=typeof v.day==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(v.day)?v.day:'';
+    if(day){const dn=s=>{const[a,b,c]=s.split('-').map(Number);return a*372+b*31+c;};
+      const n=safeInt(v.n,0,0,36500);
+      if(!streakData.day||dn(day)>dn(streakData.day)||(day===streakData.day&&n>streakData.n)){
+        streakData={day,n};streak=day===dailyKey||day===yestKey?n:0;}}}
   else if(e.key==='bananaDailyDone'){if(v===dailyKey)dailyDone=true;}
   else if(e.key==='bananaMuted'&&state!=='play')muted=safeBool(v,muted);
   else if(e.key==='bananaSettings'&&plainObj(v)&&state!=='play'){
