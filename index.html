@@ -3115,7 +3115,12 @@ function draw(){
         ctx.beginPath();ctx.moveTo(Math.cos(a)*18,Math.sin(a)*10);ctx.lineTo(Math.cos(a)*st.r*.82,Math.sin(a)*st.r*.46);ctx.stroke();}}
     ctx.restore();});
   items.forEach(drawItem);
-  aimSet=new Set(enemies.filter(e=>e.type!=='penguin'&&e.fire<.38&&e.y>40&&e.y<P.y-120).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y)).slice(0,2));
+  /* telegraph priority is firing order, not distance: only two aim lines
+     are drawn (loop-159 density), and sorting by distance could spend
+     both on nearer enemies firing later while a farther enemy shot first
+     with no aim line at all. Earliest fire timers get the two lines;
+     distance only breaks ties. */
+  aimSet=new Set(enemies.filter(e=>e.type!=='penguin'&&e.fire<.38&&e.y>40&&e.y<P.y-120).sort((a,b)=>(a.fire-b.fire)||(Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))).slice(0,2));
   pendingSpawns.forEach(p=>{const prog=clamp(1-p.t/.65,0,1),pulse=settings.calm?1:.75+.25*Math.sin(t*14);
     const mx=p.type==='owl'?(p.fromLeft?44:W-44):p.x,my=p.type==='owl'?p.y:262;
     ctx.save();ctx.globalAlpha=(.35+.65*prog)*pulse;ctx.translate(mx,my);
