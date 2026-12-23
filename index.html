@@ -541,16 +541,21 @@ function setBanner(txt,sub,t,prio){prio=prio||1;
   // only real hazards and major rewards do, briefly and without a subtitle.
   if(prio<2)return;
   txt=shortTxt(txt);const b={txt,sub:'',t:Math.min(t||1.4,prio>=3?1.5:1.35),prio};
-  if(!banner||banner.t<=.3){banner=b;return;}
-  /* major rewards used to vanish behind any active banner: a century,
-     fever, daily/streak coin or boss-drop title landing during a hazard
-     warning was dropped outright, so the reward paid silently. One queue
-     slot now holds it — still one banner on screen at a time (density),
-     shown as soon as the current one ends. A hazard still preempts a
-     reward instantly, and the preempted reward resumes afterwards with
-     its remaining time instead of being lost. */
-  if(prio>(banner.prio||0)){if(!bannerQ)bannerQ=banner;banner=b;return;}
-  if(!bannerQ||prio>bannerQ.prio)bannerQ=b;}
+  if(!Array.isArray(bannerQ))bannerQ=bannerQ?[bannerQ]:[];
+  if(banner&&banner.txt===txt){banner.t=Math.max(banner.t,b.t);return;}
+  const dup=bannerQ.findIndex(q=>q.txt===txt);if(dup>=0)bannerQ.splice(dup,1);
+  /* major rewards used to vanish behind any active banner (loop 356 gave
+     them a queue slot), but with that slot already taken a hazard preempting
+     the active reward still lost it: reward A on screen, reward B queued,
+     hazard arrives — A was discarded. The queue now holds up to two, still
+     one banner on screen at a time (density): a preempted banner resumes
+     first with its remaining time, then the queued one. A fresh banner also
+     no longer jumps ahead of a queued hazard just because the active banner
+     is about to expire. */
+  if(!banner||(banner.t<=.3&&(!bannerQ.length||prio>=bannerQ[0].prio))){banner=b;return;}
+  if(prio>(banner.prio||0)){bannerQ.unshift(banner);banner=b;}
+  else{const at=bannerQ.findIndex(q=>prio>q.prio);if(at<0)bannerQ.push(b);else bannerQ.splice(at,0,b);}
+  bannerQ=bannerQ.slice(0,2);}
 function burst(x,y,col,n,sp){if(parts.length>80)return;n=Math.max(2,Math.round((n||14)*quality*.36));for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(40,sp||260);
   parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:rnd(.3,.62),r:rnd(1.6,4.2),col});}}
 
@@ -1455,7 +1460,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(shake>0)shake=Math.max(0,shake-46*dt);
   if(flash>0)flash=Math.max(0,flash-dt*1.6);
   if(hitDirT>0)hitDirT=Math.max(0,hitDirT-dt);
-  if(banner){banner.t-=dt;if(banner.t<=0){banner=bannerQ;bannerQ=null;}}
+  if(banner){banner.t-=dt;if(banner.t<=0){banner=Array.isArray(bannerQ)&&bannerQ.length?bannerQ.shift():null;if(Array.isArray(bannerQ)&&!bannerQ.length)bannerQ=null;}}
   if(tapRing){tapRing.t-=dt;if(tapRing.t<=0){tapRing=null;lastTapInfo=null;}}
   if(secondTapFx){secondTapFx.t-=dt;if(secondTapFx.t<=0)secondTapFx=null;}
   if(state!=='play')return;
