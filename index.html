@@ -187,6 +187,21 @@ const SEASON_SPARK=['#e8f2ff','#ffd0e4','#c8fbf4','#ffd9a8'];
 const STAGE_ORDER=[1,2,3,0],STAGE_LEN=60;
 const stageAt=sec=>Math.floor(Math.max(0,sec)/STAGE_LEN)+1;
 const seasonAt=sec=>STAGE_ORDER[Math.floor(Math.max(0,sec)/STAGE_LEN)%4];themeIdx=1; // boss identity is fixed by its scheduled/spawn second, not by whichever season happens to be on screen when a warning, HUD row or retreat banner renders
+/* loop478 character traits (user: each character's base shot, upgrade shot
+   and fever skill differ, and pricier characters are simply stronger).
+   Archero heroes start each run with a different ability, Vampire Survivors
+   characters differ by starting weapon + growth direction, Cookie Run
+   cookies each carry a named skill — same grammar here, tiered by unlock:
+   Santa 2.9dps base / 11.8 candy, Rudolph 3.3 homing+slow / 12.5,
+   Mint twin 4.5 / triple 16.7, Gold piercing twin 5.0 / piercing triple
+   18.8. Santa stays fully playable (the pre-trait numbers), each unlock
+   is a visible step up worth saving for. */
+const CHAR_TRAITS=[
+ {baseN:1,gun:[.34,.28,.23,.19],home:0,slow:0,pierce:false,col:'#fff3b0',candyN:2,candyT:.17,candySlow:0,candyPierce:false,candyName:'쌍발 유도탄',skill:'🎁 선물 실드',line1:'🔫 단발 2.9/초 · 🍬 쌍발 유도',line2:'🔥 피버: 선물 실드+탄소거'},
+ {baseN:1,gun:[.30,.25,.21,.17],home:.45,slow:.9,pierce:false,col:'#ffb37a',candyN:2,candyT:.16,candySlow:1.4,candyPierce:false,candyName:'둔화 쌍발 유도탄',skill:'🦌 루돌프 질주',line1:'🔫 유도·둔화 단발 3.3/초',line2:'🍬 둔화 쌍발 · 🔥 질주 무적'},
+ {baseN:2,gun:[.44,.38,.32,.27],home:0,slow:0,pierce:false,col:'#a7f3ea',candyN:3,candyT:.18,candySlow:.7,candyPierce:false,candyName:'삼발 유도탄',skill:'🌿 민트 냉기',line1:'🔫 쌍발 4.5/초 · 🍬 삼발 유도',line2:'🔥 피버: 전체 둔화 3초'},
+ {baseN:2,gun:[.40,.34,.29,.24],home:0,slow:0,pierce:true,col:'#ffd94d',candyN:3,candyT:.16,candySlow:0,candyPierce:true,candyName:'관통 삼발 유도탄',skill:'👑 황금 전환',line1:'🔫 관통 쌍발 5.0/초',line2:'🍬 관통 삼발 · 🔥 탄→코인'}];
+const curTrait=()=>CHAR_TRAITS[profile.skin]||CHAR_TRAITS[0];
 const skinUnlocked=i=>profile.coinTotal>=SKINS[i].need;
 if(!SKINS[profile.skin]||!skinUnlocked(profile.skin)){if(profile.skin!==0)saveRecovered=true;profile.skin=0;}
 const curSkin=()=>SKINS[profile.skin];
@@ -420,7 +435,18 @@ function addFever(n){if(state!=='play')return;
   /* fever overflow conversion: gauge past 100 and extension past the 8s cap used to vanish (gift/upgrade +45 at near-full fever paid almost nothing); wasted fever converts to score like overcharge */
   if(feverT>0){const room=(8-feverT)/.018;if(n>room)score+=(n-room)*2;feverT=Math.min(8,feverT+n*.018);return;}
   if(fever+n>100)score+=(fever+n-100)*2;
-  fever=Math.min(100,fever+n);if(fever>=100){fever=0;feverT=6;runFever++;setBanner('🔥 피버! 점수 2배','6초간 점수 2배 · 아슬아슬/수집으로 연장 가능(최대 8초)',1.6,2);burst(P.x,P.y,'#ffd94d',42,420);beep(1047,.3,'triangle',.14,523);vibe(50);}}
+  fever=Math.min(100,fever+n);if(fever>=100){fever=0;feverT=6;runFever++;charSkill();burst(P.x,P.y,'#ffd94d',42,420);beep(1047,.3,'triangle',.14,523);vibe(50);}}
+/* fever skill: filling the gauge fires the character's own skill on top of
+   the shared 6s score x2 (Cookie Run cookies fire a named skill on their
+   own timer; here the fever gauge is that timer, so the moment is earned
+   and readable). Tiered like the guns: shield+clear -> dash invuln ->
+   field-wide slow -> every shot becomes coins + shield. */
+function charSkill(){const tr=curTrait(),i=profile.skin;let note='';
+  if(i===0){if(shield<2)shield++;else score+=200;const c=shots.length;shots=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)>280);note='실드+1 · 탄 '+(c-shots.length)+'개 소거';}
+  else if(i===1){invuln=Math.max(invuln,2);dashCd=0;dashReadyT=.55;note='2초 무적 · 대시 충전';}
+  else if(i===2){enemies.forEach(e=>{if(e.type!=='boss')e.slowT=Math.max(e.slowT||0,3);else e.fire=Math.max(e.fire,1.6);});shots.forEach(sh=>{sh.vx*=.55;sh.vy*=.55;});note='적 발사 둔화 · 탄 속도 절반';}
+  else{const c=shots.length;shots.forEach((sh,k)=>{if(k<12)items.push({kind:'coin',x:sh.x,y:sh.y,r:24,ph:k});});shots=[];if(shield<2)shield++;else score+=200;note='탄 '+c+'개→코인 · 실드+1';}
+  setBanner('🔥 피버! '+tr.skill,'6초 점수 2배 · '+note,1.8,2);waves.push({x:P.x,y:P.y,r:90,t:.55});}
 /* dash-refund waste: reward refunds (grade/century/fever finale/wind brace/
    bowling/core break/last-call/ember/mix/overcharge) used to vanish when the
    dash was already ready. A wasted refund converts to score like overcharge;
@@ -701,7 +727,7 @@ function reset(){
   clearInput();banner=null;bannerQ=null;aimSet.clear(); // a queued hazard banner from the last run must not open the next one
   score=0;dist=0;lives=3;shield=profile.startShield?1:0;if(profile.startShield){profile.startShield=false;profile.shieldAt=Date.now();saveProfile();}weapon=0; /* bought shield applies to exactly this run, then is spent */invuln=0;kills=0;survive=0;speedUpT=0;
   spawnE=1.35;spawnO=3.2;spawnI=2.6;introStar=true;shootT=0;baseT=.25;shake=0;flash=0;hitDirT=0;nearChain=0;milestone=0;centuryLv=0;gradeLv=0;gradeFxT=0;overLv=0;overFxT=0;bestLive=false;paused=false;resumeT=0;invuln=1.2;runNear=0;runItems=0;runMaxNear=0;runMaxCoin=0;runFever=0;killChain=0;killChainT=0;interceptCd=0;interceptChain=0;interceptChainT=0;weaponExtendN=0;finaleWarned=false;slowT=0;clockT=0;clockEndPending=false;bestWarn=false;patternT=14;deathCause='';streakReward=0;dailyReward=0;
-  enemies=[];pendingSpawns=[];wallGap=null;nextVolleyAt=-99;shots=[];bullets=[];items=[];parts=[];pops=[];popQ=[];boss=null;nextBoss=40;bossLv=0;bossWarned=false;bossWarnAt=-99;prints=[];printT=0;fever=0;feverT=0;revived=false;reviveN=0;newBest=false;newBestTime=false;nextWind=32;windWarn=0;windT=0;windDir=1;windBraceT=0;windBraceLv=0;peels=[];peelCharge=1;rings=[];nextRing=16;ringCombo=0;ices=[];nextIce=28;onIce=false;iceBonusOn=false;ornaments=0;treeSets=0;sleigh=null;nextSleigh=24;snowballs=[];nextSnowball=35;gates=[];nextGate=20;gateCombo=0;lastEvent=-99;strikes=[];nextStrike=42;coins=0;coinChain=0;coinChainT=0;coinGroups={};coinPerfectLv=0;emberTotal=0;emberGot=0;emberLv=0;emberSeq=0;dashCoinN=0;dashCoinLv=0;dashSeq=0;dashTackleLv=0;bowlStrikeSeq=0;stunFinishLv=0;lastCallLv=0;grogLv=0;ccShieldLv=0;ccShieldT=0;mixKinds=[];mixT=0;mixLv=0;baitLv=0;baitCd=0;baitFx=null;hitstop=0;spawnC=1.0;waves=[];wavePending=false;jumpT=0;twinT=0;cocoaT=0;helpDry=0;twin.x=W/2-180;twin.y=980;dashT=0;dashCd=0;dashReadyT=0;dashBufferT=0;dashBufferTap=null;recoverT=0;returnT=0;reviveT=0;earT=0;earSide=0;threadCd=0;threadFxT=0;threadPasses=[];lastTapInfo=null;tapRing=null;nearT=0;themeIdx=1;seasonBanner={txt:'🌸 스테이지 1 · 봄',sub:'40초에 벚꽃 정령왕이 와요',t:2.8};hurtT=0;dangerT=0;focusT=0;pressure=1;noHurtT=0;cleanLv=0;edgeT=0;edgeLv=0;edgeGrace=0;edgeSide=0;weaveSide=0;weaveChain=0;weaveT=0;weaveFxT=0;weaveDir=0;frontT=0;frontLv=0;frontGrace=0;noDashT=0;noDashLv=0;stillT=0;stillLv=0;stillGrace=0;flyLv=0;flyCd=0;flyFx=null;choosing=false;choices=[];nextUpgrade=25;upgradeWarned=false;upgradeWarnAt=-99;countedRun=false;runsCounted=false;settledTime=0;settledKills=0;magnetR=190;dashCdMax=2.4;scoreMult=1;upgradeLv=0;gunLv=0;
+  enemies=[];pendingSpawns=[];wallGap=null;nextVolleyAt=-99;shots=[];bullets=[];items=[];parts=[];pops=[];popQ=[];boss=null;nextBoss=40;bossLv=0;bossWarned=false;bossWarnAt=-99;prints=[];printT=0;fever=0;feverT=0;revived=false;reviveN=0;newBest=false;newBestTime=false;nextWind=32;windWarn=0;windT=0;windDir=1;windBraceT=0;windBraceLv=0;peels=[];peelCharge=1;rings=[];nextRing=16;ringCombo=0;ices=[];nextIce=28;onIce=false;iceBonusOn=false;ornaments=0;treeSets=0;sleigh=null;nextSleigh=24;snowballs=[];nextSnowball=35;gates=[];nextGate=20;gateCombo=0;lastEvent=-99;strikes=[];nextStrike=42;coins=0;coinChain=0;coinChainT=0;coinGroups={};coinPerfectLv=0;emberTotal=0;emberGot=0;emberLv=0;emberSeq=0;dashCoinN=0;dashCoinLv=0;dashSeq=0;dashTackleLv=0;bowlStrikeSeq=0;stunFinishLv=0;lastCallLv=0;grogLv=0;ccShieldLv=0;ccShieldT=0;mixKinds=[];mixT=0;mixLv=0;baitLv=0;baitCd=0;baitFx=null;hitstop=0;spawnC=1.0;waves=[];wavePending=false;jumpT=0;twinT=0;cocoaT=0;helpDry=0;twin.x=W/2-180;twin.y=980;dashT=0;dashCd=0;dashReadyT=0;dashBufferT=0;dashBufferTap=null;recoverT=0;returnT=0;reviveT=0;earT=0;earSide=0;threadCd=0;threadFxT=0;threadPasses=[];lastTapInfo=null;tapRing=null;nearT=0;themeIdx=1;seasonBanner={txt:'🌸 스테이지 1 · 봄',sub:'40초에 벚꽃 정령왕이 와요',t:1.8};hurtT=0;dangerT=0;focusT=0;pressure=1;noHurtT=0;cleanLv=0;edgeT=0;edgeLv=0;edgeGrace=0;edgeSide=0;weaveSide=0;weaveChain=0;weaveT=0;weaveFxT=0;weaveDir=0;frontT=0;frontLv=0;frontGrace=0;noDashT=0;noDashLv=0;stillT=0;stillLv=0;stillGrace=0;flyLv=0;flyCd=0;flyFx=null;choosing=false;choices=[];nextUpgrade=25;upgradeWarned=false;upgradeWarnAt=-99;countedRun=false;runsCounted=false;settledTime=0;settledKills=0;magnetR=190;dashCdMax=2.4;scoreMult=1;upgradeLv=0;gunLv=0;
   dailyBase={survive:0,near:0,coin:0,kill:0};
   P.x=P.tx=W/2;P.y=P.ty=980;P.vx=P.vy=0;lastDir={x:0,y:-1}; /* a fresh run starts centred with no steering input yet, but lastDir kept the previous run's final drag/key direction: dashing before moving (Space/Shift/pad/wheel/second finger) sent the banana sideways or backward instead of forward, the direction a new run starts with */buddy.x=W/2-105;buddy.y=1055;buddy.vx=buddy.vy=0;buddyCoins=0;buddyThrowT=12;buddyWind=0;buddyTarget=null;buddyShots=[];
   setBanner('오래 살아남기!','시간이 갈수록 속도가 점점 빨라져요',2.2,1);
@@ -1030,7 +1056,7 @@ const UPGRADES=[
  {id:'peel',icon:'🍌',name:'껍질 충전',desc:'최대 3'},
  {id:'fever',icon:'🔥',name:'피버 충전',desc:'게이지 +45'},
  {id:'coins',icon:'🪙',name:'코인 주머니',desc:'코인 +25'}];
-const BASE_GUN=[.34,.28,.23,.19]; // base-gun fire interval by upgrade level: 2.9->3.6->4.3->5.3 shots/s. Bosses gained hp/phases and stages keep climbing, but player power only grew through temporary candy and utility cards, so the always-on shot fell behind every stage. Three picks roughly double base dps yet stay under late spawn inflow (~6hp/s), so dodging remains mandatory and candy (11.8dps homing) stays the burst upgrade.
+const baseInterval=()=>curTrait().gun[gunLv]; // per-character fire interval by upgrade level (loop478 traits); three picks roughly double base dps for every character
 /* card descriptions were static ('범위 확대', '쿨다운 감소', '8초 격추'):
    they hid the current build value, the exact result, and partial-cap
    waste that converts to overcharge, so the choice was made blind —
@@ -1042,8 +1068,8 @@ function upgradeDesc(u){
  if(u.id==='magnet')return '범위 '+magnetR+'→'+Math.min(330,magnetR+55)+(magnetR+55>330?' · 과충전':'');
  if(u.id==='dash')return '쿨다운 '+dashCdMax.toFixed(2)+'→'+Math.max(1.1,dashCdMax-.45).toFixed(2)+'초'+(dashCdMax-.45<1.1?' · 과충전':'');
  if(u.id==='score')return '배율 ×'+scoreMult.toFixed(1)+'→×'+(scoreMult+.2).toFixed(1);
- if(u.id==='weapon')return weapon>0?'반격 '+weapon.toFixed(1)+'→8.0초'+(weapon+8>8?' · 과충전':''):'8초 쌍발 유도탄';
- if(u.id==='gun')return '연사 초당 '+(1/BASE_GUN[gunLv]).toFixed(1)+'→'+(1/BASE_GUN[gunLv+1]).toFixed(1)+'발 · Lv'+gunLv+'→'+(gunLv+1);
+ if(u.id==='weapon')return weapon>0?'반격 '+weapon.toFixed(1)+'→8.0초'+(weapon+8>8?' · 과충전':''):'8초 '+curTrait().candyName;
+ if(u.id==='gun'){const tr=curTrait();return '연사 초당 '+(tr.baseN/tr.gun[gunLv]).toFixed(1)+'→'+(tr.baseN/tr.gun[gunLv+1]).toFixed(1)+'발'+(profile.skin===2&&gunLv+1>=3?' · 관통':'')+' · Lv'+gunLv+'→'+(gunLv+1);}
  if(u.id==='peel')return '껍질 '+peelCharge+'→'+Math.min(3,peelCharge+2)+'개'+(peelCharge+2>3?' · 과충전':'');
  if(u.id==='fever')return feverT>0?'피버 '+feverT.toFixed(1)+'→'+Math.min(8,feverT+45*.018).toFixed(1)+'초'+(feverT>7.199?' · 과충전':''):fever+45>=100?'게이지 '+Math.floor(fever)+'→피버 6초'+(fever>=55.5?' · 과충전':''):'게이지 '+Math.floor(fever)+'→'+Math.min(100,Math.floor(fever)+45); /* reaching 100 does not leave a full gauge: addFever resets it to 0 and starts 6s of fever, so '게이지 90→100' hid the actual result the card buys. Overcharge is named only when the waste converts to a whole point (waste>=.5, like the gift fever): the gauge drifts continuously (cocoa/ice/decay), so at 55.1 the card promised overcharge and the pick popup paid '과충전 0점' */
  if(u.id==='coins')return '코인 '+profile.coins+'→'+(profile.coins+25)+'개 · 부활 절반'; /* 25 is exactly half a paid revive: name the exchange rate so the card's value reads at a glance */
@@ -1088,7 +1114,7 @@ function pickUpgrade(i){const u=choices[i];if(!u)return;choosing=false;choices=[
  else if(u.id==='dash'){const waste=1.1-(dashCdMax-.45);dashCdMax=Math.max(1.1,dashCdMax-.45);dashCd=Math.min(dashCd,dashCdMax);
   if(waste>0){score+=40;addFever(4);bonusTxt=' 과충전 40점';}} /* '40점' not '+40': a bare +40 would trip the small-bonus popup suppression and swallow the whole card popup, so the conversion amount used to be hidden behind a bare '과충전!' */
  else if(u.id==='score')scoreMult+=.2;
- else if(u.id==='gun'){gunLv=Math.min(3,gunLv+1);baseT=Math.min(baseT,BASE_GUN[gunLv]);} // clamp the pending shot so the faster rate is felt on the next bullet, not after a stale .34s wait
+ else if(u.id==='gun'){gunLv=Math.min(3,gunLv+1);baseT=Math.min(baseT,baseInterval());} // clamp the pending shot so the faster rate is felt on the next bullet, not after a stale .34s wait
  else if(u.id==='weapon'){const waste=weapon+8-Math.min(8,weapon+8);weapon=Math.min(8,weapon+8);weaponExtendN=0;finaleWarned=false;
   /* counter-fire caps at 8s everywhere else (candy pickup refresh, finale
      window, last-seconds extension): the card used to stack straight past
@@ -1914,7 +1940,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(nearChain>0){nearT-=pdt;if(nearT<=0){if(nearChain>=5)chainEnd.push('아슬'+nearChain);nearChain=0;}}
   if(threadCd>0)threadCd-=pdt;if(threadFxT>0)threadFxT-=pdt;threadPasses=threadPasses.filter(tp=>survive-tp.at<=.24); // threading: slip between two shots passing on both sides at once
   const th=seasonAt(survive);
-  if(th!==themeIdx){themeIdx=th;ensureSeasonArt(th);ensureSeasonArt(seasonAt(survive+STAGE_LEN));seasonBanner={txt:SEASONS[th].icon+' 스테이지 '+stageAt(survive)+' · '+SEASONS[th].name,sub:SEASONS[th].sub+' · 40초에 '+BOSSES[th].name,t:2.8};beep(784,.16,'triangle',.07,196);}
+  if(th!==themeIdx){themeIdx=th;ensureSeasonArt(th);ensureSeasonArt(seasonAt(survive+STAGE_LEN));seasonBanner={txt:SEASONS[th].icon+' 스테이지 '+stageAt(survive)+' · '+SEASONS[th].name,sub:SEASONS[th].sub+' · 40초에 '+BOSSES[th].name,t:1.8};beep(784,.16,'triangle',.07,196);}
   if(weapon>0){weapon-=pdt;if(weapon<=.55&&weapon>0&&!finaleWarned){finaleWarned=true;popup(P.x,P.y-178,'🍬 피날레 탄! 적 관통','#ffd94d',true);beep(1568,.16,'triangle',.09,392);}if(weapon<=0){weapon=0;weaponExtendN=0;finaleWarned=false;popup(P.x,P.y-150,'🍬 반격 종료!','#ffb7d9',false);beep(523,.18,'triangle',.06,-180);}} // weapon-end notice: counter-fire silently expiring mid-boss was unreadable
   if(coinChainT>0){coinChainT-=pdt;if(coinChainT<=0){if(coinChain>=5)chainEnd.push('코인'+coinChain);coinChain=0;}}
   if(killChainT>0){killChainT-=pdt;if(killChainT<=0){if(killChain>=3)chainEnd.push('격추'+killChain);killChain=0;}}if(interceptCd>0)interceptCd-=pdt;if(interceptChainT>0){interceptChainT-=pdt;if(interceptChainT<=0){if(interceptChain>=3)chainEnd.push('요격'+interceptChain);interceptChain=0;}}if(ccShieldT>0){ccShieldT-=pdt;if(ccShieldT<=0){if(ccShieldLv>=3)chainEnd.push('엄폐'+ccShieldLv);ccShieldLv=0;}} /* secondary chains had the same silent expiry loop 408 fixed for the multiplier chains: intercept>=3, stun-cover>=3 and weave>=3 (below) just reset, so the next intercept/cover/crossing read as x1 — collected into the same one popup, emitted after the weave timer further down */
@@ -2235,20 +2261,22 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      outgrows base dps late, dodging stays mandatory). Candy is the upgrade:
      twin homing every .17s (~11.8 dps) with a piercing finale. Base shots
      do not intercept enemy fire and do not fell trees — those stay candy. */
+  {const tr=curTrait();
   if(weapon>0){shootT-=pdt;
-    if(shootT<=0){shootT=.17;const finale=weapon<=.55; // finale shots pierce: line enemies up for the last half-second instead of watching counter-fire fizzle
+    if(shootT<=0){shootT=tr.candyT;const finale=weapon<=.55; // finale shots pierce: line enemies up for the last half-second instead of watching counter-fire fizzle
       const coreLane=!!(boss&&!boss.retreat&&Math.abs(P.x-boss.x)<=85); // crit is earned by firing from under the fan, not by homing curving in from a safe side lane
-      if(bullets.length<28){bullets.push({x:P.x-16,y:P.y-44,vx:-36,vy:-880,r:finale?12:9,lock:candyTarget(P.x-16),pierce:finale,pierceN:0,hit:[],coreLane});
-      bullets.push({x:P.x+16,y:P.y-44,vx:36,vy:-880,r:finale?12:9,lock:candyTarget(P.x+16),pierce:finale,pierceN:0,hit:[],coreLane});SFX.shoot();}}}
+      const offs=tr.candyN===3?[-24,0,24]:[-16,16];
+      if(bullets.length<28){for(const ox of offs)bullets.push({x:P.x+ox,y:P.y-44,vx:ox*2.2,vy:-880,r:finale?12:9,lock:candyTarget(P.x+ox),pierce:finale||tr.candyPierce,pierceN:0,hit:[],coreLane,slow:tr.candySlow,col:tr.col});SFX.shoot();}}}
   else{baseT-=pdt;
-    if(baseT<=0){baseT=BASE_GUN[gunLv];const coreLane=!!(boss&&!boss.retreat&&Math.abs(P.x-boss.x)<=85);
-      if(bullets.length<28){bullets.push({x:P.x,y:P.y-46,vx:0,vy:-840,r:7,lock:null,pierce:false,pierceN:0,hit:[],coreLane,base:true});beep([920,990,1060,990][baseSndN++%4],.045,'triangle',.009,-260);}}} /* base shot fires ~3x/s forever: one identical square blip read as a metronome over BGM. A soft 4-step pitch cycle at lower gain keeps the firing feedback without the repetition */
+    if(baseT<=0){baseT=tr.gun[gunLv];const coreLane=!!(boss&&!boss.retreat&&Math.abs(P.x-boss.x)<=85);
+      const offs=tr.baseN===2?[-16,16]:[0],pierce=tr.pierce||(profile.skin===2&&gunLv>=3);
+      if(bullets.length<28){for(const ox of offs)bullets.push({x:P.x+ox,y:P.y-46,vx:ox*1.8,vy:-840,r:7,lock:tr.home?candyTarget(P.x+ox):null,home:tr.home,pierce,pierceN:0,hit:[],coreLane,base:true,slow:tr.slow?tr.slow+gunLv*.3:0,col:tr.col});beep([920,990,1060,990][baseSndN++%4],.045,'triangle',.009,-260);}}}} /* base shot fires ~3x/s forever: one identical square blip read as a metronome over BGM. A soft 4-step pitch cycle at lower gain keeps the firing feedback without the repetition */
   bullets=bullets.filter(b=>{
     if(b.lock&&(!enemies.includes(b.lock)||b.lock.dead||b.lock.retreat||b.lock.y>P.y-30))b.lock=null;
     if(b.lock){ // if nearer locked shots already cover this enemy's hp, the surplus shot re-locks elsewhere
       const mates=bullets.filter(q=>q.lock===b.lock).sort((a,c)=>Math.hypot(a.x-b.lock.x,a.y-b.lock.y)-Math.hypot(c.x-b.lock.x,c.y-b.lock.y));
       if(mates.indexOf(b)>=b.lock.hp){const nt=candyTarget(b.x,b);if(nt&&nt!==b.lock)b.lock=nt;}}
-    if(b.lock){const want=clamp((b.lock.x-b.x)*2.35,-270,270);
+    if(b.lock){const want=clamp((b.lock.x-b.x)*2.35,-270,270)*(b.home==null?1:b.home); /* Rudolph's base shot only leans toward its target (.45), candy locks fully */
       b.vx+=clamp(want-b.vx,-640*pdt,640*pdt);}
     b.px=b.x;b.py=b.y;b.x+=b.vx*pdt;b.y+=b.vy*pdt;return b.y>-40;}); // prev pos for swept hit checks below // banana's own counter-fire stays real-time in bullet time
 
@@ -2378,7 +2406,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       if(Math.random()<.75*quality*pf)parts.push({x:e.x-Math.sign(e.vx)*rnd(24,44),y:e.y+rnd(26,46),vx:-e.vx*rnd(.2,.4)+rnd(-40,40),vy:rnd(50,130),t:rnd(.28,.5),r:rnd(2,4.5),col:'rgba(255,255,255,.95)'});}
     else{e.y+=e.vy*dt;e.x+=e.vx*dt+Math.sin(t*3+e.ph)*26*dt;
       if(e.x<56||e.x>W-56)e.vx*=-1;}
-    const fireBefore=e.fire;e.fire-=dt;
+    if(e.slowT>0)e.slowT-=dt;const fireBefore=e.fire;e.fire-=dt*((e.slowT||0)>0?.5:1);
     /* telegraph guarantee: the fire timer used to keep expiring while the
        enemy was outside the firing zone (above the screen, or below the
        banana after it pushed up), so re-entering the zone meant an instant
@@ -2473,7 +2501,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         /* pierce chain: the finale shot only pays extra when one bullet actually threads a second/third enemy — lining enemies up in the last half-second becomes a skill shot, not just a bigger bullet */
         if(b.pierceN>=2){const ppts=90+(b.pierceN-2)*70;score+=ppts;addFever(Math.min(14,6+(b.pierceN-2)*3));
           waves.push({x:e.x,y:e.y,r:44+b.pierceN*8,t:.5});popup(e.x,e.y-104,'✨ 관통 ×'+b.pierceN+'! '+(ppts<180?ppts+'점':'+'+ppts) /* pierce ×2/×3 pay 90/160 and were suppressed: threading two enemies with one finale shot — the skill shot the chain exists for — announced itself only from ×4 */,'#ffd94d',true);
-          beep(1175+b.pierceN*196,.16,'triangle',.1,392);vibe(22);}}else b.dead=true;const crit=e.type==='boss'&&b.coreLane&&Math.abs(b.x-e.x)<34&&b.y>e.y+30;e.hp-=crit?2:1;e.flash=.12;e.hpT=2.2; /* loop476: HP pips show only after damage, then fade (Sky Force Reloaded shows the red bar when damaged and hides it after a while intact) */burst(b.x,b.y,crit?'#ff4d6d':'#ffe27a',crit?18:7,crit?340:220);if(crit){score+=40;addFever(2);waves.push({x:e.x,y:e.y+78,r:42,t:.45});e.coreN=(e.coreN||0)+1;
+          beep(1175+b.pierceN*196,.16,'triangle',.1,392);vibe(22);}}else b.dead=true;const crit=e.type==='boss'&&b.coreLane&&Math.abs(b.x-e.x)<34&&b.y>e.y+30;e.hp-=crit?2:1;e.flash=.12;e.hpT=2.2;if(b.slow&&e.type!=='boss')e.slowT=Math.max(e.slowT||0,b.slow); /* Rudolph/Mint slow: enemy fire timer runs at half rate while slowed */ /* loop476: HP pips show only after damage, then fade (Sky Force Reloaded shows the red bar when damaged and hides it after a while intact) */burst(b.x,b.y,crit?'#ff4d6d':'#ffe27a',crit?18:7,crit?340:220);if(crit){score+=40;addFever(2);waves.push({x:e.x,y:e.y+78,r:42,t:.45});e.coreN=(e.coreN||0)+1;
           /* core crack: four jewel hits shatter the core and stagger the king — staying in the fan lane is a commitment with a payoff window, not just double damage per shot */
           if(e.coreN>=4&&e.hp>0){e.coreN=0;e.coreBreaks=(e.coreBreaks||0)+1;const cpts=350+(e.coreBreaks-1)*150;score+=cpts;addFever(16);const coreDash=refundDash();hitstop=Math.max(hitstop,.08);shake=Math.max(shake,9);e.fire=Math.max(e.fire,2.4);e.volleyWait=false;shots=shots.filter(sh=>Math.hypot(sh.x-e.x,sh.y-e.y)>430);
             waves.push({x:e.x,y:e.y+78,r:150,t:.65},{x:P.x,y:P.y,r:82,t:.55});burst(e.x,e.y+78,'#ff4d6d',46,480);burst(e.x,e.y+78,'#ffffff',24,360);
@@ -2591,7 +2619,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         shots.forEach(s=>burst(s.x,s.y,'#bdefff',4,140));
         if(shots.length)popup(P.x,P.y-120,'공격 상쇄!','#7ee2ff',true);
         shots=[];if(!oc)popup(it.x,it.y-30,'실드!','#7ee2ff',true);}
-      else if(it.kind==='candy'){if(weapon>=7)overcharge(it.x,it.y,'반격',200,14,30);else popup(it.x,it.y-30,'🍬 쌍발 유도탄!','#ff9ad5',true);weapon=Math.max(weapon,8);weaponExtendN=0;finaleWarned=false;}
+      else if(it.kind==='candy'){if(weapon>=7)overcharge(it.x,it.y,'반격',200,14,30);else popup(it.x,it.y-30,'🍬 '+curTrait().candyName+'!','#ff9ad5',true);weapon=Math.max(weapon,8);weaponExtendN=0;finaleWarned=false;}
       else if(it.kind==='heart'){if(!gainLife(it.x,it.y,30))popup(it.x,it.y-30,'목숨 +1','#ff8a8a',true);}
       /* duration refresh waste: re-grabbing cocoa/clock/twin while nearly full used to gain <1s and vanish; convert to overcharge like candy/peel */else if(it.kind==='cocoa'){const oc=cocoaT>=6&&overcharge(it.x,it.y,'핫초코',180,12,30);cocoaT=7;if(!oc)popup(it.x,it.y-40,'☕ 핫초코! 눈보라·빙판 면역 7초','#ffbe78',true);burst(it.x,it.y,'#ffbe78',40,420);beep(587,.3,'triangle',.12,294);vibe(30);}
   else if(it.kind==='peel'){if(peelCharge>=3)overcharge(it.x,it.y,'껍질',180,12,30);else{peelCharge++;popup(it.x,it.y-30,'🍌 껍질 +1 (대시로 투하)','#ffe9a8',true);}}
@@ -3446,10 +3474,9 @@ function drawEnemy(e){
     /* finisher marker only inside candyTarget's own zone: candy flies up from
        the banana, so an hp-1 enemy already below it (or still off the top)
        cannot be finished, yet the ring + '마무리!' kept promising it could */
-    if(e.hp===1&&weapon>0&&e.y>40&&e.y<P.y-70){const pulse=settings.calm||REDUCED?1:1+Math.sin(t*8)*.08;
-      ctx.strokeStyle='#ffd94d';ctx.lineWidth=4;ctx.setLineDash([9,7]);ctx.lineDashOffset=-t*70;
-      ctx.beginPath();ctx.arc(0,0,58*pulse,0,TAU);ctx.stroke();ctx.setLineDash([]);
-      infoBar(-52,-118,104,38,19,'rgba(196,130,16,.92)');text('마무리!',0,-98,22,'#fff','center',900,80);}}
+    if(e.hp===1&&weapon>0&&e.y>40&&e.y<P.y-70&&!bullets.some(b=>b.lock===e)){const pulse=settings.calm||REDUCED?1:1+Math.sin(t*8)*.06; /* loop477: DOOM Eternal marks a finishable enemy by flashing the enemy itself (blue/orange), no ring-plus-label stack. Ours had a 116px ring, a 104x38 '마무리!' box above it and the hp pip, covering the enemy and the shots behind it; when candy already locked it, a second 132px lock ring drew on top. Now one 96px gold dashed ring on the body, no label (the gold hp pip above already says hp1), and no ring at all while the candy lock ring is showing. */
+      ctx.strokeStyle='#ffd94d';ctx.lineWidth=3.5;ctx.setLineDash([9,7]);ctx.lineDashOffset=-t*70;
+      ctx.beginPath();ctx.arc(0,0,48*pulse,0,TAU);ctx.stroke();ctx.setLineDash([]);}}
   if(e.stunT>0){for(let i=0;i<3;i++){const a=t*5+i*2.1;text('★',Math.cos(a)*34,-76+Math.sin(a)*9,27,'#ffd94d','center',900);}}
   if(e.flash>0){ctx.globalAlpha=Math.min(1,e.flash*7)*((settings.calm||REDUCED)?.35:1);ctx.fillStyle='#fff';
     ctx.beginPath();ctx.arc(0,0,48,0,TAU);ctx.fill();ctx.globalAlpha=1;}
@@ -3858,11 +3885,13 @@ function drawSkinPopup(){
     panel(cx,cy,260,260,28,sel?'#2f9e57':'rgba(44,28,96,.92)',sel?'#a7f3d0':'#ffd94d');
     if(i===skinView){ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=5;rr(cx+8,cy+8,244,244,22);ctx.stroke();ctx.restore();} // keyboard focus, inset so cards never overlap
     const im=art(names[i])||art(names[i].replace('_front',''));ctx.save();if(locked&&ctx.filter!==undefined)ctx.filter='grayscale(85%)';
-    if(im)ctx.drawImage(im,cx+60,cy+8,140,140);else text('🍌',cx+130,cy+82,90,'#ffe9a8');ctx.restore();
-    if(locked)text('🔒',cx+216,cy+44,40,'#fff');
-    text(SKINS[i].name,cx+130,cy+172,30,'#fff','center',900,232);
-    text(sel?'✓ 선택 중':locked?'🪙 누적 '+SKINS[i].need+'개 · '+(SKINS[i].need-profile.coinTotal)+'개 부족':'눌러서 선택',cx+130,cy+206,26,sel?'#dcfce7':'#ffe9a8','center',800,232);} /* locked cards named only the price: 보유 at the popup foot forced mental subtraction per card — the shortfall is the actionable number */
-  text(skinPopupMsg||('외형만 달라요 · 보유 🪙 '+profile.coins+'개 · 부활 '+REVIVE_COST+'→'+(REVIVE_COST*2)+'개'),W/2,928,25,'#ffe9a8','center',800,540); /* skins are cosmetic: say so where the price is, so nobody saves 400 expecting power */
+    if(im)ctx.drawImage(im,cx+68,cy+4,124,124);else text('🍌',cx+130,cy+66,80,'#ffe9a8');ctx.restore();
+    if(locked)text('🔒',cx+216,cy+40,36,'#fff');
+    text(SKINS[i].name,cx+130,cy+152,29,'#fff','center',900,232);
+    text(CHAR_TRAITS[i].line1,cx+130,cy+182,21,'#bdefff','center',800,240); /* trait lines on every card, locked included: the stronger gun/skill is the reason to save, so it reads before unlocking */
+    text(CHAR_TRAITS[i].line2,cx+130,cy+208,21,'#ffe9a8','center',800,240);
+    text(sel?'✓ 선택 중':locked?'🪙 누적 '+SKINS[i].need+'개 · '+(SKINS[i].need-profile.coinTotal)+'개 부족':'눌러서 선택',cx+130,cy+238,24,sel?'#dcfce7':'#ffe9a8','center',800,232);} /* locked cards named only the price: 보유 at the popup foot forced mental subtraction per card — the shortfall is the actionable number */
+  text(skinPopupMsg||('비싼 캐릭터일수록 강해요 · 보유 🪙 '+profile.coins+'개 · 부활 '+REVIVE_COST+'→'+(REVIVE_COST*2)+'개'),W/2,928,24,'#ffe9a8','center',800,540); /* loop478: characters carry real guns/skills now, pricier = stronger; say it where the price is */
   candyChip(150,950,420,60,30,profile.startShield?'#2f9e57':'rgba(44,28,96,.92)',profile.startShield?'#a7f3d0':'#ffd94d');
   text(profile.startShield?'🛡 시작 실드 준비됨':'🛡 시작 실드 🪙'+START_SHIELD_COST+' · 다음 판',W/2,981,27,profile.startShield?'#dcfce7':'#ffe9a8','center',900,400);
 }
@@ -4065,7 +4094,7 @@ function draw(){
       ctx.beginPath();ctx.moveTo(b.x,b.y-16);ctx.quadraticCurveTo(b.x+b.vx*.16,(b.y+b.lock.y)/2,b.lock.x,b.lock.y+34);ctx.stroke();ctx.setLineDash([]);}
     ctx.strokeStyle=b.pierce?'rgba(255,217,77,.9)':b.base?'rgba(255,240,180,.65)':'rgba(255,183,217,.75)';ctx.lineWidth=b.pierce?8:b.base?4:5;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(b.x-b.vx*.055,b.y-b.vy*.055);ctx.lineTo(b.x,b.y);ctx.stroke();
-    ctx.fillStyle=b.pierce?'#ffd94d':b.base?'#fff3b0':'#ff2fd6';ctx.shadowColor=b.pierce?'#ffd94d':b.base?'#ffe27a':'#ff2fd6';ctx.shadowBlur=b.pierce?22:b.base?8:14;
+    ctx.fillStyle=b.pierce?'#ffd94d':b.col||(b.base?'#fff3b0':'#ff2fd6');ctx.shadowColor=b.pierce?'#ffd94d':b.base?'#ffe27a':'#ff2fd6';ctx.shadowBlur=b.pierce?22:b.base?8:14;
     ctx.beginPath();ctx.ellipse(b.x,b.y,b.pierce?11:b.base?6:8,b.pierce?20:b.base?13:15,Math.atan2(b.vy,b.vx)+Math.PI/2,0,TAU);ctx.fill();ctx.shadowBlur=0;if(b.pierce){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();if(b.pierceN>=2)text('×'+b.pierceN,b.x+30,b.y-16,26,'#ffd94d','center',900);}ctx.restore();});
   {const locked=new Set(bullets.map(b=>b.lock).filter(e=>e&&!e.retreat));
    for(const e of locked){ctx.save();ctx.strokeStyle='#ff2fd6';ctx.lineWidth=4;ctx.setLineDash([8,7]);ctx.lineDashOffset=t*80;
@@ -4135,13 +4164,12 @@ function draw(){
       ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=5;rr(fb[0]+7,fb[1]+7,fb[2]-14,fb[3]-14,22);ctx.stroke();ctx.restore();}} // keyboard/pad focus, inset inside the box so nothing overlaps
   if(banner&&state==='play'&&!paused&&!choosing){if(banner.txt.startsWith('📅'))dailyReward=0;if(banner.txt.includes('일 연속!')||banner.txt.startsWith('🍌 오늘도'))streakReward=0; /* only the streak banner itself clears the pending pay — the fever banner shares the 🔥 prefix and must not clear it while the streak banner still queues behind */const a=clamp(banner.t,0,1);
     const by=(windWarn>0||windT>0)?224:216; /* under the top band, not over the boss/centre */
-    ctx.globalAlpha=a*.88;infoBar(142,by,W-284,56,24,'rgba(150,80,200,.80)');ctx.globalAlpha=a;
-    text(banner.txt,W/2,by+29,banner.txt.length>15?30:34,'#ffd94d','center',900);ctx.globalAlpha=1;
+    ctx.globalAlpha=a*.9;infoBar(160,by,W-320,50,22,'rgba(150,80,200,.62)');ctx.globalAlpha=a; /* loop477: slimmer + translucent announcement slot (Brotato wave HUD is glance-only, VS text has no box) so spawning enemies/shots behind it stay visible */
+    text(banner.txt,W/2,by+26,banner.txt.length>15?29:33,'#ffd94d','center',900,W-350);ctx.globalAlpha=1;
 }
-  if(seasonBanner&&seasonBanner.t>0&&state==='play'&&!paused&&!choosing){const _sa=clamp(Math.min(seasonBanner.t,2.8-seasonBanner.t)*3.2,0,1),sbY=banner?284:216;
-    ctx.save();ctx.globalAlpha=_sa*.92;infoBar(100,sbY,W-200,72,26,'rgba(36,28,86,.84)');ctx.globalAlpha=_sa;
-    text(seasonBanner.txt,W/2,sbY+26,32,'#ffd94d','center',900,W-230);
-    text(seasonBanner.sub,W/2,sbY+56,21,'#eaf6ff','center',800,W-230);ctx.restore();}
+  if(seasonBanner&&seasonBanner.t>0&&state==='play'&&!paused&&!choosing&&!banner){const _sa=clamp(Math.min(seasonBanner.t,1.8-seasonBanner.t)*3.2,0,1); /* loop477: one announcement slot only. Warning row (y168) + banner (y216) + season card (y284, 520x72) stacked three opaque rows down to y356 over the spawn lanes. Brotato keeps wave number/timer as persistent glance HUD and asks for no reading mid-wave; Hades/Dead Cells name a new area with a brief title, not a card. Season is now a one-line 420x44 translucent strip in the banner slot (boss timing is already the countdown row at 35s), and it holds while a banner is up instead of stacking under it. */
+    ctx.save();ctx.globalAlpha=_sa*.9;infoBar(150,216,W-300,44,20,'rgba(36,28,86,.62)');ctx.globalAlpha=_sa;
+    text(seasonBanner.txt,W/2,239,28,'#ffd94d','center',900,W-330);ctx.restore();}
 
   if(perfNoticeT>0&&state==='play'&&!paused&&!choosing){ctx.save();ctx.globalAlpha=clamp(perfNoticeT,0,1);infoBar(W-168,H-108,150,40,20,'rgba(90,60,160,.80)');text('⚙ '+Math.round(perfScale*100)+'%',W-93,H-87,21,'#bdefff','center',800);ctx.restore();}
   if(resumeT>0&&state==='play'){ctx.fillStyle='rgba(43,18,74,.38)';ctx.fillRect(0,0,W,H);infoBar(210,548,300,104,30,'rgba(90,50,150,.90)');text('준비…',W/2,602,58,'#ffd94d','center',900);}
@@ -4241,7 +4269,7 @@ function frameStep(now){
   if(state!=='title')titleMsgT=0;else if(titleMsgT>0)titleMsgT-=baseDt;
   if(!paused)pauseMsgT=0;else if(pauseMsgT>0)pauseMsgT-=baseDt;
   if(!choosing)chooseMsgT=0;else if(chooseMsgT>0)chooseMsgT-=baseDt;
-  if(seasonBanner&&seasonBanner.t>0&&state==='play'&&!paused&&!choosing)seasonBanner.t-=baseDt;
+  if(seasonBanner&&seasonBanner.t>0&&state==='play'&&!paused&&!choosing&&!banner)seasonBanner.t-=baseDt; /* holds behind a banner: the stage name shows after it, never stacked under it */
   let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
   /* adaptive quality must see genuinely slow frames: at 10fps rawMs is
      100, which the old <=80 gate treated as a tab switch and reset the
@@ -4587,7 +4615,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     banner={txt:'💎 코어 균열!',sub:'약점 4번이면 왕이 경직돼 발사가 멈춰요',t:9};freezeDemo=true;}
   if(demo==='over'||demo==='nextgoal'){runMode=2;lives=0;survive=132;score=5200;dist=1840;kills=23;runNear=41;runMaxNear=9;coins=86;runMaxCoin=12;runFever=3;revived=true;reviveN=1;deathCause='고드름에 맞았어요';gameOver();}
   window.__demo={items:()=>items.map(i=>({kind:i.kind,x:Math.round(i.x),y:Math.round(i.y),safe:!!i.safe})),state:()=>state,score:()=>Math.floor(score),dash:()=>({dashCd,peelCharge,tapArmed:!!lastTapInfo}),
-    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData},dailyDone,dailyBest,dailyGoal:{...dailyGoal}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,frameErrors,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,infoPopup,overChoice,titleChoice,pauseChoice,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,reviveN,saveRecovered,shareBusy,shareMsgTxt,reviveMsgT,reviveWhy:reviveWhy(),canRevive:canRevive(),stage:stageAt(survive||0),theme:themeIdx,survive:Math.round((survive||0)*10)/10,nextBoss,nextUpgrade,boss:boss?{hp:boss.hp,maxHp:boss.maxHp,phase:boss.phase,theme:boss.theme,t:Math.round(boss.t*10)/10}:null,bullets:bullets.length,baseBullets:bullets.filter(b=>b.base).length,enemies:enemies.length,kills,wake:!!wakeLock,wakePending:wakeLockPending,canvasLost,lowBattery,quality,perfScale,choices:choices.map(u=>u.id),gunLv,baseInterval:BASE_GUN[gunLv]}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived,reviveN,coins:profile.coins};},testShowRevive:()=>{revived=false;reviveN=0;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins,gunLv,baseInterval:BASE_GUN[gunLv]}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins,gunLv,baseInterval:BASE_GUN[gunLv]};}};
+    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData},dailyDone,dailyBest,dailyGoal:{...dailyGoal}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,frameErrors,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,infoPopup,overChoice,titleChoice,pauseChoice,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,reviveN,saveRecovered,shareBusy,shareMsgTxt,reviveMsgT,reviveWhy:reviveWhy(),canRevive:canRevive(),stage:stageAt(survive||0),theme:themeIdx,survive:Math.round((survive||0)*10)/10,nextBoss,nextUpgrade,boss:boss?{hp:boss.hp,maxHp:boss.maxHp,phase:boss.phase,theme:boss.theme,t:Math.round(boss.t*10)/10}:null,bullets:bullets.length,baseBullets:bullets.filter(b=>b.base).length,enemies:enemies.length,kills,wake:!!wakeLock,wakePending:wakeLockPending,canvasLost,lowBattery,quality,perfScale,choices:choices.map(u=>u.id),gunLv,baseInterval:baseInterval(),trait:{baseN:curTrait().baseN,candyN:curTrait().candyN,skill:curTrait().skill},feverT,shield,invuln,shots:shots.length,slowEnemies:enemies.filter(e=>(e.slowT||0)>0).length}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived,reviveN,coins:profile.coins};},testShowRevive:()=>{revived=false;reviveN=0;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins,gunLv,baseInterval:baseInterval()}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins,gunLv,baseInterval:baseInterval()};}};
 }
 </script>
 </body>
