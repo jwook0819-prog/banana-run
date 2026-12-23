@@ -1092,6 +1092,16 @@ function openUpgrade(){choosing=true;padChoice=1;clearInput();dashBufferT=0;dash
     stronger boss with the starting gun and never learned the card exists.
     Guaranteed present like the urgent card, not guaranteed picked. */
  if(upgradeLv===1){const gun=pool.find(u=>u.id==='gun');if(gun&&!choices.includes(gun))choices.push(gun);}
+ /* Brotato guarantees weapons in its early shops (2 weapons in shops
+    2-3, 1 in shops 4-6) because a build with no weapon growth is a
+    dead run, and Vampire Survivors sells reroll/skip/banish as
+    decision correction so bad luck costs a charge, not the build.
+    We have no reroll button (and no room for one without covering
+    the screen), and a boss lands 15s after every choice, so every
+    choice guarantees one firepower card instead: base gun first,
+    then candy, then fever (the character skill) when both are
+    capped. Guaranteed present like the urgent card, never forced. */
+ if(!choices.some(u=>u.id==='gun'||u.id==='weapon'||u.id==='fever')){const fires=['gun','gun','weapon','fever'].map(fid=>pool.find(u=>u.id===fid)).filter(Boolean);if(fires.length)choices.push(fires[(Math.random()*fires.length)|0]);} /* category guaranteed, card not: always the gun card would freeze one slot for the whole run, so the guaranteed slot rotates gun-weighted among gun/candy/fever-skill */
  shuffle(pool.filter(u=>!choices.includes(u))).forEach(u=>{if(choices.length<3)choices.push(u);});
  shuffle(choices); // guaranteed to be present, not guaranteed to sit in slot 1
  /* banners survive the choice: opening the upgrade used to wipe the active
@@ -3739,7 +3749,7 @@ function drawHUD(){
   const calmAlpha=1-.55*focusT;ctx.save();ctx.globalAlpha=calmAlpha;
   infoBar(18,18,228,86,20,'rgba(44,28,96,.78)');
   {const _im=art('hud_star');if(_im){ctx.drawImage(_im,30,34,36,36);text(String(Math.floor(score)),74,52,36,'#fff','left',900,150);}else text('⭐ '+Math.floor(score),40,52,38,'#fff','left',900);
-   text(feverT>0?'🔥 '+feverT.toFixed(1)+'초 ×2':'🔥 '+Math.floor(fever)+'% '+skillShort(),40,88,20,feverT>0?'#ffb347':'#ffe9a8','left',800,188);} /* fever number rides the score panel; naming the skill it is charging (same line, no new element) makes the gauge's payoff readable before it fires. The bar itself is a bottom-edge strip (below) */
+   text(feverT>0?'🔥 '+feverT.toFixed(1)+'초 ×2':'🔥 '+Math.floor(fever)+'% '+skillShort()+(fever>=80?' 곧!':''),40,88,20,feverT>0?'#ffb347':fever>=80?'#ff8a5c':'#ffe9a8','left',800,188);} /* fever number rides the score panel; naming the skill it is charging (same line, no new element) makes the gauge's payoff readable before it fires. Cookie Run's skill gauge changes state when full (the button becomes active) — our skill auto-fires, so the state change comes at 80%: '곧!' plus the hotter colour and strip below, so the player can dive into bullets for Santa/Gold or line up the boss core before it triggers */
   infoBar(334,18,168,86,20,'rgba(44,28,96,.78)');
   {const _im=art('item_clock');if(_im){ctx.drawImage(_im,346,30,32,32);text(fmtTime(survive),430,47,30,'#ffd94d','center',900);}else text('⏱ '+fmtTime(survive),418,46,30,'#ffd94d','center',900);}
   if(bossWarn)text(boss.retreat?BOSSES[boss.theme??themeIdx].icon+' 물러남':BOSSES[boss.theme??themeIdx].icon+' HP'+Math.max(0,boss.hp)+' · '+Math.max(0,Math.ceil(19-boss.t))+'초 '+'◆'.repeat(boss.coreN||0)+'◇'.repeat(4-(boss.coreN||0)),418,80,23,'#ffd7e2','center',900,156);
@@ -3820,7 +3830,7 @@ function drawHUD(){
   // slim fever bar, icon + number only
   {const fy=H-14;ctx.save();ctx.globalAlpha=feverT>0?1:calmAlpha; /* bottom-edge strip like the VS XP bar: the old 540x26 centre panel sat in the banana's lowest lane */
    ctx.fillStyle='rgba(20,10,40,.55)';ctx.fillRect(0,fy,W,14);
-   const fEnd=feverT>0&&feverT<1.5;ctx.fillStyle=fEnd?'#ff5a5a':feverT>0?'#ff9f1a':'#ffd94d';
+   const fEnd=feverT>0&&feverT<1.5;ctx.fillStyle=fEnd?'#ff5a5a':feverT>0?'#ff9f1a':fever>=80?'#ff7a3c':'#ffd94d'; /* 80%+ strip heats up with the '곧!' line: pre-fire state change, still a bottom-edge strip that covers nothing */
    ctx.fillRect(0,fy,W*clamp(feverT>0?feverT/8:fever/100,0,1),14);ctx.restore();}
   if(survive<11&&state==='play'){const hint=survive<4?'👆 드래그':survive<7.5?'🔫 총알은 자동 발사':'💨 두 손가락 대시';
     ctx.save();ctx.globalAlpha=clamp(Math.min(survive*2,11-survive),0,1);
