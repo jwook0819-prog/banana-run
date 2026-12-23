@@ -1725,7 +1725,14 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
           burst(e.bait.x,e.bait.y,'#7ee2ff',24,320);beep(880,.16,'triangle',.1,440);vibe(24);}
         e.bait=null;e.fire=e.type==='boss'?Math.max(.85,1.5-bossLv*.12):Math.max(.82,2.05-1.0*diff())*mode().spawn/pressure/(1+overdrive()*.04)*rnd(.85,1.2);}
       else{e.volleyWait=true;e.fire=.18;}} // bullet budget full: retry shortly, do not consume a volley turn
-    {const fd=Math.hypot(e.x-P.x,e.y-P.y);if(e.type!=='boss')e.minD=Math.min(e.minD==null?1e9:e.minD,fd);
+    {const fd=Math.hypot(e.x-P.x,e.y-P.y);
+     /* flyby distance is only recorded while the banana can actually be hit:
+        the payout below already refused invulnerable/airborne/dash passes,
+        but minD kept updating through them, so an enemy that brushed past
+        during revive invuln (or a jump pad, or a dash) still paid the close
+        -flyby bonus once it crossed the pass line after the state ended.
+        Recording only vulnerable proximity matches near-miss/thread/bait. */
+     if(e.type!=='boss'&&invuln<=0&&jumpT<=0&&dashT<=0)e.minD=Math.min(e.minD==null?1e9:e.minD,fd);
      const passed=e.y>P.y+90||(e.pat==='cross'&&(e.x<-90||e.x>W+90));
      if(passed&&!e.flyDone){e.flyDone=true;
        if(flyCd<=0&&invuln<=0&&jumpT<=0&&dashT<=0&&e.minD>=55&&e.minD<=125){flyLv++;flyCd=1.2;const pts=100+flyLv*50;score+=pts;addFever(10);
