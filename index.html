@@ -1417,8 +1417,12 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* player movement: spring toward drag target / keys, frame-independent */
   let kx=(keys['arrowright']||keys['d']||keys['np6']||keys['np9']||keys['np3']?1:0)-(keys['arrowleft']||keys['a']||keys['np4']||keys['np7']||keys['np1']?1:0)+padX;
   let ky=(keys['arrowdown']||keys['s']||keys['np2']||keys['np1']||keys['np3']?1:0)-(keys['arrowup']||keys['w']||keys['np8']||keys['np7']||keys['np9']?1:0)+padY;
-  kx=clamp(kx,-1,1);ky=clamp(ky,-1,1); // stick + keys share one normalized steering vector, never double speed
-  if(kx||ky){const kd=Math.hypot(kx,ky);lastDir={x:kx/kd,y:ky/kd};P.tx=clamp(P.tx+kx/kd*560*pdt,46,W-46);P.ty=clamp(P.ty+ky/kd*560*pdt,250,H-90);} // keyboard direction feeds the same dash preview/last-direction as drag
+  kx=clamp(kx,-1,1);ky=clamp(ky,-1,1); // stick + keys share one steering vector, never double speed
+  /* analog magnitude must survive: normalizing alone turned a 0.3 stick
+     tilt into full 560px/s steering, so fine pad positioning between
+     bullets was impossible. Direction is normalized, speed scales with
+     tilt up to 1 — keyboard/diagonal input (kd>=1) is unchanged. */
+  if(kx||ky){const kd=Math.hypot(kx,ky),km=Math.min(1,kd);lastDir={x:kx/kd,y:ky/kd};P.tx=clamp(P.tx+kx/kd*km*560*pdt,46,W-46);P.ty=clamp(P.ty+ky/kd*km*560*pdt,250,H-90);} // keyboard direction feeds the same dash preview/last-direction as drag
   if(onIce&&dashT<=0&&cocoaT<=0)P.tx=clamp(P.tx+P.vx*pdt*.5,46,W-46); // ice overshoot: momentum carries the target
   /* adaptive stiffness: a far drag target means a committed dodge, so the banana
      catches up faster the farther the target is; near the target the rate stays
