@@ -3131,7 +3131,13 @@ function draw(){
      both on nearer enemies firing later while a farther enemy shot first
      with no aim line at all. Earliest fire timers get the two lines;
      distance only breaks ties. */
-  aimSet=new Set(enemies.filter(e=>e.type!=='penguin'&&e.fire<.38&&e.y>40&&e.y<P.y-120).sort((a,b)=>(a.fire-b.fire)||(Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))).slice(0,2));
+  /* incapacitated enemies cannot fire, so they must not hold an aim line:
+     the landing shockwave stuns without pushing the fire timer back, so a
+     crow stunned at fire .1 kept its red aim line for the whole 1.6s stun
+     (plus wake grace) and stole one of the two lines from an enemy that
+     was actually about to shoot. Stun/slip/groggy/retreat are excluded;
+     their real telegraph starts when wakeEnemy resets fire to .65. */
+  aimSet=new Set(enemies.filter(e=>e.type!=='penguin'&&e.fire<.38&&e.y>40&&e.y<P.y-120&&!(e.stunT>0)&&!(e.slipT>0)&&!(e.wakeT>0)&&!e.retreat).sort((a,b)=>(a.fire-b.fire)||(Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))).slice(0,2));
   pendingSpawns.forEach(p=>{const prog=clamp(1-p.t/.65,0,1),pulse=settings.calm?1:.75+.25*Math.sin(t*14);
     const mx=p.type==='owl'?(p.fromLeft?44:W-44):p.x,my=p.type==='owl'?p.y:262;
     ctx.save();ctx.globalAlpha=(.35+.65*prog)*pulse;ctx.translate(mx,my);
