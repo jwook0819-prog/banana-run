@@ -353,6 +353,11 @@ const MODES=[{name:'쉬움',speed:.9,pace:165,spawn:1.18,score:.8},{name:'보통
 let runMode=settings.mode; // a run keeps the difficulty it started with: pausing to switch easy->hard (score) or hard->easy (survival) must not rewrite speed, spawn tempo or score rate mid-run
 const mode=()=>MODES[state==='play'?runMode:settings.mode];
 const saveSettings=()=>{delete pendingSync.settings;store.set('bananaSettings',settings);}; // an own settings change beats a deferred cross-tab one
+/* difficulty is a tradeoff (world speed and survival-score rate move in
+   opposite directions on easy, together on hard), but every change path
+   announced only the name, so the choice was made blind. One label for
+   the title toast; the pause subtitle carries the same numbers. */
+const modeLabel=()=>{const m=MODES[settings.mode];return '🎄 '+m.name+' · 속도×'+m.speed+' 점수×'+m.score;};
 /* deferred cross-tab sync: settings/mute/skin changed in another tab
    during a live run used to be discarded outright, so this tab kept the
    stale values forever and its next save overwrote the other tab. They
@@ -967,7 +972,7 @@ function pickSkin(i){skinView=i; // one selection path for popup tap and keyboar
 function activateTitle(i){audio(); // one title activation path: touch coordinates, keyboard focus and pad focus all land here, so no title button is dead for any input
   if(i===0){infoPopup='ach';}
   else if(i===1){infoPopup='daily';}
-  else if(i===2){settings.mode=(settings.mode+1)%3;saveSettings();titleMsg='🎄 난이도 · '+mode().name;titleMsgT=2.6;}
+  else if(i===2){settings.mode=(settings.mode+1)%3;saveSettings();titleMsg=modeLabel();titleMsgT=2.6;}
   else if(i===3){setMuted(!muted);}
   else if(i===4){skinView=profile.skin;skinPopup=true;skinPopupMsg='';}
   else if(i===5){start();return;}
@@ -1148,7 +1153,7 @@ function pointerDown(e){if(sideButton(e))return;
       if(p.x>=490&&p.x<=696&&p.y>=18&&p.y<=74){infoPopup='mission';SFX.item();vibe(14);return;} // best bar = missions
       if(p.x>=24&&p.x<=116&&p.y>=340&&p.y<=432){infoPopup='ach';SFX.item();vibe(14);return;}
       if(p.x>=24&&p.x<=116&&p.y>=448&&p.y<=540){infoPopup='daily';SFX.item();vibe(14);return;}
-      if(p.x>=604&&p.x<=696&&p.y>=340&&p.y<=432){settings.mode=(settings.mode+1)%3;saveSettings();note('🎄 난이도 · '+mode().name);return;}
+      if(p.x>=604&&p.x<=696&&p.y>=340&&p.y<=432){settings.mode=(settings.mode+1)%3;saveSettings();note(modeLabel());return;}
       if(p.x>=604&&p.x<=696&&p.y>=448&&p.y<=540){setMuted(!muted);vibe(14);return;}
       if(p.x>=36&&p.x<=152&&p.y>=1008&&p.y<=1132){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);return;}
       if(p.x>=568&&p.x<=684&&p.y>=1008&&p.y<=1132){infoPopup='mission';SFX.item();vibe(14);return;}
@@ -1278,7 +1283,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
     if(state==='title'&&(k==='r'||k==='t')){titleMsg='▶ 시작하기를 눌러줘';titleMsgT=1.6;vibe(12);return;}
     if(state==='over'&&k==='c'){if(performance.now()-overAt<=800)vibe(12);else{shareMsgTxt='버튼을 눌러줘';shareMsgT=1.6;vibe(12);}return;}}
   if(!e.repeat&&k==='m'&&(state==='play'||paused||state==='title'||state==='over')){audio();setMuted(!muted);return;} // mute shortcut also lives on the result screen, where no speaker button is drawn
-  if(!e.repeat&&state==='title'&&k==='d'){audio();settings.mode=(settings.mode+1)%3;saveSettings();titleMsg='🎄 난이도 · '+mode().name;titleMsgT=2.6;return;}
+  if(!e.repeat&&state==='title'&&k==='d'){audio();settings.mode=(settings.mode+1)%3;saveSettings();titleMsg=modeLabel();titleMsgT=2.6;return;}
   if(!e.repeat&&state==='title'&&(k==='s'||k==='c')){audio();skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);return;}
   if(state==='over'&&performance.now()-overAt>800&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright'||k==='w'||k==='a'||k==='d')){audio();padUsed=true;moveOverFocus(k==='arrowup'||k==='w'?'u':k==='arrowdown'?'d':k==='arrowleft'||k==='a'?'l':'r');SFX.item();vibe(10);e.preventDefault();return;} // W/A/D join result focus: S keeps its share shortcut below, so those three were the only WASD keys still dead here
   if(state==='over'&&overChoice>=0&&performance.now()-overAt>800&&!e.repeat&&(k==='enter'||k===' ')){activateOver(overChoice);e.preventDefault();return;}
@@ -1458,7 +1463,7 @@ function pollPad(){
     else if(edge(0))activateTitle(titleChoice>=0?titleChoice:5);
     else if(edge(3)){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);}
     else if(edge(2)){infoPopup='mission';SFX.item();vibe(14);}
-    else if(edge(1)){settings.mode=(settings.mode+1)%3;saveSettings();titleMsg='🎄 난이도 · '+mode().name;titleMsgT=2.6;vibe(14);}}
+    else if(edge(1)){settings.mode=(settings.mode+1)%3;saveSettings();titleMsg=modeLabel();titleMsgT=2.6;vibe(14);}}
   else if(state==='over'&&performance.now()-overAt>800){
     if(edge(12)||edge(13)||edge(14)||edge(15)||sU||sD||sL||sR){moveOverFocus((edge(12)||sU)?'u':(edge(13)||sD)?'d':(edge(14)||sL)?'l':'r');SFX.item();vibe(10);}
     else if(edge(0))activateOver(overChoice>=0?overChoice:1);
@@ -3649,7 +3654,7 @@ function draw(){
   if(paused){ctx.fillStyle='rgba(43,18,74,.66)';ctx.fillRect(0,0,W,H);
     panel(70,230,580,900,36,'#8b5cc9','#ffd94d');
     text('⏸ 일시정지',W/2,318,62,'#fff','center',900);
-    text(pauseMsgT>0?'버튼을 눌러줘':settings.mode!==runMode?'난이도는 다음 판부터':fmtTime(survive)+' · '+Math.floor(score)+'점',W/2,384,30,'#bdefff','center',700);
+    text(pauseMsgT>0?'버튼을 눌러줘':settings.mode!==runMode?'다음 판부터 · 속도×'+MODES[settings.mode].speed+' 점수×'+MODES[settings.mode].score:fmtTime(survive)+' · '+Math.floor(score)+'점',W/2,384,30,'#bdefff','center',700);
     [['감도',settings.sens===0.95?'낮음':settings.sens===1.28?'보통':'높음'],['흔들림',settings.shake?'켬':'끔'],['진동',settings.haptics?'켬':'끔'],['난이도',MODES[settings.mode].name],['색약 표시',settings.cb?'켬':'끔'],['번쩍임',settings.calm?'끔':'켬'],['소리',muted?'끔':'켬']].forEach((r,i)=>{
       const y=430+i*64;
       candyChip(110,y,500,56,28,'rgba(44,28,96,.85)','rgba(255,255,255,.35)');
