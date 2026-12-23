@@ -625,7 +625,8 @@ function popup(x,y,txt,col,big,force){txt=shortTxt(txt);if(!txt)return;
   const pts=Math.max(0,...[...scoreTxt.matchAll(/\+(\d+)/g)].map(m=>+m[1]));
   if(!force&&pts>0&&pts<180)return; // small bonus: score only, no floating box
   const half=Math.min(320,txt.length*(big?17:12)+46),px=clamp(x,half,W-half);
-  const dup=pops.find(p=>p.base===txt&&p.t>.45);if(dup){dup.n=(dup.n||1)+1;dup.t=1;dup.big=dup.big||!!big;return;}
+  const rank=force?2:big?1:0; // achievement (force) > major (big) > ordinary feedback
+  const dup=pops.find(p=>p.base===txt&&p.t>.45);if(dup){dup.n=(dup.n||1)+1;dup.t=1;dup.big=dup.big||!!big;dup.rank=Math.max(dup.rank||0,rank);return;}
   let py=Math.max(y,478);for(let i=0;i<4&&pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-py)<46);i++)py-=48;
   if(py<478){py=Math.max(y,478);for(let i=0;i<4&&pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-py)<46);i++)py+=48;}
   if(Math.abs(px-P.x)<130&&py>P.y-168&&py<P.y+70){const above=P.y-186,below=P.y+110;py=above>=478?above:(below<=1060?below:478);} // popup box never sits on the banana, and never jumps up into HUD/banner rows to do it
@@ -640,8 +641,15 @@ function popup(x,y,txt,col,big,force){txt=shortTxt(txt);if(!txt)return;
       !pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-cy)<46)&&
       !(Math.abs(px-P.x)<130&&cy>P.y-168&&cy<P.y+70));
     if(cand!=null)py=cand;}
-  pops.push({x:px,y:py,txt,base:txt,col:col||'#fff',big:!!big,t:.95,n:1});
-  if(pops.length>2)pops.splice(0,pops.length-2);}
+  pops.push({x:px,y:py,txt,base:txt,col:col||'#fff',big:!!big,rank,t:.95,n:1});
+  /* the 2-popup cap evicted strictly oldest-first, so an achievement
+     popup (coins already paid) vanished the moment two ordinary bonus
+     popups landed behind it — and three achievements unlocking in one
+     checkAch pass lost the first before it ever drew. Evict the lowest
+     rank instead (oldest among equals): ordinary feedback can no longer
+     push out an achievement/mission popup, and a newcomer that is itself
+     the lowest rank is the one dropped. Still at most two on screen. */
+  while(pops.length>2){let mi=0;for(let i=1;i<pops.length;i++)if((pops[i].rank||0)<(pops[mi].rank||0))mi=i;pops.splice(mi,1);}}
 /* core-drop lane guarantee, shared by every heart/star/candy source: boss candy,
    resupply and boss rewards used to bypass the safe-lane rule and could land in a
    tree lane, unreachable for the whole descent. Preferred x wins when it is safe. */
@@ -3533,7 +3541,11 @@ function draw(){
   parts.forEach(p=>{ctx.globalAlpha=Math.min(1,p.t*2.4);ctx.fillStyle=p.col;
     ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill();});
   ctx.globalAlpha=1;
-  pops.slice(banner?-1:-2).forEach(p=>{const label=p.txt+(p.n>1?' ×'+p.n:''),size=p.big?26:21;
+  /* during a banner only one popup shows (density): pick the highest
+     rank (latest among equals), not simply the newest — an achievement
+     popup followed by an ordinary one used to stay hidden behind the
+     banner until it expired, even though it was still in pops. */
+  (banner&&pops.length?[pops.reduce((a,p)=>(p.rank||0)>=(a.rank||0)?p:a)]:pops.slice(-2)).forEach(p=>{const label=p.txt+(p.n>1?' ×'+p.n:''),size=p.big?26:21;
     const pw=Math.min(W-32,textW(label,size,800)+56);
     const cx=clamp(p.x,pw/2+12,W-pw/2-12);
     ctx.save();ctx.globalAlpha=Math.min(1,p.t*1.8)*.85;
