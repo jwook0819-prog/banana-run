@@ -2613,7 +2613,13 @@ ctx.restore();}
 }
 function drawEnemy(e){
   if(e.pat==='dive'&&(e.diving>0||e.diveWarn>0)&&!(e.stunT>0)&&!(e.slipT>0)&&!(e.wakeT>0)){ctx.save();ctx.strokeStyle='rgba(201,167,255,.75)';ctx.lineWidth=4;ctx.setLineDash([10,10]); // dive line hidden through crowd control and the wake grace, same false-telegraph guard as the aim lines: the interrupted dive is re-telegraphed for a full .38s after waking (wakeEnemy), so the line never claims an imminent dive from a bat that cannot move
-    ctx.beginPath();ctx.moveTo(e.x,e.y+44);ctx.lineTo(e.x+(e.diving>0?e.vx:(e.diveVx||0))*.55,e.y+300);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
+    /* the line must follow the dive velocity itself (vx, vy+430): the old
+       fixed endpoint (vx*.55, +300) drew a far steeper diagonal than the
+       bat actually flies — at full diveVx the shown lane sat ~80-90px
+       sideways from the real path 300px down, so stepping off the line
+       could step into the dive. Same 330px length as the aim lines. */
+    const dvx=e.diving>0?e.vx:(e.diveVx||0),dvy=e.vy+430,dl=Math.hypot(dvx,dvy)||1;
+    ctx.beginPath();ctx.moveTo(e.x,e.y+44);ctx.lineTo(e.x+dvx/dl*330,e.y+44+dvy/dl*330);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
   if(state==='play'&&e.type!=='penguin'&&e.fire<.38&&e.y>40&&e.y<P.y-120&&aimSet.has(e)){
     ctx.save();ctx.globalAlpha=.16+.14*Math.sin(t*26);ctx.strokeStyle='#ff5a5a';ctx.lineWidth=3;ctx.setLineDash([8,12]);
     /* owl telegraph must match its shot at the current shot speed: the
