@@ -535,7 +535,7 @@ function makeEnemy(p){
   const ph=type==='crow'?(fromLeft?0:Math.PI):rnd(0,TAU);
   enemies.push({type,pat,x:p.x,y:p.y,hp:maxHp,maxHp,
     vx:type==='owl'?(fromLeft?1:-1)*rnd(300,380):type==='penguin'?(fromLeft?1:-1)*rnd(250,330):type==='bat'?rnd(-120,120):rnd(-40,40),vy:type==='owl'?55:(type==='snowman'?150:type==='bat'?300:type==='penguin'?205:250)*(1+.75*diff())+gameSpeed()*.22,
-    ph,fire:type==='penguin'?999:(survive<5.25?(5.25-survive)+rnd(.25,.9):rnd(.8,1.5)),t:0,flash:0,diving:0,homeX:type==='crow'?p.x:0}); // no enemy fire during the safe opening; first shots are staggered, never simultaneous
+    ph,fire:type==='penguin'?999:(survive<5.25?(5.25-survive)+rnd(.25,.9):rnd(.8,1.5)),t:0,flash:0,diving:0,diveWarn:0,diveVx:0,homeX:type==='crow'?p.x:0}); // no enemy fire during the safe opening; first shots are staggered, never simultaneous
 }
 /* short text rule: popup/banner copy is cut at the source so pills stay small */
 function shortTxt(t){if(!t)return t;let r=String(t)
@@ -1720,8 +1720,15 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       e.x=e.homeX+Math.sin(e.t*2.6+e.ph)*150;e.y+=e.vy*dt;
     }else if(e.pat==='dive'){ // bat: hover, telegraph, then dive at player's x
       if(e.diving>0){e.diving-=dt;e.y+=(e.vy+430)*dt;e.x+=e.vx*dt;}
+      else if(e.diveWarn>0){e.diveWarn-=dt;e.y+=e.vy*.22*dt;e.x+=Math.sin(t*5+e.ph)*28*dt;
+        if(e.diveWarn<=0){e.diving=.85;e.vx=e.diveVx||0;beep(1180,.14,'sawtooth',.035,-650);}}
       else{e.y+=e.vy*dt;e.x+=e.vx*dt+Math.sin(t*5+e.ph)*60*dt;
-        if(e.y>190&&e.y<P.y-330&&Math.abs(e.x-P.x)<230){e.diving=.85;e.vx=clamp((P.x-e.x)*1.5,-330,330);beep(1180,.14,'sawtooth',.035,-650);popup(e.x,e.y-86,'다이브!','#c9a7ff',false);}}
+        /* dive telegraph: the dashed trajectory used to appear only after
+           the bat was already diving, so the popup and the body hazard
+           arrived together. Lock the dive lane and show that same line for
+           .38s (the shot-telegraph length) while the bat hangs back; moving
+           out of the locked lane during the warning is a real dodge. */
+        if(e.y>190&&e.y<P.y-330&&Math.abs(e.x-P.x)<230){e.diveWarn=.38;e.diveVx=clamp((P.x-e.x)*1.5,-330,330);beep(880,.16,'sawtooth',.03,220);popup(e.x,e.y-86,'⚠️ 다이브!','#c9a7ff',false);}}
       if(e.x<56||e.x>W-56)e.vx*=-1;
     }else if(e.pat==='cross'){ // owl: fast horizontal crossing, drops icicles straight down
       e.x+=e.vx*dt;e.y+=e.vy*dt+Math.sin(t*6+e.ph)*70*dt;
@@ -2422,8 +2429,8 @@ ctx.restore();}
     text(earSide<0?'◀':'▶',earSide*18,0,30,'#ff5a5a','center',900);ctx.restore();}
 }
 function drawEnemy(e){
-  if(e.pat==='dive'&&e.diving>0){ctx.save();ctx.strokeStyle='rgba(201,167,255,.75)';ctx.lineWidth=4;ctx.setLineDash([10,10]);
-    ctx.beginPath();ctx.moveTo(e.x,e.y+44);ctx.lineTo(e.x+e.vx*.55,e.y+300);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
+  if(e.pat==='dive'&&(e.diving>0||e.diveWarn>0)){ctx.save();ctx.strokeStyle='rgba(201,167,255,.75)';ctx.lineWidth=4;ctx.setLineDash([10,10]);
+    ctx.beginPath();ctx.moveTo(e.x,e.y+44);ctx.lineTo(e.x+(e.diving>0?e.vx:(e.diveVx||0))*.55,e.y+300);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
   if(state==='play'&&e.type!=='penguin'&&e.fire<.38&&e.y>40&&e.y<P.y-120&&aimSet.has(e)){
     ctx.save();ctx.globalAlpha=.16+.14*Math.sin(t*26);ctx.strokeStyle='#ff5a5a';ctx.lineWidth=3;ctx.setLineDash([8,12]);
     const baseA=Math.atan2(P.y-e.y,P.x-e.x),spread=e.type==='boss'?.62:e.type==='snowman'?.26:0;
