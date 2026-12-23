@@ -249,7 +249,7 @@ let streakData=(()=>{const raw=store.get('bananaStreak',{day:'',n:0}),o=plainObj
 let streak=streakData.day===dailyKey||streakData.day===yestKey?streakData.n:0;
 /* a session left open across midnight must roll to the new day's goal/streak
    instead of paying yesterday's reward again or locking today's challenge */
-let _dailyCheckAt=0;
+let _dailyCheckAt=0,dailyClaimPending=false;
 /* progress baseline for a run that crosses midnight: dailyProgress reads
    this run's counters, so without a snapshot at rollover yesterday's
    survival/near-misses/coins/kills would complete today's challenge in
@@ -258,7 +258,15 @@ let _dailyCheckAt=0;
    panel still reads them until a fresh run resets both. */
 let dailyBase={survive:0,near:0,coin:0,kill:0};
 const _dailyCounters=()=>({survive:Math.floor(survive||0),near:runNear||0,coin:coins||0,kill:kills||0});
-function refreshDaily(force){const now=performance.now();if(!force&&now-_dailyCheckAt<1000)return;_dailyCheckAt=now;
+function refreshDaily(force){
+  /* rollover while paused is not playing yet, so the claim waits — but
+     resuming after midnight never re-ran the rollover branch (the date
+     already matched), so the streak paid only on death/revive/next start
+     and closing after a resumed run lost the day entirely. Claim on the
+     first live frame after resume, ahead of the 1s throttle so a quick
+     re-pause/close cannot slip past it again. */
+  if(dailyClaimPending&&state==='play'&&!paused&&!isLocalDemo()){dailyClaimPending=false;claimStreakBanner();return;}
+  const now=performance.now();if(!force&&now-_dailyCheckAt<1000)return;_dailyCheckAt=now;
   const key=_dayKey(new Date());if(key===dailyKey)return;
   dailyKey=key;yestKey=_yestKey();dailyGoal=_goalFor(key);
   dailyBase=_dailyCounters();
@@ -270,10 +278,11 @@ function refreshDaily(force){const now=performance.now();if(!force&&now-_dailyCh
      streak at rollover instead of only at the next start, or dying and
      closing without a retry breaks the streak despite having played.
      Paused across midnight is not playing yet — revive/gameOver claim. */
-  if(state==='play'&&!paused&&!isLocalDemo())claimStreakBanner();}
-function claimStreak(){refreshDaily(true);if(streakData.day===dailyKey)return 0;
+  if(state==='play'&&!paused&&!isLocalDemo())claimStreakBanner();
+  else if(state==='play'&&paused)dailyClaimPending=true;}
+function claimStreak(){refreshDaily(true);if(streakData.day===dailyKey){dailyClaimPending=false;return 0;}
   streak=streakData.day===yestKey?streakData.n+1:1;
-  streakData={day:dailyKey,n:streak};store.set('bananaStreak',streakData);
+  streakData={day:dailyKey,n:streak};dailyClaimPending=false;store.set('bananaStreak',streakData);
   const reward=Math.min(50,5+streak*5);profile.coins+=reward;saveProfile();return reward;}
 function claimStreakBanner(){const rw=claimStreak();if(!rw)return 0;streakReward=rw; /* remember the pay until its banner actually draws (like dailyReward, loop 375): a midnight rollover claim queued behind a hazard banner, then death, cleared the queue and the coins paid silently — the result line names it instead */
   /* banner subtitles are dropped by the loop-159 density rule, so a coin
