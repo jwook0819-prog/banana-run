@@ -17,7 +17,8 @@
 <script>
 "use strict";
 const W=720,H=1280,cv=document.getElementById('cv'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap');
-let drag=null,secondTapFx=null;const keys={},activePointers=new Map();let lastDir={x:0,y:-1}; // pointer ownership: a held second thumb can take over steering without a dead input gap
+let drag=null,secondTapFx=null,menuPointerId=null,menuGuardUntil=0; // one menu finger owns the buttons: a second simultaneous thumb must not double-toggle, re-cycle, or spend a dash on the transition frame
+const keys={},activePointers=new Map();let lastDir={x:0,y:-1}; // pointer ownership: a held second thumb can take over steering without a dead input gap
 let renderScale=1,baseRenderScale=1,perfScale=1,perfCheckT=0,perfStableT=0,perfNoticeT=0; // dynamic resolution: sustained frame drops lower only the backing-store resolution, never game speed or hitboxes
 function applyRenderScale(){const rs=Math.max(.72,Math.min(1.6,baseRenderScale*perfScale));if(Math.abs(rs-renderScale)>.01){renderScale=rs;cv.width=Math.round(W*rs);cv.height=Math.round(H*rs);}}
 function fit(){const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
@@ -90,7 +91,7 @@ let runNear=0,runItems=0,runMaxNear=0,runMaxCoin=0,runFever=0,runKills0=0,killCh
 let coinGroups={},coinGroupSeq=0,coinPerfectLv=0,emberTotal=0,emberGot=0,emberLv=0,dashCoinN=0,dashCoinLv=0,mixKinds=[],mixT=0,mixLv=0,baitLv=0,baitCd=0,baitFx=null; // aim bait: stand in a crow/bat telegraph, then vacate the locked spot before it fires // variety combo: 3 different help items within 9s
 let dashT=0,dashCd=0,dashSeq=0,dashTackleLv=0,bowlStrikeSeq=0,stunFinishLv=0,lastCallLv=0,grogLv=0,ccShieldLv=0,ccShieldT=0,dashReadyT=0,dashBufferT=0,dashBufferTap=null,recoverT=0,returnT=0,reviveT=0,earT=0,earSide=0,nearT=0,threadCd=0,threadFxT=0,threadPasses=[],themeIdx=0,lastTapInfo=null,tapRing=null,overAt=0,hurtT=0,dangerT=0,focusT=0; // focus HUD: non-essential readouts fade when bullets crowd the banana // double-tap dash guard: only a short, near-stationary first tap arms the dash
 let waves=[],wavePending=false,jumpT=0,twinT=0,cocoaT=0,helpDry=0,introStar=true;const twin={x:120,y:980}; // twin banana: mirror clone collects coins, absorbs one shot // jump pad: airborne invuln + landing shockwave // near-miss shockwave: every 5-chain clears nearby shots — risky dodging pays off
-let choosing=false,choices=[],nextUpgrade=45,upgradeWarned=false,magnetR=190,dashCdMax=2.4,scoreMult=1,upgradeLv=0,shareMsgT=0,shareMsgTxt='✓ 복사됨',shareBusy=false,titleMsg='',titleMsgT=0;
+let choosing=false,choices=[],nextUpgrade=45,upgradeWarned=false,magnetR=190,dashCdMax=2.4,scoreMult=1,upgradeLv=0,shareMsgT=0,shareMsgTxt='✓ 복사됨',shareBusy=false,titleMsg='',titleMsgT=0,pauseMsgT=0,chooseMsgT=0;
 let pressure=1,noHurtT=0,cleanLv=0,edgeT=0,edgeLv=0,edgeGrace=0,edgeSide=0,weaveSide=0,weaveChain=0,weaveT=0,weaveFxT=0,weaveDir=0,frontT=0,frontLv=0,frontGrace=0,noDashT=0,noDashLv=0,stillT=0,stillLv=0,stillGrace=0,flyLv=0,flyCd=0,flyFx=null; // close flyby: an enemy passing 55-125px away without touching pays escalating bonuses // stillness: holding position under nearby fire pays escalating bonuses // weave combo: crossing from one outer third to the other within 4s pays escalating bonuses // edge runner: hugging a wall is risky (less escape room) but pays escalating bonuses // adaptive director: ease off after hits / at 1 life, press a little after a clean streak — never punishes a struggling player
 let boss=null,nextBoss=90,bossLv=0,bossWarned=false,prints=[],printT=0,nextVolleyAt=-99; // volley spacing: enemy attacks take turns instead of landing in the same unreadable instant
 let profile=(()=>{const raw=store.get('bananaProfile',{}),o=plainObj(raw)?raw:{};
@@ -453,7 +454,7 @@ function pickUpgrade(i){const u=choices[i];if(!u)return;choosing=false;choices=[
    that is already down instead of leaving the banana uncontrolled until a fresh tap. */
 function toGame(e){const r=cv.getBoundingClientRect();
   return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
-function clearInput(){drag=null;activePointers.clear();secondTapFx=null;lastTapInfo=null;tapRing=null;
+function clearInput(){drag=null;menuPointerId=null;activePointers.clear();secondTapFx=null;lastTapInfo=null;tapRing=null;
   for(const k in keys)keys[k]=false;}
 function interruptPause(){clearInput();dashBufferT=0;dashBufferTap=null;
   // bank the run slice now: closing the tab / killing the app mid-run used to
@@ -464,10 +465,10 @@ function interruptPause(){clearInput();dashBufferT=0;dashBufferTap=null;
   if(AC&&AC.state==='running'){try{const r=AC.suspend();if(r&&r.catch)r.catch(()=>{});}catch(e){}}}
 function rememberPointer(e,p,role){activePointers.set(e.pointerId,{id:e.pointerId,x:p.x,y:p.y,clientX:e.clientX,clientY:e.clientY,role});
   try{cv.setPointerCapture(e.pointerId);}catch(err){}}
-function beginDrag(e,p,noArm){drag={id:e.pointerId,sx:p.x,sy:p.y,px:P.tx,py:P.ty,cx:p.x,cy:p.y,
+function beginDrag(e,p,noArm){if(noArm)menuGuardUntil=performance.now()+280;drag={id:e.pointerId,sx:p.x,sy:p.y,px:P.tx,py:P.ty,cx:p.x,cy:p.y,
     clientX:e.clientX,clientY:e.clientY,at:performance.now(),max:0,noArm:!!noArm};
   rememberPointer(e,p,'primary');}
-function releasePointer(e,allowArm){const wasPrimary=!!(drag&&e.pointerId===drag.id);
+function releasePointer(e,allowArm){if(e.pointerId===menuPointerId)menuPointerId=null;const wasPrimary=!!(drag&&e.pointerId===drag.id);
   if(wasPrimary&&e.clientX!=null){const p=toGame(e);drag.max=Math.max(drag.max,Math.hypot(p.x-drag.sx,p.y-drag.sy));} // final lift position counts: a flick released far from its start is a drag, never a tap that arms dash
   activePointers.delete(e.pointerId);if(!wasPrimary)return;
   if(allowArm&&!drag.noArm&&state==='play'&&!paused&&!choosing&&performance.now()-drag.at<280&&drag.max<38){
@@ -515,12 +516,14 @@ cv.addEventListener('pointerdown',e=>{audio();const p=toGame(e);
     if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){setMuted(!muted);return;}
     if(p.x>=252&&p.x<=328&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
     rememberPointer(e,p,'second');
+    if(performance.now()<menuGuardUntil)return; // thumb that landed with the menu tap: held for promotion, never a surprise dash/peel
     const aim=Math.hypot(P.tx-P.x,P.ty-P.y)>24?{x:P.tx,y:P.ty}:{x:P.x+lastDir.x*210,y:P.y+lastDir.y*210}; // second finger only triggers — direction is exactly the previewed drag/last direction, never wherever the other thumb happened to land
     secondTapFx={x:p.x,y:p.y,t:.55,fail:dashCd>.38};tryDash(aim);
     drag.px=P.tx-(drag.cx-drag.sx)*settings.sens;drag.py=P.ty-(drag.cy-drag.sy)*settings.sens; // rebase anchor so the held thumb does not drag the banana back from the dash landing spot
     return;}
   if(drag&&state==='play')return;
-  if(choosing){for(let i=0;i<choices.length;i++){const y=470+i*170;if(p.x>90&&p.x<W-90&&p.y>y-72&&p.y<y+72){pickUpgrade(i);beginDrag(e,p,true);break;}}return;} // the choosing finger becomes the steering finger, no lift-and-regrab gap
+  if(state!=='play'||paused||choosing){if(menuPointerId!==null&&e.pointerId!==menuPointerId)return;menuPointerId=e.pointerId;}
+  if(choosing){let picked=false;for(let i=0;i<choices.length;i++){const y=470+i*170;if(p.x>90&&p.x<W-90&&p.y>y-72&&p.y<y+72){pickUpgrade(i);beginDrag(e,p,true);picked=true;break;}}if(!picked){chooseMsgT=1.6;vibe(12);}return;} // tap outside the cards answers instead of sitting dead // the choosing finger becomes the steering finger, no lift-and-regrab gap
   if(paused){
     if(Math.abs(p.x-W/2)<210&&Math.abs(p.y-695)<58){paused=false;resumeT=.75;last=performance.now();beginDrag(e,p,true);}
     else if(Math.abs(p.x-W/2)<210&&Math.abs(p.y-820)<58){paused=false;settleRun();start();beginDrag(e,p,true);}
@@ -532,6 +535,7 @@ cv.addEventListener('pointerdown',e=>{audio();const p=toGame(e);
     else if(p.y>=586&&p.y<=636&&p.x>=284&&p.x<=448){settings.cb=!settings.cb;saveSettings();vibe(18);}
     else if(p.y>=586&&p.y<=636&&p.x>=453&&p.x<=617){settings.calm=!settings.calm;saveSettings();vibe(18);}
     else if(p.x>=240&&p.x<=480&&p.y>=1038&&p.y<=1106){setMuted(!muted);}
+    else{pauseMsgT=1.6;vibe(12);} // dead-zone tap answers on the score line, same box
     return;}
   if(state!=='play'){
     if(state==='over'&&performance.now()-overAt>800&&p.x>=96&&p.x<=344&&p.y>=1048&&p.y<=1136){state='title';clearInput();return;}
@@ -547,7 +551,10 @@ cv.addEventListener('pointerdown',e=>{audio();const p=toGame(e);
       const chipMsgs=['👆 드래그로 이동 · 두 손가락 대시','⭐ 별은 실드 · 공격 상쇄','🍬 캔디는 반격 · 적 격추','⛄ 눈친구는 코인 수집 · 눈덩이'];
       for(let i=0;i<4;i++){const cx0=16+i*174;if(p.x>=cx0&&p.x<=cx0+166&&p.y>=850&&p.y<=896){note(chipMsgs[i]);return;}}
       if(p.x>=150&&p.x<=570&&p.y>=1102&&p.y<=1174){if(!cycleSkin()){const nx=SKINS.find(sk=>profile.coins<sk.need);note(nx?'🍌 '+nx.name+' · 코인 '+nx.need+'개부터':'🍌 스킨 전부 해금!');}return;}}
-    if(p.x>=163&&p.x<=557&&p.y>=924&&p.y<=1040&&(state!=='over'||performance.now()-overAt>800)){start();beginDrag(e,p,true);} return; // hit box = pulse-max face (380×112 ×1.035): the pulsing edge used to be visible but dead; clear of chips (896), revive (919), title/share (1048), skin (1102)
+    if(p.x>=163&&p.x<=557&&p.y>=924&&p.y<=1040&&(state!=='over'||performance.now()-overAt>800)){start();beginDrag(e,p,true);return;}
+    if(state==='title'){titleMsg='▶ 시작하기를 눌러줘';titleMsgT=1.6;vibe(12);}
+    else if(state==='over'){shareMsgTxt='버튼을 눌러줘';shareMsgT=1.6;vibe(12);}
+    return; // hit box = pulse-max face (380×112 ×1.035): the pulsing edge used to be visible but dead; clear of chips (896), revive (919), title/share (1048), skin (1102)
   }
   if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){setMuted(!muted);return;}
   if(p.x>=252&&p.x<=328&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
@@ -2480,7 +2487,7 @@ function drawTitle(){
   if(choosing){ctx.fillStyle='rgba(43,18,74,.66)';ctx.fillRect(0,0,W,H);
     panel(190,252,340,92,28,'#7b4bb7','#ffd94d');
     text('🎁 강화!',W/2,288,50,'#ffd94d','center',900);
-    text(upgradeLv+'번째',W/2,324,24,'#bdefff','center',700);
+    text(chooseMsgT>0?'카드를 골라줘':upgradeLv+'번째',W/2,324,24,'#bdefff','center',700);
     choices.forEach((u,i)=>{const y=470+i*170;
       panel(90,y-72,W-180,144,28,['#c94f8e','#7b4bb7','#2f8fc9'][i],'#ffd94d');
       text(String(i+1),579,y-34,24,'#5b3200','center',900);
@@ -2488,7 +2495,7 @@ function drawTitle(){
   if(paused){ctx.fillStyle='rgba(43,18,74,.66)';ctx.fillRect(0,0,W,H);
     panel(90,330,W-180,820,36,'#8b5cc9','#ffd94d');
     text('⏸ 일시정지',W/2,430,64,'#fff','center',900);
-    text(fmtTime(survive)+' · '+Math.floor(score)+'점',W/2,500,30,'#bdefff','center',700);
+    text(pauseMsgT>0?'버튼을 눌러줘':fmtTime(survive)+' · '+Math.floor(score)+'점',W/2,500,30,'#bdefff','center',700);
     [['감도 '+(settings.sens===0.95?'낮음':settings.sens===1.28?'보통':'높음'),191],['흔들림 '+(settings.shake?'켬':'끔'),366],['진동 '+(settings.haptics?'켬':'끔'),535]].forEach((c,i)=>{candyChip(c[1]-82,528,164,54,27,['#38b6e8','#ff8fab','#34c759'][i],'#fff');text(c[0],c[1],557,25,'#fff','center',800);});
     [['난이도 '+mode().name,191],['색약 '+(settings.cb?'켬':'끔'),366],['번쩍임 '+(settings.calm?'끔':'켬'),535]].forEach((c,i)=>{candyChip(c[1]-82,586,164,50,25,['#ffb703','#a06cd5','#ff7a6b'][i],'#fff');text(c[0],c[1],612,22,'#fff','center',800);});
      [['▶  계속',695,['#ff9e7a','#f43f35','#c81e1e','#7a0f0f']],['↻  처음부터',820,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']],['🏠  타이틀로',945,['#ffb3d9','#ff5c9e','#d6336c','#7a1440']]].forEach(b=>{
@@ -2539,7 +2546,7 @@ function drawTitle(){
 /* ---------- loop ---------- */
 let last=performance.now(),freezeDemo=false;
 function frame(now){
-  const rawMs=now-last;const baseDt=Math.min(.05,rawMs/1000);if(shareMsgT>0)shareMsgT-=baseDt;if(titleMsgT>0)titleMsgT-=baseDt;let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
+  const rawMs=now-last;const baseDt=Math.min(.05,rawMs/1000);if(shareMsgT>0)shareMsgT-=baseDt;if(titleMsgT>0)titleMsgT-=baseDt;if(pauseMsgT>0)pauseMsgT-=baseDt;if(chooseMsgT>0)chooseMsgT-=baseDt;let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
   if(rawMs>0&&rawMs<=80)frameEMA=frameEMA*.95+rawMs*.05;else frameEMA=16.7; // a tab switch / long pause is not evidence the device is slow
   if(perfNoticeT>0)perfNoticeT-=baseDt;
   if(state==='play'&&!paused&&!choosing&&rawMs<=80){perfCheckT+=baseDt;
@@ -2868,7 +2875,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     banner={txt:'💎 코어 균열!',sub:'약점 4번이면 왕이 경직돼 발사가 멈춰요',t:9};freezeDemo=true;}
   if(demo==='over'||demo==='nextgoal'){lives=0;survive=132;score=5200;dist=1840;kills=23;runNear=41;runMaxNear=9;coins=86;runMaxCoin=12;runFever=3;revived=true;deathCause='고드름에 맞았어요';gameOver();}
   window.__demo={items:()=>items.map(i=>({kind:i.kind,x:Math.round(i.x),y:Math.round(i.y),safe:!!i.safe})),state:()=>state,score:()=>Math.floor(score),dash:()=>({dashCd,peelCharge,tapArmed:!!lastTapInfo}),
-    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData},ghost:ghostBest?ghostBest.length:null}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,settings:{...settings},skin:profile.skin,titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
+    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData},ghost:ghostBest?ghostBest.length:null}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
 }
 </script>
 </body>
