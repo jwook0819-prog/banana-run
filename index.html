@@ -887,6 +887,7 @@ const groundP=y=>clamp((y-GROUND_Y0)/GROUND_SPAN,0,1);
 const groundFactor=y=>(groundP(y)+GROUND_C)/(1+GROUND_C);
 const groundVy=(y,speed)=>speed*groundFactor(y);
 const groundStep=(o,speed,dt)=>{const vy=groundVy(o.y,speed);o.x+=(o.x-W/2)/((groundP(o.y)+GROUND_C)*GROUND_SPAN)*vy*dt;o.y+=vy*dt;return vy;};
+const ccLaunch=(e,vy)=>{e.knockY=Math.min(e.knockY||0,vy);}; /* loop489: a downed enemy rides the ground at ~447px/s past the banana row, so a stun applied at the row left zero seconds in the basic-bullet lane (spawn P.y-46, hit radius 46) and the stun-finish bonus loop488's ground-speed fix silently removed. Brotato knockback always pushes away from the player and fades; DOOM Eternal's stagger is a finish window you can actually reach. So crowd control launches the body forward (up-screen) with a fading impulse on top of the one world speed — the floor never slows, the body arcs ahead and the ground carries it back through the firing lane */
 /* screen y for a repeating ground decoration at scroll phase `ph` (px of
    world travel): invert the depth integral so a decoration's dy/dt equals
    groundVy at its own depth instead of a flat scroll multiplier */
@@ -1991,7 +1992,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     const tt=((P.x-sh.x)*sh.vx+(P.y-sh.y)*sh.vy)/v2;if(tt<.16||tt>.55)continue;
     if(Math.hypot(P.x-(sh.x+sh.vx*tt),P.y-(sh.y+sh.vy*tt))<52){sh.warned=true;earT=.55;earSide=sh.x<P.x?-1:1;
       beep(1180+(.55-tt)*900,.09,'triangle',.055,180,earSide*.8);break;}} // directional danger ping: hear which side the truly-threatening shot comes from, once per shot
-  if(jumpT>0){jumpT-=pdt;if(jumpT<=0){jumpT=0;const cleared=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<235).length;shots=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)>=235);let stunned=0;for(const e of enemies){if(e.type!=='boss'&&Math.hypot(e.x-P.x,e.y-P.y)<265&&!(e.stunT>0)&&!(e.slipT>0)&&!(e.wakeT>0)){e.stunT=1.6;stunned++;}} /* already crowd-controlled enemies do not pay a second stun bonus or get their remaining CC overwritten; the groggy wake grace is the same — only a dash tackle re-stuns it (regrog), the landing wave must not farm +80 off an enemy that cannot act */const landPts=cleared*25+stunned*80;score+=landPts;addFever(8+stunned*4);waves.push({x:P.x,y:P.y,r:40,t:.55});const landTxt='💥 착지 충격파!'+(landPts?' '+landPts+'점':'')+(cleared?' 탄'+cleared:'')+(stunned?' 기절'+stunned:'');popup(P.x,P.y-150,landTxt.length>22?landTxt.replace('착지 충격파','착지'):landTxt,'#57e6a9',true); /* the old label put the stun amount last, past shortTxt's 22-char cut, so every landing popup lost its total to '…' (and cleared-only landings never named the 25-per-shot pay at all); total first in 'N점' form — '+N' would trip the small-bonus suppression and hide small landings entirely. A big landing (10+ shots cleared plus stuns) still ran past the cut and lost the stun count, so only then does the title shorten to '착지' */burst(P.x,P.y+40,'#ffffff',36,400);shake=Math.max(shake,6);beep(196,.25,'triangle',.14,-80);vibe(40);}}
+  if(jumpT>0){jumpT-=pdt;if(jumpT<=0){jumpT=0;const cleared=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<235).length;shots=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)>=235);let stunned=0;for(const e of enemies){if(e.type!=='boss'&&Math.hypot(e.x-P.x,e.y-P.y)<265&&!(e.stunT>0)&&!(e.slipT>0)&&!(e.wakeT>0)){e.stunT=1.6;const _dx=e.x-P.x,_dy=e.y-P.y,_d=Math.max(1,Math.hypot(_dx,_dy));e.knockX=_dx/_d*340;ccLaunch(e,Math.min(_dy/_d*340,-700));stunned++;} /* shockwave tosses the body forward, never down-screen out of the bullet lane */} /* already crowd-controlled enemies do not pay a second stun bonus or get their remaining CC overwritten; the groggy wake grace is the same — only a dash tackle re-stuns it (regrog), the landing wave must not farm +80 off an enemy that cannot act */const landPts=cleared*25+stunned*80;score+=landPts;addFever(8+stunned*4);waves.push({x:P.x,y:P.y,r:40,t:.55});const landTxt='💥 착지 충격파!'+(landPts?' '+landPts+'점':'')+(cleared?' 탄'+cleared:'')+(stunned?' 기절'+stunned:'');popup(P.x,P.y-150,landTxt.length>22?landTxt.replace('착지 충격파','착지'):landTxt,'#57e6a9',true); /* the old label put the stun amount last, past shortTxt's 22-char cut, so every landing popup lost its total to '…' (and cleared-only landings never named the 25-per-shot pay at all); total first in 'N점' form — '+N' would trip the small-bonus suppression and hide small landings entirely. A big landing (10+ shots cleared plus stuns) still ran past the cut and lost the stun count, so only then does the title shorten to '착지' */burst(P.x,P.y+40,'#ffffff',36,400);shake=Math.max(shake,6);beep(196,.25,'triangle',.14,-80);vibe(40);}}
   if(cocoaT>0){cocoaT-=pdt;addFever(2.4*pdt);if(Math.random()<.5*quality*ppf)parts.push({x:P.x+rnd(-30,30),y:P.y-rnd(40,80),vx:rnd(-18,18),vy:rnd(-90,-50),t:rnd(.5,.9),r:rnd(3,6),col:'rgba(255,190,120,.75)'});if(cocoaT<=0)popup(P.x,P.y-130,'☕ 따뜻함 끝','#ffbe78',false);}
   if(twinT>0){twinT-=pdt;const ttx=clamp(W-P.x,74,W-74);const tk=1-Math.exp(-7*pdt);twin.x+=(ttx-twin.x)*tk;twin.y+=(P.y-twin.y)*tk;if(twinT<=0)popup(twin.x,twin.y-90,'분신 사라짐','#c4b5fd',false);}
   if(dashT>0){dashT-=pdt;if(dashT<=0){dashT=0;if(dashCoinN===2)popup(P.x,P.y-150,'💨 대시 코인 2/3 놓쳤어요','#ffe9a8',false);dashCoinN=0;}} /* dash-coin sweep progress at 2/3 showed a promise popup, then the dash ended and the next dash silently reset the counter — the sweep was one coin away with no loss notice (coin-perfect/mix class). One-away only: 1/3 lapses quietly, 3 already paid */if(dashReadyT>0)dashReadyT-=pdt;if(dashBufferT>0&&dashCd<=0){const bt=dashBufferTap;dashBufferT=0;dashBufferTap=null;tryDash(bt);}if(dashBufferT>0){dashBufferT-=pdt;if(dashBufferT<=0)dashBufferTap=null;}if(dashCd>0){dashCd-=pdt;if(dashCd<=0){dashCd=0;if(dashBufferT>0){const bt=dashBufferTap;dashBufferT=0;dashBufferTap=null;tryDash(bt);}else{dashReadyT=.55;popup(P.x,P.y-150,'💨 대시 준비!','#ffe9a8',false);beep(1568,.09,'triangle',.045,392);}}} // dash-ready ping / buffered dash fires the instant cooldown ends
@@ -2291,7 +2292,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     bs.px=bs.x;bs.py=bs.y;bs.x+=bs.vx*dt;bs.y+=bs.vy*dt;
     if(Math.random()<.75*quality*pf)parts.push({x:bs.x+rnd(-8,8),y:bs.y+rnd(-8,8),vx:rnd(-35,35),vy:rnd(35,95),t:rnd(.25,.45),r:rnd(2,4),col:'rgba(255,255,255,.95)'});
     const e=bs.target;
-    if(e&&enemies.includes(e)&&!e.dead&&!(e.slipT>0)&&!(e.stunT>0)&&!(e.wakeT>0)&&e.y<=P.y+90&&segDist(bs.px-e.x,bs.py-e.y,bs.x-e.x,bs.y-e.y,0,0)<46){e.stunT=1.5; /* a target removed by the revive safe-zone filter is no longer in the world: the in-flight snowball used to stun that ghost for +60 */ /* target stunned after launch: no second +60 and no shortening a longer stun to 1.5s; target entered wake grace after launch: the snowball passes through instead of farming the regrog */e.fire=Math.max(e.fire,1.9);e.flash=.14;
+    if(e&&enemies.includes(e)&&!e.dead&&!(e.slipT>0)&&!(e.stunT>0)&&!(e.wakeT>0)&&e.y<=P.y+90&&segDist(bs.px-e.x,bs.py-e.y,bs.x-e.x,bs.y-e.y,0,0)<46){e.stunT=1.5;ccLaunch(e,-720); /* snowball arrives from below: knock the target forward so it stays in the firing lane long enough to finish */ /* a target removed by the revive safe-zone filter is no longer in the world: the in-flight snowball used to stun that ghost for +60 */ /* target stunned after launch: no second +60 and no shortening a longer stun to 1.5s; target entered wake grace after launch: the snowball passes through instead of farming the regrog */e.fire=Math.max(e.fire,1.9);e.flash=.14;
       /* the stun still rescues, but the +60/fever pays for a companion proc
          while a shot could actually hit you: during revive/return invuln
          or airborne on a pad the buddy farmed it with no risk on the road,
@@ -2307,7 +2308,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      has to be roughly right — shots fired across the screen stay straight —
      so positioning matters, but near-misses stop feeling like wasted candy. */
   const candyTarget=(x,self)=>{let best=null,bs=1e9;
-    for(const e of enemies){if(e.dead||e.retreat||e.y<40||e.y>P.y-70)continue;const dx=Math.abs(e.x-x);if(dx>205)continue; // a retreating boss is already settled (+600 survival + heart): locking onto it let twin candy kill it during the 1.5s exit and collect the +1500 kill reward and drops on top
+    for(const e of enemies){if(e.dead||e.retreat||e.y<40||e.y>P.y-((e.stunT>0||e.slipT>0)?10:70))continue; /* a downed body beside the banana is the finish target: candy may lock it 60px lower than a live enemy */const dx=Math.abs(e.x-x);if(dx>205)continue; // a retreating boss is already settled (+600 survival + heart): locking onto it let twin candy kill it during the 1.5s exit and collect the +1500 kill reward and drops on top
       // overkill guard: bullets already locked on an enemy reserve its remaining hp,
       // so the twin shot splits to the next target instead of wasting candy on a corpse
       const incoming=bullets.filter(b=>b!==self&&b.lock===e).length;
@@ -2331,7 +2332,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       const offs=tr.baseN===2?[-16,16]:[0],pierce=tr.pierce||(profile.skin===2&&gunLv>=3);
       if(bullets.length<28){for(const ox of offs)bullets.push({x:P.x+ox,y:P.y-46,vx:ox*1.8,vy:-840,r:7,lock:tr.home?candyTarget(P.x+ox):null,home:tr.home,pierce,pierceN:0,hit:[],coreLane,base:true,slow:tr.slow?tr.slow+gunLv*.3:0,col:tr.col});beep([920,990,1060,990][baseSndN++%4],.045,'triangle',.009,-260);}}}} /* base shot fires ~3x/s forever: one identical square blip read as a metronome over BGM. A soft 4-step pitch cycle at lower gain keeps the firing feedback without the repetition */
   bullets=bullets.filter(b=>{
-    if(b.lock&&(!enemies.includes(b.lock)||b.lock.dead||b.lock.retreat||b.lock.y>P.y-30))b.lock=null;
+    if(b.lock&&(!enemies.includes(b.lock)||b.lock.dead||b.lock.retreat||b.lock.y>P.y+((b.lock.stunT>0||b.lock.slipT>0)?20:-30)))b.lock=null;
     if(b.lock){ // if nearer locked shots already cover this enemy's hp, the surplus shot re-locks elsewhere
       const mates=bullets.filter(q=>q.lock===b.lock).sort((a,c)=>Math.hypot(a.x-b.lock.x,a.y-b.lock.y)-Math.hypot(c.x-b.lock.x,c.y-b.lock.y));
       if(mates.indexOf(b)>=b.lock.hp){const nt=candyTarget(b.x,b);if(nt&&nt!==b.lock)b.lock=nt;}}
@@ -2358,7 +2359,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   peels=peels.filter(pl=>{pl.px=pl.x;pl.py=pl.y;groundStep(pl,speed,dt);pl.t-=dt;return pl.t>0&&pl.y<H+60;}); /* a peel lies on the road: at .30x it floated against the ground for seconds; at ground speed it sweeps down through enemies below the drop point */
   for(const e of enemies){if(e.type==='boss'||e.slipT>0||e.stunT>0||e.wakeT>0)continue; // a stunned enemy drifting over a peel does not consume it or pay slip score until it can actually slip; a groggy one keeps the peel on the road for after the grace instead of paying +150 for a re-slip only the dash tackle is meant to earn
     const pl=peels.find(q=>segDist((q.px==null?q.x:q.px)-e.x,(q.py==null?q.y:q.py)-e.y,q.x-e.x,q.y-e.y,0,0)<58);
-    if(pl){peels.splice(peels.indexOf(pl),1);e.slipT=2.4;e.fire=Math.max(e.fire,2.4);
+    if(pl){peels.splice(peels.indexOf(pl),1);e.slipT=2.4;ccLaunch(e,-860);e.fire=Math.max(e.fire,2.4); /* feet fly forward, body falls back up-screen: the slip arcs ahead instead of sweeping past the banana unfinishable */
       /* slip pay only when shots could actually hit: a peel dropped before
          a hit/upgrade-return/revive (or read while airborne on a pad) used
          to pay +150 and fever through invuln the banana was not risking
@@ -2396,10 +2397,10 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* enemies fly in and attack */
   enemies=enemies.filter(e=>{if(state!=='play')return true; // fatal contact freezes the rest of the pack in place
     e.px=e.x;e.py=e.y; // substep start for relative swept contact/tackle checks
-    e.t+=dt;if(e.flash>0)e.flash-=dt;if(e.hpT>0)e.hpT-=dt;if(e.wakeT>0)e.wakeT-=dt;if(e.slipT>0){e.slipT-=dt;if(e.stunT>0)e.stunT-=dt;groundStep(e,speed,dt);e.x+=Math.sin(e.t*16)*260*dt; /* slipping on the ground: carried at ground speed, wobble is lateral only */e.x=clamp(e.x,50,W-50);if(e.slipT<=0&&(e.stunT||0)<=0)wakeEnemy(e);
+    e.t+=dt;if(e.flash>0)e.flash-=dt;if(e.hpT>0)e.hpT-=dt;if(e.wakeT>0)e.wakeT-=dt;if(e.slipT>0){e.slipT-=dt;if(e.stunT>0)e.stunT-=dt;groundStep(e,speed,dt);e.x+=Math.sin(e.t*16)*260*dt; /* slipping on the ground: carried at ground speed, wobble is lateral only */if(e.knockX||e.knockY){e.x+=(e.knockX||0)*dt;e.y+=(e.knockY||0)*dt;const kd=Math.exp(-2.2*dt);e.knockX=(e.knockX||0)*kd;e.knockY=(e.knockY||0)*kd;if(Math.hypot(e.knockX,e.knockY)<40){e.knockX=0;e.knockY=0;}}e.x=clamp(e.x,50,W-50);if(e.slipT<=0&&(e.stunT||0)<=0)wakeEnemy(e);
       // peel chain: a slipping enemy that crashes into another enemy knocks it into a slip too — one peel can clear a whole pack
       for(const o of enemies){if(o===e||o.type==='boss'||o.slipT>0||o.stunT>0||o.wakeT>0||o.chainSlipped||o.dead)continue; // chain slip also needs a target that is not already incapacitated (groggy grace included)
-        if(segDist(e.px-o.x,e.py-o.y,e.x-o.x,e.y-o.y,0,0)<64){o.chainSlipped=true;o.slipT=2.2;o.fire=Math.max(o.fire,2.2);
+        if(segDist(e.px-o.x,e.py-o.y,e.x-o.x,e.y-o.y,0,0)<64){o.chainSlipped=true;o.slipT=2.2;ccLaunch(o,-680);o.fire=Math.max(o.fire,2.2);
           if(invuln<=0&&jumpT<=0){score+=200;addFever(12);popup(o.x,o.y-92,'🍌 미끄덩 연쇄! +200','#ffe9a8',true);} // chain pay follows the same vulnerability rule as the peel itself
           else popup(o.x,o.y-92,'🍌 미끄덩 연쇄!','#ffe9a8',true);
           burst(o.x,o.y,'#ffd94d',28,340);beep(1047,.26,'sine',.12,-700);vibe(30);}}
@@ -2409,11 +2410,11 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
          velocity while stunned. Crashing into another enemy stuns that one too
          and hands over a weaker knockback, so aiming the tackle through a pack
          (not just at the nearest enemy) can bowl the whole group over. */
-      if(e.knockX||e.knockY){e.x=clamp(e.x+e.knockX*dt,50,W-50);e.y+=e.knockY*dt;if(e.homeX)e.homeX=clamp(e.x,90,W-90);
-        const kd=Math.exp(-2.2*dt);e.knockX*=kd;e.knockY*=kd;
+      if(e.knockX||e.knockY){e.x=clamp(e.x+(e.knockX||0)*dt,50,W-50);e.y+=(e.knockY||0)*dt;if(e.homeX)e.homeX=clamp(e.x,90,W-90);
+        const kd=Math.exp(-2.2*dt);e.knockX=(e.knockX||0)*kd;e.knockY=(e.knockY||0)*kd;
         if(Math.hypot(e.knockX,e.knockY)>180)for(const o of enemies){if(o===e||o.type==='boss'||o.dead||o.slipT>0||o.stunT>0||o.wakeT>0||o.bowlSeq===e.bowlSeq)continue; // bowling through a groggy enemy must not re-stun it for chain score either — regrog belongs to the dash tackle
           if(segDist(e.px-o.x,e.py-o.y,e.x-o.x,e.y-o.y,0,0)<64){o.bowlSeq=e.bowlSeq;o.bowlN=(e.bowlN||1)+1;o.stunT=Math.max(o.stunT||0,1.3);o.fire=Math.max(o.fire,1.5);o.flash=.16;
-            o.knockX=e.knockX*.62;o.knockY=e.knockY*.62;if(o.homeX)o.homeX=clamp(o.x,90,W-90);
+            o.knockX=e.knockX*.62;o.knockY=Math.min(e.knockY*.62,-380);if(o.homeX)o.homeX=clamp(o.x,90,W-90);
             const bpts=150+o.bowlN*70;score+=bpts;addFever(10);shake=Math.max(shake,6);
             waves.push({x:o.x,y:o.y,r:70,t:.5});burst(o.x,o.y,'#ffe9a8',30,380);
             popup(o.x,o.y-104,'🎳 태클 볼링 ×'+o.bowlN+'! +'+bpts+' 기절' /* ' · 기절' ran 23 chars at ×10 and shortTxt cut the stun word off */,'#ffe9a8',true);
@@ -2519,7 +2520,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       const regrog=e.wakeT>0;if(regrog){e.wakeT=0;grogLv++;}
       e.tackleSeq=dashSeq;e.stunT=Math.max(e.stunT||0,regrog?1.7:1.4);e.fire=Math.max(e.fire,regrog?1.9:1.6);e.flash=.16;dashTackleLv++;
       {let kx=e.x-P.x,ky=e.y-P.y;const kd=Math.hypot(kx,ky);if(kd<8){kx=lastDir.x;ky=lastDir.y;}else{kx/=kd;ky/=kd;}
-       e.knockX=kx*620;e.knockY=ky*620;e.bowlSeq=dashSeq;e.bowlN=1;} // launched along the tackle line — aim through the pack for bowling
+       e.knockX=kx*620;e.knockY=Math.min(ky*620,-560);e.bowlSeq=dashSeq;e.bowlN=1;} // launched along the tackle line, biased forward: a sideways/down dash used to throw the stunned body out of the bullet lane, so the finish it set up could never be cashed
       const tpts=130+dashTackleLv*70;score+=tpts;addFever(12);shake=Math.max(shake,6);
       waves.push({x:e.x,y:e.y,r:66,t:.5});burst(e.x,e.y,'#ffe9a8',30,380);
       popup(e.x,e.y-104,'💥 대시 태클 ×'+dashTackleLv+'! +'+tpts+' 기절','#ffe9a8',true);
@@ -3583,16 +3584,16 @@ function drawEnemy(e){
     const pulse=urgent&&!settings.calm&&!REDUCED?1+Math.sin(t*14)*.045:1;
     ctx.save();ctx.lineCap='round';
     ctx.strokeStyle='rgba(18,24,64,.42)';ctx.lineWidth=7;
-    ctx.beginPath();ctx.arc(e.x,e.y,68*pulse,0,TAU);ctx.stroke();
-    ctx.strokeStyle=urgent?'#ff4d6d':slipping?'#ffe066':'#7ee2ff';ctx.lineWidth=7;
-    ctx.beginPath();ctx.arc(e.x,e.y,68*pulse,-Math.PI/2,-Math.PI/2+TAU*frac);ctx.stroke();
+    ctx.beginPath();ctx.arc(e.x,e.y,54*pulse,0,TAU);ctx.stroke();
+    ctx.strokeStyle=urgent?'#ff4d6d':slipping?'#ffe066':'#7ee2ff';ctx.lineWidth=6;
+    ctx.beginPath();ctx.arc(e.x,e.y,54*pulse,-Math.PI/2,-Math.PI/2+TAU*frac);ctx.stroke();
     ctx.strokeStyle='rgba(126,226,255,.9)';ctx.lineWidth=5;ctx.setLineDash([12,9]);ctx.lineDashOffset=t*70;
-    ctx.beginPath();ctx.arc(e.x,e.y,54,-Math.PI*.85,-Math.PI*.15);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.arc(e.x,e.y,44,-Math.PI*.85,-Math.PI*.15);ctx.stroke();ctx.setLineDash([]);
     const label=urgent?'⚠ '+remain.toFixed(1)+'초':(slipping?'🍌 ':'★ ')+remain.toFixed(1)+'초';
-    const ly=clamp(e.y+92,250,H-42);
+    const ly=clamp(e.y+78,250,H-36);
     ctx.fillStyle=urgent?'rgba(120,12,38,.88)':'rgba(18,24,64,.82)';
-    rr(clamp(e.x-92,8,W-192),ly-24,184,38,19);ctx.fill();
-    text(label,clamp(e.x,100,W-100),ly+4,23,urgent?'#ffe3ec':'#fff','center',900);
+    rr(clamp(e.x-66,8,W-140),ly-16,132,32,16);ctx.fill();
+    text(label,clamp(e.x,76,W-76),ly+1,20,urgent?'#ffe3ec':'#fff','center',900); /* loop489: the 68px arc + 184px label covered the enemy and the shots behind it; DOOM marks the stagger on the body itself, so the timer shrinks to the body */
     ctx.restore();}
   if(state==='play'&&e.type!=='boss'&&(e.wakeT||0)>0&&!((e.stunT||0)>0||(e.slipT||0)>0)){
     /* re-stun call-to-action only while a dash can actually reach before the
@@ -3609,9 +3610,9 @@ function drawEnemy(e){
     const reach=58+210*(1-Math.exp(-26*dashWindow));
     const canRestun=!paused&&!choosing&&dashCd<=wakeReal-.03&&Math.hypot(e.x-P.x,e.y-P.y)<=reach;
     ctx.save();ctx.strokeStyle='rgba(196,181,253,.95)';ctx.lineWidth=6;ctx.setLineDash([10,8]);ctx.lineDashOffset=-t*60;
-    ctx.beginPath();ctx.arc(e.x,e.y,66,0,TAU);ctx.stroke();ctx.setLineDash([]);
-    const ly=clamp(e.y+92,250,H-42);ctx.fillStyle='rgba(62,40,120,.88)';rr(clamp(e.x-92,8,W-192),ly-24,184,38,19);ctx.fill();
-    text((canRestun?'💤 재기절! ':'💤 ')+Math.max(0,e.wakeT).toFixed(1)+'초',clamp(e.x,100,W-100),ly+4,23,'#ede9fe','center',900);ctx.restore();}
+    ctx.beginPath();ctx.arc(e.x,e.y,54,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    const ly=clamp(e.y+78,250,H-36);ctx.fillStyle='rgba(62,40,120,.88)';rr(clamp(e.x-66,8,W-140),ly-16,132,32,16);ctx.fill();
+    text((canRestun?'💤 재기절! ':'💤 ')+Math.max(0,e.wakeT).toFixed(1)+'초',clamp(e.x,76,W-76),ly+1,20,'#ede9fe','center',900);ctx.restore();}
 }
 function drawItem(it){
   const leaving=it.kind!=='tree'&&it.kind!=='coin'&&it.y>1060; // help item about to scroll away
