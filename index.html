@@ -1079,7 +1079,8 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
       if(k==='escape'){skinPopup=false;skinView=profile.skin;SFX.item();vibe(12);}
       else if(k==='arrowleft'||k==='arrowright'){skinView=(skinView+(k==='arrowleft'?-1:1)+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
       else if(k==='arrowup'||k==='arrowdown'){skinView=(skinView+2)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
-      else if(k==='enter'||k===' ')pickSkin(skinView);}
+      else if(k==='enter'||k===' ')pickSkin(skinView);
+      else if(k==='m')setMuted(!muted);} // mute is a global shortcut (title/play/pause/result/choice all answer it, F fullscreen already works here too): the modal branch used to swallow M with no response at all, so the popup was the one screen where sound could not be toggled
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();return;}
   if(state==='title'&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright')){audio();padUsed=true;moveTitleFocus(k==='arrowup'?'u':k==='arrowdown'?'d':k==='arrowleft'?'l':'r');SFX.item();vibe(10);e.preventDefault();return;}
   if(state==='title'&&titleChoice>=0&&!e.repeat&&(k==='enter'||k===' ')){activateTitle(titleChoice);e.preventDefault();return;}
