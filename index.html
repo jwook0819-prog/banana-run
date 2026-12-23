@@ -1670,8 +1670,12 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   const wakeEnemy=e=>{if(e.type==='boss'||e.wakeT>0)return;e.wakeT=.65;e.fire=Math.max(e.fire,.65);e.chainSlipped=false;
     const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);
     if(d<125){const dir=dx===0?(P.x<W/2?1:-1):Math.sign(dx);e.x=clamp(e.x+dir*52,50,W-50);if(e.homeX)e.homeX=clamp(e.x,90,W-90);
-      score+=90;addFever(6);waves.push({x:e.x,y:e.y,r:62,t:.5});
-      popup(e.x,e.y-104,'💤 깨어남 탈출! +90','#c4b5fd',true);burst(e.x,e.y,'#c4b5fd',20,300);beep(740,.16,'sine',.09,220);vibe(16);}};
+      /* wake-escape pay only when the waking enemy could actually have hit:
+         standing on a stunned enemy through revive/return invuln (or airborne
+         on a pad) used to collect the escape bonus with zero risk. The nudge
+         and groggy grace above stay either way. */
+      if(invuln<=0&&jumpT<=0){score+=90;addFever(6);waves.push({x:e.x,y:e.y,r:62,t:.5});
+      popup(e.x,e.y-104,'💤 깨어남 탈출! +90','#c4b5fd',true);burst(e.x,e.y,'#c4b5fd',20,300);beep(740,.16,'sine',.09,220);vibe(16);}}};
   /* enemies fly in and attack */
   enemies=enemies.filter(e=>{if(state!=='play')return true; // fatal contact freezes the rest of the pack in place
     e.px=e.x;e.py=e.y; // substep start for relative swept contact/tackle checks
