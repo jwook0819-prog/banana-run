@@ -501,7 +501,7 @@ function shareResult(){if(shareBusy)return;shareBusy=true;
   const copy=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).then(()=>done('✓ 복사됨')).catch(()=>done('공유 실패'));else done('공유 실패');};
   if(navigator.share)navigator.share({title:'한 판 더! 바나나런',text:msg}).then(()=>done('✓ 공유됨')).catch(err=>{if(err&&err.name==='AbortError'){shareBusy=false;return;}copy();});
   else copy();} // share button is never dead: sheet -> clipboard -> honest failure label, and double-taps cannot stack sheets
-let skinView=profile.skin,skinPopup=false,skinPopupMsg=''; // one character button under start opens the front-view select popup; the main art stays uncovered until then
+let skinView=profile.skin,skinPopup=false,skinPopupMsg='',infoPopup=null; // info chips open a real panel (achievements/daily/missions), never a far-away note that looks dead // one character button under start opens the front-view select popup; the main art stays uncovered until then
 function pickSkin(i){skinView=i; // one selection path for popup tap and keyboard: unlocked applies+saves+closes, locked stays open with its coin condition
   if(skinUnlocked(i)){profile.skin=i;saveProfile();skinPopup=false;titleMsg='🍌 '+SKINS[i].name+' 선택!';titleMsgT=2.6;}
   else skinPopupMsg='🔒 코인 '+SKINS[i].need+'개 · 보유 '+profile.coins+'개';
@@ -510,8 +510,8 @@ cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType
   audio();const p=toGame(e);
   if(drag&&state==='play'&&!paused&&!choosing&&e.pointerId!==drag.id){ // second thumb = dash, primary drag keeps steering
     if(activePointers.size>=2)return; // palm / third contact must not spend another dash
-    if(p.x>=648&&p.x<=704&&p.y>=116&&p.y<=172){rememberPointer(e,p,'second');setMuted(!muted);return;} // a held mute thumb stays eligible for steering promotion if the primary thumb lifts first
-    if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
+    if(p.x>=624&&p.y>=100&&p.y<=196){rememberPointer(e,p,'second');setMuted(!muted);return;} // a held mute thumb stays eligible for steering promotion if the primary thumb lifts first
+    if(p.x>=624&&p.y<100){paused=true;clearInput();return;}
     rememberPointer(e,p,'second');
     if(performance.now()<menuGuardUntil)return; // thumb that landed with the menu tap: held for promotion, never a surprise dash/peel
     const aim=Math.hypot(P.tx-P.x,P.ty-P.y)>24?{x:P.tx,y:P.ty}:{x:P.x+lastDir.x*210,y:P.y+lastDir.y*210}; // second finger only triggers — direction is exactly the previewed drag/last direction, never wherever the other thumb happened to land
@@ -526,16 +526,18 @@ cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType
     if(p.x>=150&&p.x<=570&&p.y>=632&&p.y<=748){paused=false;resumeT=.75;last=performance.now();beginDrag(e,p,true);}
     else if(p.x>=110&&p.x<=350&&p.y>=772&&p.y<=880){paused=false;settleRun();start();beginDrag(e,p,true);}
     else if(p.x>=370&&p.x<=610&&p.y>=772&&p.y<=880){paused=false;settleRun();state='title';clearInput();}
-    else if(p.y>=492&&p.y<=546&&p.x>=109&&p.x<=273){settings.sens=settings.sens===0.95?1.28:settings.sens===1.28?1.6:0.95;saveSettings();}
-    else if(p.y>=492&&p.y<=546&&p.x>=284&&p.x<=448){settings.shake=!settings.shake;saveSettings();}
-    else if(p.y>=492&&p.y<=546&&p.x>=453&&p.x<=617){settings.haptics=!settings.haptics;saveSettings();if(settings.haptics)vibe(18);}
-    else if(p.y>=554&&p.y<=604&&p.x>=109&&p.x<=273){settings.mode=(settings.mode+1)%3;saveSettings();vibe(18);}
-    else if(p.y>=554&&p.y<=604&&p.x>=284&&p.x<=448){settings.cb=!settings.cb;saveSettings();vibe(18);}
-    else if(p.y>=554&&p.y<=604&&p.x>=453&&p.x<=617){settings.calm=!settings.calm;saveSettings();vibe(18);}
-    else if(p.x>=240&&p.x<=480&&p.y>=916&&p.y<=984){setMuted(!muted);}
+    else if(p.y>=484&&p.y<554&&p.x>=101&&p.x<284){settings.sens=settings.sens===0.95?1.28:settings.sens===1.28?1.6:0.95;saveSettings();}
+    else if(p.y>=484&&p.y<554&&p.x>=284&&p.x<453){settings.shake=!settings.shake;saveSettings();}
+    else if(p.y>=484&&p.y<554&&p.x>=453&&p.x<=625){settings.haptics=!settings.haptics;saveSettings();if(settings.haptics)vibe(18);}
+    else if(p.y>=554&&p.y<=620&&p.x>=101&&p.x<284){settings.mode=(settings.mode+1)%3;saveSettings();vibe(18);}
+    else if(p.y>=554&&p.y<=620&&p.x>=284&&p.x<453){settings.cb=!settings.cb;saveSettings();vibe(18);}
+    else if(p.y>=554&&p.y<=620&&p.x>=453&&p.x<=625){settings.calm=!settings.calm;saveSettings();vibe(18);}
+    else if(p.x>=232&&p.x<=488&&p.y>=908&&p.y<=992){setMuted(!muted);}
     else{pauseMsgT=1.6;vibe(12);} // dead-zone tap answers on the score line, same box
     return;}
   if(state!=='play'){
+    if(state==='title'&&infoPopup){ // info panel owns taps: X or anywhere closes, nothing leaks behind
+      infoPopup=null;SFX.item();vibe(12);return;}
     if(state==='title'&&skinPopup){ // popup owns every tap while open: cards apply, X/outside closes, nothing leaks to title buttons behind it
       if(p.x>=576&&p.x<=640&&p.y>=280&&p.y<=344){skinPopup=false;skinView=profile.skin;SFX.item();vibe(12);return;} // close X
       for(let i=0;i<SKINS.length;i++){const cx=90+(i%2)*280,cy=360+Math.floor(i/2)*280;
@@ -549,10 +551,11 @@ cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType
     if(state==='title'){
       const note=m=>{titleMsg=m;titleMsgT=2.6;SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);}; // feedback at the pressed spot too: the message line sits far below the chips, so a chip could look dead
       if(saveRecovered&&p.x>=190&&p.x<=530&&p.y>=334&&p.y<=366){saveRecovered=false;SFX.item();vibe(14);burst(p.x,p.y,'#a7f3d0',18,280);return;} // recovered chip dismisses instead of sitting dead
-      if(p.x>=70&&p.x<=650&&p.y>=1048&&p.y<=1244){note('🎯 '+missions.map(missionTxt).join(' · '));return;} // summary panel answers with full mission targets
-      if(p.x>=24&&p.x<=356&&p.y>=232&&p.y<=276){const nx=ACH.find(a=>!achDone.includes(a.id));note(nx?'🏅 다음 업적 · '+nx.txt+' (+20코인)':'🏅 업적 전부 완료!');return;}
-      if(p.x>=364&&p.x<=696&&p.y>=232&&p.y<=276){note(dailyDone?'📅 오늘 도전 완료 · 내일 새 도전':'📅 '+dailyGoal.txt+' · 보상 30코인');return;}
-      if(p.x>=150&&p.x<=570&&p.y>=284&&p.y<=324){settings.mode=(settings.mode+1)%3;saveSettings();note('🎄 난이도 · '+mode().name);return;}
+      if(p.x>=70&&p.x<=650&&p.y>=1048&&p.y<=1244){infoPopup='mission';SFX.item();vibe(14);return;} // summary panel opens the mission panel
+      if(p.x<360&&p.y>=216&&p.y<284){infoPopup='ach';SFX.item();vibe(14);return;}
+      if(p.x>=360&&p.y>=216&&p.y<284){infoPopup='daily';SFX.item();vibe(14);return;}
+      if(p.x>=140&&p.x<=580&&p.y>=284&&p.y<=340){settings.mode=(settings.mode+1)%3;saveSettings();note('🎄 난이도 · '+mode().name);return;}
+      if(p.x>=220&&p.x<=500&&p.y>=360&&p.y<=700){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);return;} // the character itself is tappable too
       if(p.x>=180&&p.x<=540&&p.y>=856&&p.y<=952){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);return;} // the one character button under start opens the popup; main art itself is not a button
     }
     if(state==='over'&&p.x>=163&&p.x<=557&&p.y>=924&&p.y<=1040&&performance.now()-overAt>800){start();beginDrag(e,p,true);return;} // 다시 pulse-max face (centre 982): top edge was visible but dead, bottom overlapped title/share row
@@ -561,8 +564,8 @@ cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType
     else if(state==='over'){shareMsgTxt='버튼을 눌러줘';shareMsgT=1.6;vibe(12);}
     return; // hit box = pulse-max face (380×112 ×1.035): the pulsing edge used to be visible but dead; clear of chips (896), revive (919), title/share (1048), skin (1102)
   }
-  if(p.x>=648&&p.x<=704&&p.y>=116&&p.y<=172){rememberPointer(e,p,'second');setMuted(!muted);return;} // held mute finger can take over steering after the other thumb lifts
-  if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
+  if(p.x>=624&&p.y>=100&&p.y<=196){rememberPointer(e,p,'second');setMuted(!muted);return;} // held mute finger can take over steering after the other thumb lifts
+  if(p.x>=624&&p.y<100){paused=true;clearInput();return;}
   const now=performance.now();
   if(lastTapInfo&&now-lastTapInfo.at<340&&Math.hypot(p.x-lastTapInfo.x,p.y-lastTapInfo.y)<135){tryDash(p);lastTapInfo=null;tapRing=null;}
   else if(lastTapInfo&&now-lastTapInfo.at>=340){lastTapInfo=null;tapRing=null;}
@@ -594,6 +597,7 @@ const keyName=e=>{const c=e.code||''; // physical position, not the typed charac
   return (e.key||'').toLowerCase();};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // browser/OS shortcuts (Ctrl+R, Ctrl+S, Alt+Arrow…) must never revive, share, change difficulty or steer
   const k=keyName(e);keys[k]=true;
+  if(state==='title'&&infoPopup){if(!e.repeat){audio();infoPopup=null;SFX.item();vibe(12);}e.preventDefault();return;}
   if(state==='title'&&skinPopup){ // modal: keys act on the popup only, never on title buttons behind it
     if(!e.repeat){audio();
       if(k==='escape'){skinPopup=false;skinView=profile.skin;SFX.item();vibe(12);}
@@ -611,7 +615,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
     if(k==='s'){shareResult();return;}}
   if(choosing&&!e.repeat&&['1','2','3'].includes(k)){audio();pickUpgrade(Number(k)-1);return;}
   if(!e.repeat&&(k==='p'||k==='escape')&&state==='play'&&!choosing){if(paused){audio();paused=false;resumeT=.75;last=performance.now();}else{paused=true;clearInput();}} // holding P/Esc toggles once, not at key-repeat rate
-  if((k===' '||k==='enter')&&state!=='play'&&!skinPopup&&!e.repeat&&(state!=='over'||performance.now()-overAt>800))start();
+  if((k===' '||k==='enter')&&state!=='play'&&!skinPopup&&!infoPopup&&!e.repeat&&(state!=='over'||performance.now()-overAt>800))start();
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();});
 addEventListener('keyup',e=>keys[keyName(e)]=false);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptPause();});
@@ -2288,6 +2292,24 @@ function drawSkinPopup(){
     text(sel?'✓ 선택 중':locked?'🪙 '+SKINS[i].need+'개':'눌러서 선택',cx+130,cy+206,26,sel?'#dcfce7':'#ffe9a8','center',800,232);}
   text(skinPopupMsg||('보유 🪙 '+profile.coins+'개'),W/2,940,26,'#ffe9a8','center',800,540);
 }
+function drawInfoPopup(){
+  ctx.fillStyle='rgba(20,10,44,.72)';ctx.fillRect(0,0,W,H);
+  panel(60,300,600,680,36,'#7b4bb7','#ffd94d');
+  candyChip(576,320,64,64,32,'#ff5c9e','#fff');text('✕',608,354,36,'#fff','center',900);
+  if(infoPopup==='ach'){text('🏅 업적 '+achDone.length+'/'+ACH.length,W/2,362,42,'#fff','center',900,420);
+    ACH.forEach((a,i)=>{const done=achDone.includes(a.id);
+      text((done?'✓ ':'· ')+a.txt+(done?'':' · +20코인'),W/2,432+i*54,30,done?'#a7f3d0':'#eaf6ff','center',800,540);});}
+  else if(infoPopup==='daily'){text('📅 오늘의 도전',W/2,362,42,'#fff','center',900,420);
+    text(dailyGoal.txt,W/2,470,44,'#ffd94d','center',900,540);
+    text(dailyDone?'✓ 완료! 내일 새 도전':'보상 🪙 30개 · 점수 +1000',W/2,550,30,'#eaf6ff','center',800,540);
+    text('연속 출석 '+streak+'일',W/2,630,30,'#ffe9a8','center',800,540);
+    text(dailyDone?'잘했어!':'한 판 달려서 달성해봐',W/2,710,28,'#bdefff','center',700,540);}
+  else{text('🎯 미션',W/2,362,42,'#fff','center',900,420);
+    missions.forEach((m,i)=>{text(missionTxt(m)+'  '+Math.min(m.done,m.n)+'/'+m.n,W/2,470+i*80,32,m.done>=m.n?'#a7f3d0':'#eaf6ff','center',800,540);});
+    text('전부 완료하면 +500 · 새 미션',W/2,740,27,'#ffe9a8','center',800,540);
+    text('최고 '+(best>0?fmtTime(bestTime)+' · '+best+'점':'아직 없음'),W/2,810,27,'#bdefff','center',700,540);}
+  text('닫으려면 눌러줘',W/2,872,24,'#eaf6ff','center',700,540);
+}
 function draw(){
   ctx.setTransform(renderScale,0,0,renderScale,0,0);
   ctx.save();
@@ -2486,7 +2508,7 @@ function draw(){
 
   if(perfNoticeT>0&&state==='play'&&!paused&&!choosing){ctx.save();ctx.globalAlpha=clamp(perfNoticeT,0,1);infoBar(W/2-170,1114,340,42,21,'rgba(90,60,160,.86)');text('⚙ '+Math.round(perfScale*100)+'%',W/2,1136,21,'#bdefff','center',800);ctx.restore();}
   if(resumeT>0&&state==='play'){ctx.fillStyle='rgba(43,18,74,.38)';ctx.fillRect(0,0,W,H);infoBar(210,548,300,104,30,'rgba(90,50,150,.90)');text('준비…',W/2,602,58,'#ffd94d','center',900);}
-  if(state==='title'){drawTitle();if(skinPopup)drawSkinPopup();}
+  if(state==='title'){drawTitle();if(skinPopup)drawSkinPopup();if(infoPopup)drawInfoPopup();}
   if(state==='over'){
     ctx.fillStyle='rgba(64,28,96,.50)';ctx.fillRect(0,0,W,H);
     infoBar(150,196,420,96,30,'rgba(90,50,150,.82)');
@@ -2852,7 +2874,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     banner={txt:'💎 코어 균열!',sub:'약점 4번이면 왕이 경직돼 발사가 멈춰요',t:9};freezeDemo=true;}
   if(demo==='over'||demo==='nextgoal'){lives=0;survive=132;score=5200;dist=1840;kills=23;runNear=41;runMaxNear=9;coins=86;runMaxCoin=12;runFever=3;revived=true;deathCause='고드름에 맞았어요';gameOver();}
   window.__demo={items:()=>items.map(i=>({kind:i.kind,x:Math.round(i.x),y:Math.round(i.y),safe:!!i.safe})),state:()=>state,score:()=>Math.floor(score),dash:()=>({dashCd,peelCharge,tapArmed:!!lastTapInfo}),
-    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
+    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,infoPopup,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
 }
 </script>
 </body>
