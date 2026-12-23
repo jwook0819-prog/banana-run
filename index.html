@@ -3538,7 +3538,12 @@ function draw(){
       infoBar(cx,cy,252,64,20,'rgba(90,50,150,.88)');
       text(c[0],cx+126,cy+20,20,'#bdefff','center',700,220);
       text(c[1],cx+126,cy+46,28,'#ffffff','center',900,220);});
-    text(newBestTime?'🏆 최고 기록!':'최고까지 '+Math.max(1,Math.ceil(bestTime-survive))+'초',W/2,772,25,'#ffe9a8','center',800);
+    /* nextGoal() picks the nearest concrete target (next grade vs best
+       time vs score record), but nothing called it: the result line only
+       ever showed the best-time gap, so dying 1s short of B grade with a
+       200s best read '최고까지 126초' and hid the goal that was 1s away.
+       The 신기록 chip above already celebrates a new record. */
+    text(nextGoal().label,W/2,772,25,'#ffe9a8','center',800,640);
     /* cause + its tip share the one line: deathCause is always set on a
        real death, so the old else-branch meant the per-cause tip never
        showed at all. A streak reward takes the slot instead that day. */
