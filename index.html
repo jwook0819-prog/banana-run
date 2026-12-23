@@ -23,7 +23,7 @@
 const W=720,H=1280,cv=document.getElementById('cv'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true}),wrap=document.getElementById('wrap');
 let drag=null,secondTapFx=null,menuPointerId=null,menuGuardUntil=0; // one menu finger owns the buttons: a second simultaneous thumb must not double-toggle, re-cycle, or spend a dash on the transition frame
 const keys={},activePointers=new Map();let lastDir={x:0,y:-1}; // pointer ownership: a held second thumb can take over steering without a dead input gap
-let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false,padStickDir='',padStickNext=0; // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons
+let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false,padStickDir='',padStickNext=0,pauseChoice=-1; // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons; pauseChoice: keyboard/pad focus over the 7 setting rows + continue/restart/title (-1 = touch, no ring)
 let renderScale=1,baseRenderScale=1,perfScale=1,perfCheckT=0,perfStableT=0,perfNoticeT=0; // dynamic resolution: sustained frame drops lower only the backing-store resolution, never game speed or hitboxes
 function applyRenderScale(){const rs=Math.max(.72,Math.min(1.6,baseRenderScale*perfScale));if(Math.abs(rs-renderScale)>.01){renderScale=rs;cv.width=Math.round(W*rs);cv.height=Math.round(H*rs);}}
 function fit(){const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
@@ -552,7 +552,8 @@ function interruptPause(){clearInput();dashBufferT=0;dashBufferTap=null;
   // lose unbanked time, kills, records and up to 9 coins. settledTime/settledKills
   // baselines make resuming after this settle double-count nothing.
   if(state==='play')settleRun();
-  if(state==='play'&&!choosing){paused=true;resumeT=0;} // upgrade choice already freezes the world; do not stack pause over it
+  if(state==='play'&&!choosing){paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
+    resumeT=0;} // upgrade choice already freezes the world; do not stack pause over it
   syncWakeLock(); // release immediately on hide/pagehide; do not wait for a frame that may never run
   if(AC&&AC.state==='running'){try{const r=AC.suspend();if(r&&r.catch)r.catch(()=>{});}catch(e){}}}
 function rememberPointer(e,p,role){activePointers.set(e.pointerId,{id:e.pointerId,x:p.x,y:p.y,clientX:e.clientX,clientY:e.clientY,role});
@@ -606,12 +607,29 @@ function pickSkin(i){skinView=i; // one selection path for popup tap and keyboar
   if(skinUnlocked(i)){profile.skin=i;saveProfile();ensureArt(['player_santa','player_rudolph','player_mint','player_gold'][i]);skinPopup=false;titleMsg='🍌 '+SKINS[i].name+' 선택!';titleMsgT=2.6;}
   else skinPopupMsg='🔒 코인 '+SKINS[i].need+'개 · 보유 '+profile.coins+'개';
   SFX.item();vibe(16);burst(W/2,640,'#ffd94d',18,280);}
+/* one pause-menu activation path for touch, keyboard and gamepad: the 7
+   setting rows used to be dead for keyboard/pad users (only resume worked).
+   Touch passes its event so continue/restart keep the steering finger. */
+function activatePause(i,e,p){
+  if(i===7){paused=false;resumeT=.75;last=performance.now();if(e)beginDrag(e,p,true);return;}
+  if(i===8){paused=false;settleRun();start();if(e)beginDrag(e,p,true);return;}
+  if(i===9){paused=false;settleRun();state='title';clearInput();return;}
+  if(i===0)settings.sens=settings.sens===0.95?1.28:settings.sens===1.28?1.6:0.95;
+  else if(i===1)settings.shake=!settings.shake;
+  else if(i===2)settings.haptics=!settings.haptics;
+  else if(i===3)settings.mode=(settings.mode+1)%3;
+  else if(i===4)settings.cb=!settings.cb;
+  else if(i===5)settings.calm=!settings.calm;
+  else if(i===6){setMuted(!muted);vibe(14);return;}
+  else return;
+  saveSettings();vibe(i===2&&settings.haptics?18:14);}
 cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType==='pen')&&e.button!==0)return; // right/middle click and pen eraser are not game buttons: they must not start, dash, pause or toggle settings
   audio();const p=toGame(e);
   if(drag&&state==='play'&&!paused&&!choosing&&e.pointerId!==drag.id){ // second thumb = dash, primary drag keeps steering
     if(activePointers.size>=2)return; // palm / third contact must not spend another dash
     if(p.x>=624&&p.y>=100&&p.y<=196){rememberPointer(e,p,'second');setMuted(!muted);return;} // a held mute thumb stays eligible for steering promotion if the primary thumb lifts first
-    if(p.x>=624&&p.y<100){paused=true;clearInput();return;}
+    if(p.x>=624&&p.y<100){paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
+    clearInput();return;}
     rememberPointer(e,p,'second');
     if(performance.now()<menuGuardUntil)return; // thumb that landed with the menu tap: held for promotion, never a surprise dash/peel
     const aim=Math.hypot(P.tx-P.x,P.ty-P.y)>24?{x:P.tx,y:P.ty}:{x:P.x+lastDir.x*210,y:P.y+lastDir.y*210}; // second finger only triggers — direction is exactly the previewed drag/last direction, never wherever the other thumb happened to land
@@ -623,18 +641,12 @@ cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType
     try{cv.setPointerCapture(e.pointerId);}catch(err){}} // capture the menu finger: releasing outside the canvas (mouse) must still free ownership, or every button stays dead
   if(choosing){let picked=false;for(let i=0;i<choices.length;i++){const y=470+i*170;if(p.x>90&&p.x<W-90&&p.y>y-72&&p.y<y+72){pickUpgrade(i);beginDrag(e,p,true);picked=true;break;}}if(!picked){chooseMsgT=1.6;vibe(12);}return;} // tap outside the cards answers instead of sitting dead // the choosing finger becomes the steering finger, no lift-and-regrab gap
   if(paused){
-    const rowY=i=>430+i*64;
-    if(p.x>=150&&p.x<=570&&p.y>=894&&p.y<=986){paused=false;resumeT=.75;last=performance.now();beginDrag(e,p,true);}
-    else if(p.x>=110&&p.x<=350&&p.y>=1002&&p.y<=1090){paused=false;settleRun();start();beginDrag(e,p,true);}
-    else if(p.x>=370&&p.x<=610&&p.y>=1002&&p.y<=1090){paused=false;settleRun();state='title';clearInput();}
-    else if(p.x>=110&&p.x<=610&&p.y>=rowY(0)&&p.y<rowY(0)+56){settings.sens=settings.sens===0.95?1.28:settings.sens===1.28?1.6:0.95;saveSettings();vibe(14);}
-    else if(p.x>=110&&p.x<=610&&p.y>=rowY(1)&&p.y<rowY(1)+56){settings.shake=!settings.shake;saveSettings();vibe(14);}
-    else if(p.x>=110&&p.x<=610&&p.y>=rowY(2)&&p.y<rowY(2)+56){settings.haptics=!settings.haptics;saveSettings();if(settings.haptics)vibe(18);}
-    else if(p.x>=110&&p.x<=610&&p.y>=rowY(3)&&p.y<rowY(3)+56){settings.mode=(settings.mode+1)%3;saveSettings();vibe(18);}
-    else if(p.x>=110&&p.x<=610&&p.y>=rowY(4)&&p.y<rowY(4)+56){settings.cb=!settings.cb;saveSettings();vibe(18);}
-    else if(p.x>=110&&p.x<=610&&p.y>=rowY(5)&&p.y<rowY(5)+56){settings.calm=!settings.calm;saveSettings();vibe(18);}
-    else if(p.x>=110&&p.x<=610&&p.y>=rowY(6)&&p.y<rowY(6)+56){setMuted(!muted);vibe(14);}
-    else{pauseMsgT=1.6;vibe(12);}
+    const rowY=i=>430+i*64;let hit=-1;
+    if(p.x>=150&&p.x<=570&&p.y>=894&&p.y<=986)hit=7;
+    else if(p.x>=110&&p.x<=350&&p.y>=1002&&p.y<=1090)hit=8;
+    else if(p.x>=370&&p.x<=610&&p.y>=1002&&p.y<=1090)hit=9;
+    else for(let i=0;i<7;i++)if(p.x>=110&&p.x<=610&&p.y>=rowY(i)&&p.y<rowY(i)+56){hit=i;break;}
+    if(hit>=0)activatePause(hit,e,p);else{pauseMsgT=1.6;vibe(12);}
     return;}
   if(state!=='play'){
     if(state==='title'&&infoPopup){ // info panel owns taps: X or anywhere closes, nothing leaks behind
@@ -668,7 +680,8 @@ cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType
     return; // hit box = pulse-max face (380×112 ×1.035): the pulsing edge used to be visible but dead; clear of chips (896), revive (919), title/share (1048), skin (1102)
   }
   if(p.x>=624&&p.y>=100&&p.y<=196){rememberPointer(e,p,'second');setMuted(!muted);return;} // held mute finger can take over steering after the other thumb lifts
-  if(p.x>=624&&p.y<100){paused=true;clearInput();return;}
+  if(p.x>=624&&p.y<100){paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
+    clearInput();return;}
   const now=performance.now();
   if(lastTapInfo&&now-lastTapInfo.at<340&&Math.hypot(p.x-lastTapInfo.x,p.y-lastTapInfo.y)<135){tryDash(p);lastTapInfo=null;tapRing=null;}
   else if(lastTapInfo&&now-lastTapInfo.at>=340){lastTapInfo=null;tapRing=null;}
@@ -709,7 +722,10 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
       else if(k==='enter'||k===' ')pickSkin(skinView);}
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();return;}
   if(k===' '&&!e.repeat&&state==='play'&&!paused&&!choosing){audio();tryDash();e.preventDefault();return;} // space is the desktop dash key, not a dead key during play
-  if((k===' '||k==='enter')&&!e.repeat&&state==='play'&&paused){audio();paused=false;resumeT=.75;last=performance.now();e.preventDefault();return;}
+  if(state==='play'&&paused&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright')){audio();padUsed=true;
+    const d=(k==='arrowup'||k==='arrowleft')?-1:1;pauseChoice=pauseChoice<0?(d>0?0:9):(pauseChoice+d+10)%10;SFX.item();vibe(10);e.preventDefault();return;}
+  if(k==='enter'&&!e.repeat&&state==='play'&&paused){audio();activatePause(pauseChoice>=0?pauseChoice:7);e.preventDefault();return;}
+  if(k===' '&&!e.repeat&&state==='play'&&paused){audio();paused=false;resumeT=.75;last=performance.now();e.preventDefault();return;}
   if(choosing&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright')){audio();padUsed=true;padChoice=(padChoice+(k==='arrowup'||k==='arrowleft'?-1:1)+choices.length)%choices.length;SFX.item();vibe(10);e.preventDefault();return;}
   if(choosing&&!e.repeat&&(k==='enter'||k===' ')){audio();pickUpgrade(padChoice);e.preventDefault();return;}
   if(k==='shift'&&!e.repeat)tryDash();
@@ -721,7 +737,8 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
     if(k==='t'){state='title';clearInput();return;}
     if(k==='s'){shareResult();return;}}
   if(choosing&&!e.repeat&&['1','2','3'].includes(k)){audio();pickUpgrade(Number(k)-1);return;}
-  if(!e.repeat&&(k==='p'||k==='escape')&&state==='play'&&!choosing){if(paused){audio();paused=false;resumeT=.75;last=performance.now();}else{paused=true;clearInput();}} // holding P/Esc toggles once, not at key-repeat rate
+  if(!e.repeat&&(k==='p'||k==='escape')&&state==='play'&&!choosing){if(paused){audio();paused=false;resumeT=.75;last=performance.now();}else{paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
+    clearInput();}} // holding P/Esc toggles once, not at key-repeat rate
   if((k===' '||k==='enter')&&state!=='play'&&!skinPopup&&!infoPopup&&!e.repeat&&(state!=='over'||performance.now()-overAt>800))start();
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();});
 addEventListener('keyup',e=>keys[keyName(e)]=false);
@@ -764,11 +781,15 @@ function pollPad(){
     else if(edge(3))pickUpgrade(1);
     else if(edge(1))pickUpgrade(2);}
   else if(state==='play'&&paused){
-    if(edge(0)||edge(1)||edge(9)){paused=false;resumeT=.75;last=performance.now();}
-    else if(edge(2)){paused=false;settleRun();start();}
-    else if(edge(3)){paused=false;settleRun();state='title';clearInput();}}
+    if(edge(12)||edge(14)||sU||sL){pauseChoice=pauseChoice<0?9:(pauseChoice+9)%10;SFX.item();vibe(10);}
+    else if(edge(13)||edge(15)||sD||sR){pauseChoice=pauseChoice<0?0:(pauseChoice+1)%10;SFX.item();vibe(10);}
+    else if(edge(0))activatePause(pauseChoice>=0?pauseChoice:7);
+    else if(edge(1)||edge(9)){paused=false;resumeT=.75;last=performance.now();}
+    else if(edge(2))activatePause(8);
+    else if(edge(3))activatePause(9);}
   else if(state==='play'){
-    if(edge(9)){paused=true;clearInput();}
+    if(edge(9)){paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
+    clearInput();}
     else if(edge(0)||edge(1))tryDash();
     else if(edge(3)){setMuted(!muted);vibe(14);}}
   else if(state==='title'){
@@ -2665,7 +2686,9 @@ function draw(){
     candyBtn(110,1002,240,88,44,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']);
     text('↻ 처음부터',230,1048,34,'#fff','center',900);
     candyBtn(370,1002,240,88,44,['#ffb3d9','#ff5c9e','#d6336c','#7a1440']);
-    text('🏠 타이틀로',490,1048,34,'#fff','center',900);}
+    text('🏠 타이틀로',490,1048,34,'#fff','center',900);
+    if(pauseChoice>=0){const fb=pauseChoice<7?[110,430+pauseChoice*64,500,56]:pauseChoice===7?[150,894,420,92]:pauseChoice===8?[110,1002,240,88]:[370,1002,240,88];
+      ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=5;rr(fb[0]+7,fb[1]+7,fb[2]-14,fb[3]-14,22);ctx.stroke();ctx.restore();}} // keyboard/pad focus, inset inside the box so nothing overlaps
   if(banner&&state==='play'&&!paused&&!choosing){const a=clamp(banner.t,0,1);
     const by=boss&&(windWarn>0||windT>0)?352:boss?284:(windWarn>0||windT>0)?292:284;
     ctx.globalAlpha=a*.88;infoBar(142,by,W-284,62,24,'rgba(150,80,200,.84)');ctx.globalAlpha=a;
@@ -2684,7 +2707,7 @@ function draw(){
     
     // hero time, then a 2x3 stat-card grid (Subway/Cookie result grammar)
     text('⏱ '+fmtTime(survive),W/2,472,84,'#ffd94d','center',900);
-    [['점수',String(Math.floor(score))],['거리',Math.floor(dist)+'m'],['격추',String(kills)],['아슬','×'+runMaxNear],['코인','🪙 ×'+runMaxCoin],['피버','🔥 '+runFever]].forEach((c,i)=>{
+    [['점수',String(Math.floor(score))],['거리',Math.floor(dist)+'m'],['격추',String(kills)],['아슬','×'+runMaxNear],['코인','🪙 '+coins],['피버','🔥 '+runFever]].forEach((c,i)=>{
       const cx=96+(i%2)*268,cy=522+Math.floor(i/2)*74;
       infoBar(cx,cy,252,64,20,'rgba(90,50,150,.88)');
       text(c[0],cx+126,cy+20,20,'#bdefff','center',700,220);
@@ -2721,7 +2744,7 @@ function syncSrStatus(){
       infoPopup?'정보 패널. 아무 키나 눌러 닫기':'타이틀 화면. 엔터로 시작, S로 캐릭터 선택'):
     state==='over'?'게임 종료. 생존 '+fmtTime(survive)+', 등급 '+grade()+'. 엔터로 다시 시작'+(revived?'':', R로 부활'):
     choosing?'강화 선택. 방향키로 고르고 엔터로 선택':
-    paused?'일시정지. 스페이스나 엔터로 계속':'플레이 중. 드래그 이동, 스페이스 대시, P 일시정지';
+    paused?'일시정지. 방향키로 설정 고르고 엔터로 변경, 스페이스로 계속':'플레이 중. 드래그 이동, 스페이스 대시, P 일시정지';
 }
 function frame(now){
   syncSrStatus();
