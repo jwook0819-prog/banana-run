@@ -703,7 +703,7 @@ function spawnItem(){
 function spawnCoinLine(){const lane=rnd(110,W-110),arc=Math.random()<.5,n=9,gid=++coinGroupSeq;coinGroups[gid]={total:n,got:0,missed:0};
   for(let i=0;i<n;i++)items.push({kind:'coin',gid,x:clamp(lane+(arc?Math.sin(i/(n-1)*Math.PI)*110-55:0),60,W-60),y:-70-i*92,r:24,ph:i*.7});}
 function coinGroupCollect(it){if(!it.gid)return;const g=coinGroups[it.gid];if(!g)return;g.got++;
-  if(g.got===g.total-2&&g.missed===0)popup(P.x,P.y-150,'🪙 코인 라인 '+g.got+'/'+g.total+' · 퍼펙트까지 2개!','#ffd94d',true);
+  if(g.got===g.total-2&&g.missed===0)popup(P.x,P.y-150,'🪙 코인 '+g.got+'/'+g.total+' 퍼펙트까지 2개!','#ffd94d',true); /* '코인 라인 … · 퍼펙트까지 2개!' ran past the 22-char cut and lost the '2개!' that is the whole point of the near-perfect notice */
   if(g.got>=g.total){coinPerfectLv++;const pts=250+coinPerfectLv*100;score+=pts;addFever(22);hitstop=Math.max(hitstop,.05);
     popup(P.x,P.y-178,'🌟 퍼펙트 ×'+coinPerfectLv+'! +'+pts,'#ffd94d',true);waves.push({x:P.x,y:P.y,r:70,t:.55});
     burst(P.x,P.y,'#ffd94d',38,420);beep(1047,.3,'triangle',.13,523);setTimeout(()=>beep(1568,.28,'triangle',.11,392),70);vibe(42);delete coinGroups[it.gid];}
@@ -1581,7 +1581,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       /* a ready-dash refund converts to +60: fold it into the shown total
          here and on the ember sweep, where a separate label would push the
          ember count past the 22-char popup cap and truncate it away */
-      popup(P.x,P.y-178,'🔥 피날레! +'+(pts+(finaleDash==='대시 +60'?60:0))+(emberTotal?' · 잔불 '+emberTotal+'개 전부 쓸면 보너스':cleared?' · 잔불 코인 '+cleared+'개':''),'#ffd94d',true);
+      popup(P.x,P.y-178,'🔥 피날레! +'+(pts+(finaleDash==='대시 +60'?60:0))+(emberTotal?' 잔불'+emberTotal+' 쓸기':cleared?' 잔불 코인'+cleared+'개':''),'#ffd94d',true); /* the sweep instruction sat past shortTxt's 22-char cut ('…잔불 10개…'), so the collect-all-embers rule never showed; short label keeps total, count and instruction inside the cap */
       burst(P.x,P.y,'#ff9f1a',40,440);shake=Math.max(shake,6);beep(1047,.3,'triangle',.13,-523);vibe(42);}}
   else if(fever>0)fever=Math.max(0,fever-3*dt);
   spawnC-=dt;if(spawnC<=0){spawnCoinLine();spawnC=rnd(4,6);}
@@ -2088,7 +2088,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
             waves.push({x:e.x,y:e.y+78,r:150,t:.65},{x:P.x,y:P.y,r:82,t:.55});burst(e.x,e.y+78,'#ff4d6d',46,480);burst(e.x,e.y+78,'#ffffff',24,360);
             popup(e.x,e.y+150,'💎 코어 균열! +'+(cpts+(coreDash==='대시 +60'?60:0))+' · 경직','#ff4d6d',true); /* the dash label lived only in the banner subtitle, which never renders: a converted +60 paid silently and the popup understated the crack reward */
             setBanner('💎 코어 균열!','눈사람 왕 경직 · 발사 중단 · '+coreDash,1.9,2);beep(784,.3,'triangle',.14,784);vibe(46);}
-          else popup(e.x,e.y+132,'💎 약점 명중! 피해 2 · 균열 '+Math.min(e.coreN,4)+'/4','#ff4d6d',true);
+          else popup(e.x,e.y+132,'💎 약점! 피해2 균열'+Math.min(e.coreN,4)+'/4','#ff4d6d',true); /* '약점 명중! 피해 2 · 균열 3/4' truncated to '균열 3…' — the crack progress toward stagger never showed */
           beep(1568,.12,'triangle',.1,392);vibe(16);} /* boss core: aligning directly under the fan to hit the belly jewel deals double damage — positioning under the boss is the risk, faster kill is the reward */
         if(e.hp<=0){e.dead=true;hitstop=Math.max(hitstop,.04);kills++;missionAdd('kill');killChain=killChainT>0?killChain+1:1;killChainT=2.8;const kmult=e.type==='boss'?1:Math.min(1+(killChain-1)*.5,3);addFever((e.type==='boss'?40:10)+Math.min(killChain-1,4)*2);const base=e.type==='boss'?1500:e.type==='snowman'?400:(e.type==='owl'||e.type==='penguin')?350:300;const pts=Math.round(base*kmult);score+=pts;
           /* stun finish: killing an enemy while it is stunned/slipping (tackle, bowling, peel, buddy, landing) pays an escalating bonus — crowd control you set up should be cashed in before it recovers, not left to drift away. Boss excluded. */
@@ -2156,7 +2156,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     shots=shots.filter(o=>{if(Math.hypot(o.x-P.x,o.y-P.y)<285){cleared++;burst(o.x,o.y,'#ffe9a8',6,220);return false;}return true;});
     const bonus=200+cleared*25;score+=bonus;addFever(10);hitstop=Math.max(hitstop,.05);shake=Math.max(shake,5);
     waves.push({x:P.x,y:P.y,r:54,t:.55});
-    popup(P.x,P.y-178,'💥 아슬아슬 충격파! +'+bonus+(cleared?' · 탄 '+cleared+'개 소거':''),'#ffd94d',true);
+    popup(P.x,P.y-178,'💥 충격파! +'+bonus+(cleared?' 탄'+cleared+'개 소거':''),'#ffd94d',true); /* '아슬 충격파! +450 · 탄 12개 소거' truncated the cleared-shot count off the end */
     burst(P.x,P.y,'#ffd94d',34,420);beep(392,.32,'triangle',.14,784);vibe(42);}
   if(state!=='play')return;
 
@@ -2214,7 +2214,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       if(it.kind!=='coin'&&it.kind!=='ornament'){if(!mixKinds.includes(it.kind)){mixKinds.push(it.kind);mixT=9;
         if(mixKinds.length>=3){mixLv++;const pts=300+mixLv*150;score+=pts;addFever(18);const mixDash=refundDash();waves.push({x:P.x,y:P.y,r:76,t:.55});
           popup(P.x,P.y-196,'🌈 아이템 믹스 ×'+mixLv+'! +'+pts+' · '+mixDash,'#ffd94d',true);burst(P.x,P.y,'#ff9ad5',38,420);beep(1047,.28,'triangle',.13,523);vibe(42);mixKinds=[];mixT=0;}
-        else popup(it.x,it.y-72,'🌈 믹스 '+mixKinds.length+'/3 · 다른 아이템을 모으세요','#ffd7e2',true);}}
+        else popup(it.x,it.y-72,'🌈 믹스 '+mixKinds.length+'/3 · 다른 종류!','#ffd7e2',true); /* the gather instruction ran past the 22-char cut ('다른 아이템을…') */}}
       if(it.kind!=='coin'&&invuln<=0&&jumpT<=0&&shots.some(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<175)){score+=120;addFever(10);popup(P.x,P.y-150,'🎁 위험 수집 보너스! +120','#ffd94d',true);burst(P.x,P.y,'#ffd94d',24,360);beep(1047,.22,'triangle',.12,523);} // risk-grab pay only when nearby fire could actually hit
       score+=30;return false;
     }
@@ -3896,7 +3896,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     shots=[{x:120,y:620,vx:35,vy:300,r:13,kind:'snow',near:false},{x:600,y:600,vx:-35,vy:310,r:12,kind:'ice',near:false},{x:210,y:520,vx:30,vy:300,r:13,kind:'snow',near:false}];
     items=[{kind:'coin',x:P.x-150,y:P.y-120,r:24,ph:1},{kind:'coin',x:P.x+140,y:P.y-150,r:24,ph:2},{kind:'coin',x:P.x-90,y:P.y+90,r:24,ph:3},{kind:'coin',x:P.x+105,y:P.y+70,r:24,ph:4},{kind:'coin',x:P.x,y:P.y-205,r:24,ph:5}];
     waves.push({x:P.x,y:P.y,r:190,t:.6},{x:P.x,y:P.y,r:110,t:.5});burst(P.x,P.y,'#ff9f1a',36,420);
-    popup(P.x,P.y-178,'🔥 피날레! +270 · 잔불 코인 5개','#ffd94d',true);
+    popup(P.x,P.y-178,'🔥 피날레! +270 잔불5 쓸기','#ffd94d',true);
     banner={txt:'🔥 피버 잔불 코인!',sub:'소거한 탄이 코인으로 떨어져요 · 자석으로 쓸어 담으세요',t:9};freezeDemo=true;}
   if(demo==='embersweep'){nextWind=9999;enemies=[];bullets=[];pops=[];weapon=0;shield=1;invuln=0;feverT=0;fever=34;P.x=P.tx=360;dashCd=0;dashReadyT=.55;emberTotal=5;emberGot=4;emberLv=1;shots=[{x:120,y:600,vx:35,vy:300,r:13,kind:'snow',near:false},{x:600,y:580,vx:-35,vy:310,r:12,kind:'ice',near:false}];
     items=[{kind:'coin',ember:true,x:P.x+150,y:P.y-170,r:24,ph:2}];
