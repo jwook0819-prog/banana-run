@@ -1214,7 +1214,7 @@ function drawBackground(){
       ctx.lineTo(cx+9,peak+20);ctx.lineTo(cx,peak+29);ctx.lineTo(cx-9,peak+20);ctx.closePath();ctx.fill();}}
   // christmas village: warm lit windows, snowy roofs, chimneys
   houses.forEach(hs=>{const hy=208;
-    ctx.fillStyle='#a8642e';rr(hs.x,hy-hs.h,hs.w,hs.h,4);ctx.fill();ctx.strokeStyle='rgba(64,32,14,.8)';ctx.lineWidth=3;rr(hs.x,hy-hs.h,hs.w,hs.h,4);ctx.stroke();
+    ctx.fillStyle='#9a5a30';rr(hs.x,hy-hs.h,hs.w,hs.h,4);ctx.fill();ctx.strokeStyle='rgba(64,32,14,.8)';ctx.lineWidth=3;rr(hs.x,hy-hs.h,hs.w,hs.h,4);ctx.stroke();
     ctx.fillStyle='#7a4a21';ctx.fillRect(hs.x+hs.w-17,hy-hs.h-30,10,20);ctx.fillStyle='#fff';ctx.fillRect(hs.x+hs.w-18,hy-hs.h-33,12,5);
     ctx.fillStyle='#ffffff';ctx.beginPath();
     ctx.moveTo(hs.x-7,hy-hs.h+2);ctx.lineTo(hs.x+hs.w/2,hy-hs.h-27);ctx.lineTo(hs.x+hs.w+7,hy-hs.h+2);
@@ -1232,7 +1232,7 @@ function drawBackground(){
   {const fog=ctx.createLinearGradient(0,140,0,238);fog.addColorStop(0,'rgba(150,180,235,0)');fog.addColorStop(.75,'rgba(255,214,232,.20)');fog.addColorStop(1,'rgba(255,228,240,.34)');ctx.fillStyle=fog;ctx.fillRect(0,140,W,98);}
   // snow field: blue-shadow drifts scrolling toward the player
   const fg=ctx.createLinearGradient(0,190,0,H);
-  fg.addColorStop(0,'#8a7ad8');fg.addColorStop(.22,'#a894e8');fg.addColorStop(.62,'#c4b2f2');fg.addColorStop(1,'#e2d4fa');
+  fg.addColorStop(0,'#7d6ccf');fg.addColorStop(.22,'#9a86e0');fg.addColorStop(.62,'#b7a4ec');fg.addColorStop(1,'#d9c8f7');
   ctx.fillStyle=fg;ctx.fillRect(0,196,W,H-196);
   {const side=ctx.createLinearGradient(0,0,W,0);side.addColorStop(0,'rgba(90,50,150,.28)');side.addColorStop(.22,'rgba(90,50,150,0)');side.addColorStop(.78,'rgba(90,50,150,0)');side.addColorStop(1,'rgba(90,50,150,.28)');ctx.fillStyle=side;ctx.fillRect(0,196,W,H-196);const hor=ctx.createLinearGradient(0,190,0,330);hor.addColorStop(0,'rgba(255,190,170,.30)');hor.addColorStop(1,'rgba(255,214,150,0)');ctx.fillStyle=hor;ctx.fillRect(0,190,W,140);}
   const gap=176,off=scroll%gap;
@@ -1241,13 +1241,13 @@ function drawBackground(){
     ctx.fillStyle='rgba(255,255,255,.045)';ctx.beginPath();ctx.ellipse(W/2+205*sc,yy+34,W*.36*sc,13*sc,0,0,TAU);ctx.fill();}
   // icy track: perspective banks, glossy centre, chevron dashes that grow as they near
   const road=ctx.createLinearGradient(0,196,0,H);
-  road.addColorStop(0,'rgba(38,160,190,.88)');road.addColorStop(.55,'rgba(64,196,216,.86)');road.addColorStop(1,'rgba(110,224,232,.88)');
+  road.addColorStop(0,'rgba(82,158,210,.88)');road.addColorStop(.55,'rgba(108,192,228,.86)');road.addColorStop(1,'rgba(152,220,240,.88)');
   ctx.fillStyle=road;ctx.beginPath();ctx.moveTo(196,H);ctx.lineTo(296,196);ctx.lineTo(424,196);ctx.lineTo(524,H);ctx.closePath();ctx.fill();
   ctx.fillStyle='rgba(255,255,255,.20)';ctx.beginPath();ctx.moveTo(142,H);ctx.lineTo(278,196);ctx.lineTo(296,196);ctx.lineTo(196,H);ctx.closePath();ctx.fill();
   ctx.beginPath();ctx.moveTo(424,196);ctx.lineTo(442,196);ctx.lineTo(578,H);ctx.lineTo(524,H);ctx.closePath();ctx.fill();
   ctx.strokeStyle='#ffffff';ctx.lineWidth=7;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(282,196);ctx.lineTo(168,H);ctx.moveTo(438,196);ctx.lineTo(552,H);ctx.stroke();
-  ctx.strokeStyle='rgba(255,92,158,.45)';ctx.lineWidth=3;ctx.setLineDash([22,42]);ctx.lineDashOffset=-scroll*1.2;
+  ctx.strokeStyle='rgba(255,92,158,.30)';ctx.lineWidth=3;ctx.setLineDash([22,42]);ctx.lineDashOffset=-scroll*1.2;
   ctx.beginPath();ctx.moveTo(282,196);ctx.lineTo(168,H);ctx.moveTo(438,196);ctx.lineTo(552,H);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle='rgba(255,255,255,.34)';ctx.beginPath();ctx.moveTo(338,H);ctx.lineTo(353,196);ctx.lineTo(365,196);ctx.lineTo(362,H);ctx.closePath();ctx.fill();
   ctx.fillStyle='rgba(20,120,160,.22)';ctx.beginPath();ctx.moveTo(196,H);ctx.lineTo(296,196);ctx.lineTo(318,196);ctx.lineTo(258,H);ctx.closePath();ctx.fill();
@@ -1257,7 +1257,7 @@ function drawBackground(){
     ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=12;
     ctx.beginPath();ctx.moveTo(W/2+sd*76,196);ctx.lineTo(W/2+sd*188,H);ctx.stroke();}
   for(let i=0;i<5;i++){const yy=196+((i*238+scroll*1.25)%(H-120)),sc=.35+clamp((yy-196)/980,0,1);
-    ctx.fillStyle='rgba(255,243,176,'+(.18+.22*sc)+')';
+    ctx.fillStyle='rgba(255,243,176,'+(.13+.16*sc)+')';
     ctx.beginPath();ctx.moveTo(W/2-24*sc,yy);ctx.lineTo(W/2,yy+17*sc);ctx.lineTo(W/2+24*sc,yy);
     ctx.lineTo(W/2+24*sc,yy+13*sc);ctx.lineTo(W/2,yy+30*sc);ctx.lineTo(W/2-24*sc,yy+13*sc);ctx.closePath();ctx.fill();}
   // packed-snow texture: sled grooves converging with perspective,
@@ -1416,7 +1416,7 @@ function drawPlayer(){
     const rootX=sd*(24+k*6), rootY=30-k*16;
     const tipX=sd*(74-k*10)+sway, tipY=-2-k*26+sway*.4;
     const pg=ctx.createLinearGradient(rootX,rootY,tipX,tipY);
-    pg.addColorStop(0,'#ffd94d');pg.addColorStop(.55,'#f59e0b');pg.addColorStop(1,'#b45309');
+    pg.addColorStop(0,'#ffe066');pg.addColorStop(.55,'#f7b733');pg.addColorStop(1,'#e08a1e');
     ctx.fillStyle=pg;ctx.beginPath();
     ctx.moveTo(rootX,rootY);
     ctx.quadraticCurveTo(sd*(58-k*6),rootY-6-k*14,tipX,tipY+14);
@@ -1448,7 +1448,7 @@ function drawPlayer(){
   ctx.strokeStyle='#5b3200';ctx.lineWidth=7;ctx.lineJoin='round';ctx.stroke();
   // warm shade on the right flank + cool rim light on the left
   ctx.save();ctx.clip();
-  ctx.fillStyle='rgba(190,105,0,.30)';ctx.beginPath();ctx.ellipse(42,8,24,72,.16,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(190,105,0,.22)';ctx.beginPath();ctx.ellipse(42,8,24,72,.16,0,TAU);ctx.fill();
   ctx.fillStyle='rgba(255,255,255,.34)';ctx.beginPath();ctx.ellipse(-34,-16,15,62,-.14,0,TAU);ctx.fill();
   // cream belly panel the face sits on
   const belly=ctx.createRadialGradient(-4,-18,6,0,10,58);
@@ -1511,7 +1511,7 @@ function drawPlayer(){
     if(hurtFace){ctx.strokeStyle='#332211';ctx.lineWidth=4;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(sd*12-5,-31);ctx.lineTo(sd*12+5,-21);ctx.moveTo(sd*12+5,-31);ctx.lineTo(sd*12-5,-21);ctx.stroke();}
     else if(feverFace){ctx.fillStyle='#ff9f1a';ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?3.6:8.6,x=sd*12+Math.cos(a)*r,y=-24+Math.sin(a)*r;k?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();}
-    else{ctx.beginPath();ctx.ellipse(sd*15.5+(scared?clamp(P.vx/900,-3,3):0),-24-(scared?3:0),scared?5:6.4,scared?7:9.2,0,0,TAU);ctx.fill();
+    else{ctx.beginPath();ctx.ellipse(sd*15.5+(scared?clamp(P.vx/900,-3,3):0),-24-(scared?3:0),scared?5.4:7,scared?7.4:9.8,0,0,TAU);ctx.fill();
       ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sd*15-2.6,-29,3.4,0,TAU);ctx.fill();
       ctx.beginPath();ctx.arc(sd*15+2.6,-20,2,0,TAU);ctx.fill();}
   }
@@ -1531,7 +1531,7 @@ function drawPlayer(){
     ctx.strokeStyle='rgba(91,50,0,.8)';ctx.lineWidth=3;ctx.stroke();
     ctx.fillStyle='#ff8fab';ctx.beginPath();ctx.ellipse(0,2.6,8,4.8,0,0,TAU);ctx.fill();
     ctx.fillStyle='#fff';rr(-10,-6,20,5.4,2.4);ctx.fill();}
-  ctx.fillStyle='rgba(255,110,150,.62)';
+  ctx.fillStyle='rgba(255,110,150,.54)';
   for(const sd of[-1,1]){ctx.beginPath();ctx.ellipse(sd*25,-8,8.4,5.6,0,0,TAU);ctx.fill();}
   if(scared){ctx.fillStyle='rgba(126,226,255,.95)';for(const sd of[-1,1]){const wy=-38+((t*90+ (sd>0?18:0))%26);ctx.beginPath();ctx.moveTo(sd*40,wy-9);ctx.quadraticCurveTo(sd*48,wy+3,sd*40,wy+7);ctx.quadraticCurveTo(sd*32,wy+3,sd*40,wy-9);ctx.fill();}}
   if(feverFace){ctx.strokeStyle='#ff9f1a';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,-8,15,.05*Math.PI,.95*Math.PI);ctx.stroke();}
@@ -1701,7 +1701,7 @@ function drawEnemy(e){
     ctx.beginPath();ctx.moveTo(30,8);ctx.quadraticCurveTo(-6,2+Math.sin(t*14+e.ph)*7,-44,-6+Math.sin(t*14+e.ph+1)*10);ctx.stroke();
     ctx.fillStyle='#ffd94d';ctx.beginPath();ctx.arc(-44,-6+Math.sin(t*14+e.ph+1)*10,7,0,TAU);ctx.fill();
   }else{ // snowman turret / snowman king: shaded snowballs, coal, carrot, striped scarf
-    if(e.type==='boss'){const cape=ctx.createLinearGradient(0,-40,0,78);cape.addColorStop(0,'#8e1f4d');cape.addColorStop(1,'#4a1030');
+    if(e.type==='boss'){const cape=ctx.createLinearGradient(0,-40,0,78);cape.addColorStop(0,'#a12657');cape.addColorStop(1,'#5c1738');
       ctx.fillStyle=cape;ctx.beginPath();ctx.moveTo(-27,-36);
       ctx.bezierCurveTo(-66,-8,-70,38,-56,80);
       ctx.quadraticCurveTo(-34,66,-22,76);ctx.quadraticCurveTo(-8,64,4,76);
@@ -2366,7 +2366,7 @@ function draw(){
     {const spot=ctx.createRadialGradient(W/2,1158,10,W/2,1158,190);spot.addColorStop(0,'rgba(255,214,130,.34)');spot.addColorStop(1,'rgba(255,214,130,0)');
      ctx.fillStyle=spot;ctx.beginPath();ctx.ellipse(W/2,1158,190,150,0,0,TAU);ctx.fill();
      ctx.fillStyle='rgba(226,238,255,.55)';ctx.beginPath();ctx.ellipse(W/2,1252,230,34,0,0,TAU);ctx.fill();}
-    const _px=P.x,_py=P.y;P.x=W/2;P.y=1166;ctx.save();ctx.translate(W/2,1166);ctx.scale(.76,.76);ctx.translate(-W/2,-1166);drawPlayer();ctx.restore();P.x=_px;P.y=_py;
+    const _px=P.x,_py=P.y;P.x=W/2;P.y=1174;ctx.save();ctx.translate(W/2,1174);ctx.scale(.88,.88);ctx.translate(-W/2,-1174);drawPlayer();ctx.restore();P.x=_px;P.y=_py;
   }
   if(state==='over'){
     ctx.fillStyle='rgba(64,28,96,.50)';ctx.fillRect(0,0,W,H);
