@@ -821,11 +821,12 @@ function activateTitle(i){audio(); // one title activation path: touch coordinat
   else if(i===4){skinView=profile.skin;skinPopup=true;skinPopupMsg='';}
   else if(i===5){start();return;}
   else if(i===6){infoPopup='mission';}
+  else if(i===7&&saveRecovered){saveRecovered=false;titleChoice=5;} // save-recovery chip: tap-to-dismiss had no keyboard/pad equivalent, so it joins the title focus order only while visible
   else return;
   SFX.item();vibe(14);}
 function moveTitleFocus(dir){ // spatial rows: [ach,diff] [daily,sound] [character,play,mission]
   const rows=[[0,2],[1,3],[4,5,6]];
-  if(titleChoice<0){titleChoice=5;return;}
+  if(titleChoice<0||titleChoice===7){titleChoice=5;return;} // chip focus is reached by Tab/shoulders/wheel; an arrow returns to PLAY instead of indexing a row it is not in
   let r=rows.findIndex(row=>row.includes(titleChoice)),c=rows[r].indexOf(titleChoice);
   if(dir==='l'||dir==='r'){c=(c+(dir==='l'?-1:1)+rows[r].length)%rows[r].length;}
   else{r=(r+(dir==='u'?-1:1)+rows.length)%rows.length;c=Math.min(c,rows[r].length-1);}
@@ -844,7 +845,7 @@ function moveOverFocus(dir){ // spatial rows: [revive] [again] [title,share]; re
   overChoice=rows[r][c];}
 /* shoulder/trigger cycling follows the same button order as the spatial
    focus, so LB/LT and RB/RT are live menu inputs instead of dead pad buttons */
-function cycleTitleFocus(d){titleChoice=titleChoice<0?5:(titleChoice+d+7)%7;}
+function cycleTitleFocus(d){const n=saveRecovered?8:7;titleChoice=titleChoice<0?5:(titleChoice+d+n)%n;}
 function cycleOverFocus(d){const order=revived?[1,2,3]:[0,1,2,3],i=order.indexOf(overChoice);
   overChoice=i<0?1:order[(i+d+order.length)%order.length];}
 /* Tab / Shift+Tab is the standard keyboard menu traversal, but it used to
@@ -870,7 +871,7 @@ function jumpMenuFocus(last){
   else if(state==='title'&&skinPopup){skinView=last?SKINS.length-1:0;skinPopupMsg='';}
   else if(choosing){padChoice=last?choices.length-1:0;}
   else if(state==='play'&&paused){pauseChoice=last?9:0;}
-  else if(state==='title'){titleChoice=last?6:0;}
+  else if(state==='title'){titleChoice=last?(saveRecovered?7:6):0;}
   else if(state==='over'){if(performance.now()-overAt<=800)return false;
     const order=revived?[1,2,3]:[0,1,2,3];overChoice=last?order[order.length-1]:order[0];}
   else return false;
@@ -991,7 +992,7 @@ function pointerDown(e){if(sideButton(e))return;
     if(state==='over'&&!revived&&p.x>=156&&p.x<=564&&p.y>=829&&p.y<=919&&performance.now()-overAt>800){activateOver(0,e,p);return;} // hit box = pulse-max face (400×88 ×1.02), still clear of stats panel (ends 824) and 다시 (starts 924)
     if(state==='title'){
       const note=m=>{titleMsg=m;titleMsgT=2.6;SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);};
-      if(saveRecovered&&p.x>=220&&p.x<=500&&p.y>=282&&p.y<=318){saveRecovered=false;SFX.item();vibe(14);burst(p.x,p.y,'#a7f3d0',18,280);return;}
+      if(saveRecovered&&p.x>=220&&p.x<=500&&p.y>=282&&p.y<=318){saveRecovered=false;if(titleChoice===7)titleChoice=5;SFX.item();vibe(14);burst(p.x,p.y,'#a7f3d0',18,280);return;}
       if(p.x>=24&&p.x<=230&&p.y>=18&&p.y<=74){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);return;} // coin bar = character popup
       if(p.x>=490&&p.x<=696&&p.y>=18&&p.y<=74){infoPopup='mission';SFX.item();vibe(14);return;} // best bar = missions
       if(p.x>=24&&p.x<=116&&p.y>=340&&p.y<=432){infoPopup='ach';SFX.item();vibe(14);return;}
@@ -3144,7 +3145,7 @@ function drawTitle(){
   candyBtn(568,1008,116,124,30,['#ffd94d','#f0a81e','#c97e0c','#7a4d00']);
   text('🎯',626,1050,44,'#fff','center',900);
   text('미션',626,1108,23,'#ffffff','center',900,104);
-  if(titleChoice>=0&&!skinPopup&&!infoPopup){const boxes=[[24,340,92,92],[24,448,92,92],[604,340,92,92],[604,448,92,92],[36,1008,116,124],[168,1008,384,124],[568,1008,116,124]],b=boxes[titleChoice];
+  if(titleChoice>=0&&!skinPopup&&!infoPopup&&(titleChoice<7||saveRecovered)){const boxes=[[24,340,92,92],[24,448,92,92],[604,340,92,92],[604,448,92,92],[36,1008,116,124],[168,1008,384,124],[568,1008,116,124],[220,282,280,36]],b=boxes[titleChoice];
     ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=5;rr(b[0]+6,b[1]+6,b[2]-12,b[3]-12,24);ctx.stroke();ctx.restore();} // focus ring inset inside the button box: never overlaps neighbours or centre art
 }
 function drawSkinPopup(){
@@ -3456,11 +3457,11 @@ let last=performance.now(),freezeDemo=false;
    pause, upgrade choice, character popup and result like sighted users see */
 const srStatus=document.getElementById('srStatus');let srSig='';
 function syncSrStatus(){
-  const sig=state+'|'+(paused?1:0)+'|'+(choosing?1:0)+'|'+(skinPopup?1:0)+'|'+(infoPopup||'');
+  const sig=state+'|'+(paused?1:0)+'|'+(choosing?1:0)+'|'+(skinPopup?1:0)+'|'+(infoPopup||'')+'|'+(saveRecovered?1:0);
   if(sig===srSig)return;srSig=sig;
   srStatus.textContent=
     state==='title'?(skinPopup?'캐릭터 선택 팝업. Tab이나 방향키로 고르고 엔터로 선택, Esc로 닫기':
-      infoPopup?'정보 패널. 아무 키나 눌러 닫기':'타이틀 화면. 엔터로 시작, Tab으로 메뉴 이동, S로 캐릭터 선택'):
+      infoPopup?'정보 패널. 아무 키나 눌러 닫기':(saveRecovered?'저장 복구 완료. Tab이나 End로 칩에 이동해 엔터로 닫기. ':'')+'타이틀 화면. 엔터로 시작, Tab으로 메뉴 이동, S로 캐릭터 선택'):
     state==='over'?'게임 종료. 생존 '+fmtTime(survive)+', 등급 '+grade()+'. Tab으로 버튼 이동, 엔터로 선택'+(revived?', R로 다시':', R로 부활'):
     choosing?'강화 선택. Tab이나 방향키로 고르고 엔터로 선택':
     paused?'일시정지. Tab이나 방향키로 설정 고르고 엔터로 변경, 스페이스로 계속':'플레이 중. 드래그 이동, 스페이스 대시, P 일시정지';
