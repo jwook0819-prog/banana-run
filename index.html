@@ -970,6 +970,7 @@ addEventListener('pointercancel',e=>releasePointer(e,false));
 const keyName=e=>{const c=e.code||''; // physical position, not the typed character: with a Korean IME active WASD arrives as ㅈㅁㄴㅇ and every shortcut/steering key used to be dead
   if(/^Key[A-Z]$/.test(c))return c.slice(3).toLowerCase();
   if(/^Digit[0-9]$/.test(c))return c.slice(5);
+  if(/^Numpad[0-9]$/.test(c))return 'np'+c.slice(6); // numpad stays distinct from the top row: steering reads np keys, upgrade digits still pick cards
   if(c==='ShiftLeft'||c==='ShiftRight')return 'shift';
   if(c==='Space')return ' ';
   return (e.key||'').toLowerCase();};
@@ -985,10 +986,17 @@ let imeComposing=false,imeEndedAt=-1e9;
 addEventListener('compositionstart',()=>{imeComposing=true;});
 addEventListener('compositionend',()=>{imeComposing=false;imeEndedAt=performance.now();});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // browser/OS shortcuts (Ctrl+R, Ctrl+S, Alt+Arrow…) must never revive, share, change difficulty or steer
-  const k=keyName(e);
+  let k=keyName(e);
   if((e.isComposing||imeComposing||e.keyCode===229)&&
      ['enter',' ','escape','tab','arrowup','arrowdown','arrowleft','arrowright','1','2','3'].includes(k))return; // IME confirm/cancel/candidate keys, not game keys
   if((k==='enter'||k===' ')&&performance.now()-imeEndedAt<80)return; // Safari order: compositionend, then the confirming Enter
+  /* the numpad was dead with NumLock on (its digits never matched the
+     arrow/WASD steering or any menu key). In live play np1-9 steer
+     (diagonals included) and np0/np5 dash; in menus np8/2/4/6 are the
+     arrows and np0/np5 confirm, through the same branches below.
+     Upgrade cards keep np1-3 as direct picks. */
+  if(k.startsWith('np')&&!(state==='play'&&!paused&&!choosing)&&!(choosing&&['np1','np2','np3'].includes(k))){
+    k={np8:'arrowup',np2:'arrowdown',np4:'arrowleft',np6:'arrowright',np0:'enter',np5:'enter'}[k]||k;}
   keys[k]=true;
   if(k==='f'&&!e.repeat){toggleFullscreen();return;}
   if(k==='tab'&&!(state==='play'&&!paused&&!choosing)){e.preventDefault();if(!e.repeat){audio();cycleMenuFocus(e.shiftKey?-1:1);}return;}
@@ -1007,7 +1015,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();return;}
   if(state==='title'&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright')){audio();padUsed=true;moveTitleFocus(k==='arrowup'?'u':k==='arrowdown'?'d':k==='arrowleft'?'l':'r');SFX.item();vibe(10);e.preventDefault();return;}
   if(state==='title'&&titleChoice>=0&&!e.repeat&&(k==='enter'||k===' ')){activateTitle(titleChoice);e.preventDefault();return;}
-  if(k===' '&&!e.repeat&&state==='play'&&!paused&&!choosing){audio();tryDash();e.preventDefault();return;} // space is the desktop dash key, not a dead key during play
+  if((k===' '||k==='np0'||k==='np5')&&!e.repeat&&state==='play'&&!paused&&!choosing){audio();tryDash();e.preventDefault();return;} // space / numpad centre is the desktop dash key, not a dead key during play
   if(state==='play'&&paused&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright')){audio();padUsed=true;
     const d=(k==='arrowup'||k==='arrowleft')?-1:1;pauseChoice=pauseChoice<0?(d>0?0:9):(pauseChoice+d+10)%10;SFX.item();vibe(10);e.preventDefault();return;}
   if(k==='enter'&&!e.repeat&&state==='play'&&paused){audio();activatePause(pauseChoice>=0?pauseChoice:7);e.preventDefault();return;}
@@ -1024,12 +1032,13 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
     if(k==='r'&&!revived){revive();return;}
     if(k==='t'){goTitle();return;}
     if(k==='s'){shareResult();return;}}
-  if(choosing&&!e.repeat&&['1','2','3'].includes(k)){audio();pickUpgrade(Number(k)-1);return;}
+  if(choosing&&!e.repeat&&['1','2','3','np1','np2','np3'].includes(k)){audio();pickUpgrade(Number(k.slice(-1))-1);return;}
   if(!e.repeat&&(k==='p'||k==='escape')&&state==='play'&&!choosing){if(paused){audio();paused=false;resumeT=.75;last=performance.now();}else{paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
     clearInput();}} // holding P/Esc toggles once, not at key-repeat rate
   if((k===' '||k==='enter')&&state!=='play'&&!skinPopup&&!infoPopup&&!e.repeat&&(state!=='over'||performance.now()-overAt>800))start();
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();});
-addEventListener('keyup',e=>keys[keyName(e)]=false);
+addEventListener('keyup',e=>{const k=keyName(e);keys[k]=false;
+  const m={np8:'arrowup',np2:'arrowdown',np4:'arrowleft',np6:'arrowright',np0:'enter',np5:'enter'}[k];if(m)keys[m]=false;}); // menu keydown stored the mapped name: release must clear both or steering sticks after resume
 /* the mouse wheel was a dead input on desktop: it now cycles every menu
    (title buttons, skin popup, pause rows, upgrade cards, result buttons)
    through the same focus Tab and the pad shoulders use, and a deliberate
@@ -1404,8 +1413,8 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     if(Math.random()<.55*pf)parts.push({x:windDir>0?-10:W+10,y:rnd(220,H-80),vx:windDir*rnd(520,760),vy:rnd(-25,25),t:.9,r:rnd(2,4),col:'rgba(255,255,255,.92)'});}
 
   /* player movement: spring toward drag target / keys, frame-independent */
-  let kx=(keys['arrowright']||keys['d']?1:0)-(keys['arrowleft']||keys['a']?1:0)+padX;
-  let ky=(keys['arrowdown']||keys['s']?1:0)-(keys['arrowup']||keys['w']?1:0)+padY;
+  let kx=(keys['arrowright']||keys['d']||keys['np6']||keys['np9']||keys['np3']?1:0)-(keys['arrowleft']||keys['a']||keys['np4']||keys['np7']||keys['np1']?1:0)+padX;
+  let ky=(keys['arrowdown']||keys['s']||keys['np2']||keys['np1']||keys['np3']?1:0)-(keys['arrowup']||keys['w']||keys['np8']||keys['np7']||keys['np9']?1:0)+padY;
   kx=clamp(kx,-1,1);ky=clamp(ky,-1,1); // stick + keys share one normalized steering vector, never double speed
   if(kx||ky){const kd=Math.hypot(kx,ky);lastDir={x:kx/kd,y:ky/kd};P.tx=clamp(P.tx+kx/kd*560*pdt,46,W-46);P.ty=clamp(P.ty+ky/kd*560*pdt,250,H-90);} // keyboard direction feeds the same dash preview/last-direction as drag
   if(onIce&&dashT<=0&&cocoaT<=0)P.tx=clamp(P.tx+P.vx*pdt*.5,46,W-46); // ice overshoot: momentum carries the target
