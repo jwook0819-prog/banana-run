@@ -1791,7 +1791,14 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     if(!(e.y>60&&e.y<P.y-120))e.fire=Math.max(e.fire,.38);
     // aim bait: when a crow/bat telegraph starts, remember where the banana stood.
     // Vacating that locked spot by a wide margin before the shot pays an escalating bonus.
-    if((e.type==='crow'||e.type==='bat')&&fireBefore>=.38&&e.fire<.38&&e.y>60&&e.y<P.y-120)e.bait={x:P.x,y:P.y};
+    /* record the bait spot only while the bonus can actually be earned:
+       a telegraph that starts during revive/return invuln (or jump-pad
+       airtime, or bait cooldown) used to lock the spot anyway, so vacating
+       it while untouchable still paid once invuln ended before the shot —
+       the chip stayed hidden the whole time (loop 296), then a green
+       '유인 ✓' appeared for a risk never taken. Same vulnerable-only
+       recording as near-miss/thread/flyby. */
+    if((e.type==='crow'||e.type==='bat')&&fireBefore>=.38&&e.fire<.38&&e.y>60&&e.y<P.y-120&&invuln<=0&&jumpT<=0&&baitCd<=0)e.bait={x:P.x,y:P.y};
     if(e.fire<=0&&!e.retreat&&e.y>60&&e.y<P.y-120){
       /* volley spacing: only one enemy attack starts every 0.24s. Simultaneous
          aimed shots from several directions are not a readable pattern, even
