@@ -3817,7 +3817,7 @@ function frameStep(now){
      slowdown inside the pause menu. */
   const worldLive=state==='play'&&!paused&&!choosing&&resumeT<=0;
   if(hitstop>0&&worldLive){hitstop-=baseDt;dt*=.12;pdt=dt;} // hitstop freezes everything for impact
-  else if(slowT>0&&worldLive){slowT-=baseDt;if(clockT>0)clockT-=baseDt;dt*=.45;} // bullet time: world slows, player-time (pdt) stays real-time
+  else if(slowT>0&&worldLive){slowT-=baseDt;if(clockT>0){clockT-=baseDt;if(clockT<=0){clockT=0;popup(P.x,P.y-130,'⏰ 감속 끝','#c4b5fd',false);}}dt*=.45;} /* bullet time: world slows, player-time (pdt) stays real-time. The clock was the only timed effect with no expiry notice (twin/cocoa/weapon all pop one): its strip segment just vanished and the world snapped back to full speed unannounced. Announce the crossing once and clamp at 0; non-clock slow-mo (perfect dash/hurt/near) never sets clockT, so it stays silent, and pause/choice/resume freeze worldLive so the notice cannot fire early. */
   // substep so low-fps devices keep real-time speed
   syncWakeLock();
   pollPad();
