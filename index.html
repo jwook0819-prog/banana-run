@@ -1870,15 +1870,15 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         shots=[];if(!oc)popup(it.x,it.y-30,'실드!','#7ee2ff',true);}
       else if(it.kind==='candy'){if(weapon>=7)overcharge(it.x,it.y,'반격',200,14);else popup(it.x,it.y-30,'반격 캔디!','#ff9ad5',true);weapon=Math.max(weapon,8);weaponExtendN=0;finaleWarned=false;}
       else if(it.kind==='heart'){if(!gainLife(it.x,it.y))popup(it.x,it.y-30,'목숨 +1','#ff8a8a',true);}
-      else if(it.kind==='cocoa'){cocoaT=7;popup(it.x,it.y-40,'☕ 핫초코! 눈보라·빙판 면역 7초','#ffbe78',true);burst(it.x,it.y,'#ffbe78',40,420);beep(587,.3,'triangle',.12,294);vibe(30);}
+      /* duration refresh waste: re-grabbing cocoa/clock/twin while nearly full used to gain <1s and vanish; convert to overcharge like candy/peel */else if(it.kind==='cocoa'){const oc=cocoaT>=6&&overcharge(it.x,it.y,'핫초코',180,12);cocoaT=7;if(!oc)popup(it.x,it.y-40,'☕ 핫초코! 눈보라·빙판 면역 7초','#ffbe78',true);burst(it.x,it.y,'#ffbe78',40,420);beep(587,.3,'triangle',.12,294);vibe(30);}
   else if(it.kind==='peel'){if(peelCharge>=3)overcharge(it.x,it.y,'껍질',180,12);else{peelCharge++;popup(it.x,it.y-30,'🍌 껍질 +1 (대시로 투하)','#ffe9a8',true);}}
       else if(it.kind==='ornament'){ornaments++;const cols=['#ff5a5a','#ffd94d','#57e6a9','#7ee2ff','#ff9ad5'];burst(it.x,it.y,cols[ornaments-1],30,360);
         if(ornaments>=5){ornaments=0;treeSets++;const pts=600+treeSets*200;score+=pts;gainShield(P.x,P.y-80);addFever(35);hitstop=Math.max(hitstop,.06);shake=Math.max(shake,5);
           setBanner('🎄 트리 점등! +'+pts,'오너먼트 5개 완성 · 실드+피버 충전',2,2);cols.forEach((c,i)=>burst(P.x+(i-2)*70,P.y-120-Math.abs(i-2)*-18,c,22,380));beep(1047,.35,'triangle',.14,523);vibe(55);}
         else popup(it.x,it.y-34,'🎄 오너먼트 '+ornaments+'/5','#a7f3c9',true);}
-      else if(it.kind==='clock'){slowT=Math.max(slowT,3.2);popup(it.x,it.y-30,'⏰ 세상만 느려짐! 바나나는 그대로','#c4b5fd',true);burst(it.x,it.y,'#c4b5fd',36,380);beep(880,.4,'sine',.12,-440);}
+      else if(it.kind==='clock'){const oc=slowT>=2.7&&overcharge(it.x,it.y,'시계',200,12);slowT=Math.max(slowT,3.2);if(!oc)popup(it.x,it.y-30,'⏰ 세상만 느려짐! 바나나는 그대로','#c4b5fd',true);burst(it.x,it.y,'#c4b5fd',36,380);beep(880,.4,'sine',.12,-440);}
       else if(it.kind==='pad'){jumpT=1.15;invuln=Math.max(invuln,1.25);popup(it.x,it.y-40,'🦘 점프 패드! 공중 무적','#57e6a9',true);burst(it.x,it.y,'#57e6a9',40,420);beep(523,.35,'triangle',.13,784);vibe(35);}
-      else if(it.kind==='twin'){twinT=9;twin.x=clamp(W-P.x,74,W-74);twin.y=P.y;popup(it.x,it.y-40,'👥 바나나 분신! 9초','#c4b5fd',true);burst(it.x,it.y,'#c4b5fd',40,420);beep(784,.3,'triangle',.13,392);vibe(35);}
+      else if(it.kind==='twin'){const oc=twinT>=8&&overcharge(it.x,it.y,'분신',220,14);twinT=9;twin.x=clamp(W-P.x,74,W-74);twin.y=P.y;if(!oc)popup(it.x,it.y-40,'👥 바나나 분신! 9초','#c4b5fd',true);burst(it.x,it.y,'#c4b5fd',40,420);beep(784,.3,'triangle',.13,392);vibe(35);}
       else if(it.kind==='gold'){score+=500;gainShield(it.x,it.y);popup(it.x,it.y-30,'황금 바나나 +500!','#ffd94d',true);burst(it.x,it.y,'#ffd94d',36,380);}
   else if(it.kind==='gift'){const roll=Math.random();burst(it.x,it.y,'#ff9ad5',44,420);hitstop=Math.max(hitstop,.05);
         if(roll<.3){score+=400;popup(it.x,it.y-40,'🎁 선물! +400점','#ff9ad5',true);}
