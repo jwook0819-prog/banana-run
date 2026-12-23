@@ -90,7 +90,7 @@ let runNear=0,runItems=0,runMaxNear=0,runMaxCoin=0,runFever=0,runKills0=0,killCh
 let coinGroups={},coinGroupSeq=0,coinPerfectLv=0,emberTotal=0,emberGot=0,emberLv=0,dashCoinN=0,dashCoinLv=0,mixKinds=[],mixT=0,mixLv=0,baitLv=0,baitCd=0,baitFx=null; // aim bait: stand in a crow/bat telegraph, then vacate the locked spot before it fires // variety combo: 3 different help items within 9s
 let dashT=0,dashCd=0,dashSeq=0,dashTackleLv=0,bowlStrikeSeq=0,stunFinishLv=0,lastCallLv=0,grogLv=0,ccShieldLv=0,ccShieldT=0,dashReadyT=0,dashBufferT=0,dashBufferTap=null,recoverT=0,returnT=0,reviveT=0,earT=0,earSide=0,nearT=0,threadCd=0,threadFxT=0,threadPasses=[],themeIdx=0,lastTapInfo=null,tapRing=null,overAt=0,hurtT=0,dangerT=0,focusT=0; // focus HUD: non-essential readouts fade when bullets crowd the banana // double-tap dash guard: only a short, near-stationary first tap arms the dash
 let waves=[],wavePending=false,jumpT=0,twinT=0,cocoaT=0,helpDry=0,introStar=true;const twin={x:120,y:980}; // twin banana: mirror clone collects coins, absorbs one shot // jump pad: airborne invuln + landing shockwave // near-miss shockwave: every 5-chain clears nearby shots — risky dodging pays off
-let choosing=false,choices=[],nextUpgrade=45,upgradeWarned=false,magnetR=190,dashCdMax=2.4,scoreMult=1,upgradeLv=0,shareMsgT=0,titleMsg='',titleMsgT=0;
+let choosing=false,choices=[],nextUpgrade=45,upgradeWarned=false,magnetR=190,dashCdMax=2.4,scoreMult=1,upgradeLv=0,shareMsgT=0,shareMsgTxt='✓ 복사됨',shareBusy=false,titleMsg='',titleMsgT=0;
 let pressure=1,noHurtT=0,cleanLv=0,edgeT=0,edgeLv=0,edgeGrace=0,edgeSide=0,weaveSide=0,weaveChain=0,weaveT=0,weaveFxT=0,weaveDir=0,frontT=0,frontLv=0,frontGrace=0,noDashT=0,noDashLv=0,stillT=0,stillLv=0,stillGrace=0,flyLv=0,flyCd=0,flyFx=null; // close flyby: an enemy passing 55-125px away without touching pays escalating bonuses // stillness: holding position under nearby fire pays escalating bonuses // weave combo: crossing from one outer third to the other within 4s pays escalating bonuses // edge runner: hugging a wall is risky (less escape room) but pays escalating bonuses // adaptive director: ease off after hits / at 1 life, press a little after a clean streak — never punishes a struggling player
 let boss=null,nextBoss=90,bossLv=0,bossWarned=false,prints=[],printT=0,nextVolleyAt=-99; // volley spacing: enemy attacks take turns instead of landing in the same unreadable instant
 let profile=(()=>{const raw=store.get('bananaProfile',{}),o=plainObj(raw)?raw:{};
@@ -327,8 +327,8 @@ function popup(x,y,txt,col,big){txt=shortTxt(txt);if(!txt)return;
   const dup=pops.find(p=>p.base===txt&&p.t>.45);if(dup){dup.n=(dup.n||1)+1;dup.t=1;dup.big=dup.big||!!big;return;}
   let py=Math.max(y,478);for(let i=0;i<4&&pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-py)<46);i++)py-=48;
   if(py<478){py=Math.max(y,478);for(let i=0;i<4&&pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-py)<46);i++)py+=48;}
-  if(Math.abs(px-P.x)<130&&py>P.y-168&&py<P.y+70)py=P.y-186; // popup box never sits on the banana
-  py=Math.min(py,1060); // popup box stays clear of perf chip (1114), hint chip (1168) and fever bar (1236)
+  if(Math.abs(px-P.x)<130&&py>P.y-168&&py<P.y+70){const above=P.y-186,below=P.y+110;py=above>=478?above:(below<=1060?below:478);} // popup box never sits on the banana, and never jumps up into HUD/banner rows to do it
+  py=clamp(py,478,1060); // popup box stays clear of HUD/banner rows above and perf chip (1114), hint chip (1168), fever bar (1236) below
   pops.push({x:px,y:py,txt,base:txt,col:col||'#fff',big:!!big,t:.95,n:1});
   if(pops.length>2)pops.splice(0,pops.length-2);}
 /* core-drop lane guarantee, shared by every heart/star/candy source: boss candy,
@@ -501,6 +501,14 @@ function tryDash(tap){if(state!=='play'||paused||choosing)return;
     waves.push({x:P.x,y:P.y,r:46,t:.5});popup(P.x,P.y-190,'⚡ 퍼펙트 대시! +150 · 쿨다운 환급','#ffd94d',true);
     burst(P.x,P.y,'#ffd94d',34,420);beep(1568,.22,'triangle',.13,784);vibe(38);}invuln=Math.max(invuln,.34);let dx=P.tx-P.x,dy=P.ty-P.y;if(tap&&Math.hypot(tap.x-P.x,tap.y-P.y)>70){dx=tap.x-P.x;dy=tap.y-P.y;}else if(Math.hypot(dx,dy)<20){dx=lastDir.x;dy=lastDir.y;}if(Math.hypot(dx,dy)<.1){dx=0;dy=-1;}const land=dashLanding(dx,dy);P.tx=land.x;P.ty=land.y;if(land.slid)popup(P.x,P.y-150,'🧱 벽 타고 꺾기!','#ffb347',false);
   if(peelCharge>0){peelCharge--;peels.push({x:P.x,y:P.y-40,rot:rnd(-.4,.4),t:9});popup(P.x,P.y+120,'🍌 껍질 투하!','#ffe9a8',false);}burst(P.x,P.y+40,'#ffe9a8',16,260);beep(520,.16,'triangle',.11,620);vibe(16);popup(P.x,P.y-110,'대시!','#ffe9a8',true);}
+function shareResult(){if(shareBusy)return;shareBusy=true;
+  const msg='🍌 한 판 더! 바나나런\n생존 '+fmtTime(survive)+' · 등급 '+grade()+' · 점수 '+Math.floor(score)+'\n아슬아슬 '+runNear+'회 · 최고 연속 ×'+runMaxNear+' · 코인 '+coins+'개\n너도 한 판 더 달려봐!';
+  const done=txt=>{shareBusy=false;shareMsgTxt=txt;shareMsgT=2.2;vibe(20);};
+  const copy=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).then(()=>done('✓ 복사됨')).catch(()=>done('공유 실패'));else done('공유 실패');};
+  if(navigator.share)navigator.share({title:'한 판 더! 바나나런',text:msg}).then(()=>done('✓ 공유됨')).catch(err=>{if(err&&err.name==='AbortError'){shareBusy=false;return;}copy();});
+  else copy();} // share button is never dead: sheet -> clipboard -> honest failure label, and double-taps cannot stack sheets
+function cycleSkin(){let changed=false;for(let i=1;i<=SKINS.length;i++){const ni=(profile.skin+i)%SKINS.length;if(skinUnlocked(ni)){profile.skin=ni;saveProfile();changed=true;break;}}
+  if(changed){SFX.item();vibe(18);burst(W/2,1136,'#ffd94d',24,300);return true;}return false;}
 cv.addEventListener('pointerdown',e=>{audio();const p=toGame(e);
   if(drag&&state==='play'&&!paused&&!choosing&&e.pointerId!==drag.id){ // second thumb = dash, primary drag keeps steering
     if(activePointers.size>=2)return; // palm / third contact must not spend another dash
@@ -520,24 +528,25 @@ cv.addEventListener('pointerdown',e=>{audio();const p=toGame(e);
     else if(p.y>=528&&p.y<=582&&p.x>=109&&p.x<=273){settings.sens=settings.sens===0.95?1.28:settings.sens===1.28?1.6:0.95;saveSettings();}
     else if(p.y>=528&&p.y<=582&&p.x>=284&&p.x<=448){settings.shake=!settings.shake;saveSettings();}
     else if(p.y>=528&&p.y<=582&&p.x>=453&&p.x<=617){settings.haptics=!settings.haptics;saveSettings();if(settings.haptics)vibe(18);}
-    else if(p.y>=586&&p.y<=638&&p.x>=109&&p.x<=273){settings.mode=(settings.mode+1)%3;saveSettings();vibe(18);}
-    else if(p.y>=586&&p.y<=638&&p.x>=284&&p.x<=448){settings.cb=!settings.cb;saveSettings();vibe(18);}
-    else if(p.y>=586&&p.y<=638&&p.x>=453&&p.x<=617){settings.calm=!settings.calm;saveSettings();vibe(18);}
+    else if(p.y>=586&&p.y<=636&&p.x>=109&&p.x<=273){settings.mode=(settings.mode+1)%3;saveSettings();vibe(18);}
+    else if(p.y>=586&&p.y<=636&&p.x>=284&&p.x<=448){settings.cb=!settings.cb;saveSettings();vibe(18);}
+    else if(p.y>=586&&p.y<=636&&p.x>=453&&p.x<=617){settings.calm=!settings.calm;saveSettings();vibe(18);}
     else if(p.x>=240&&p.x<=480&&p.y>=1038&&p.y<=1106){setMuted(!muted);}
     return;}
   if(state!=='play'){
     if(state==='over'&&performance.now()-overAt>800&&p.x>=96&&p.x<=344&&p.y>=1048&&p.y<=1136){state='title';clearInput();return;}
-    if(state==='over'&&p.x>=376&&p.x<=624&&p.y>=1048&&p.y<=1136&&performance.now()-overAt>800){const msg='🍌 한 판 더! 바나나런\n생존 '+fmtTime(survive)+' · 등급 '+grade()+' · 점수 '+Math.floor(score)+'\n아슬아슬 '+runNear+'회 · 최고 연속 ×'+runMaxNear+' · 코인 '+coins+'개\n너도 한 판 더 달려봐!';const done=()=>{shareMsgT=2.2;vibe(20);};if(navigator.share){navigator.share({title:'한 판 더! 바나나런',text:msg}).then(done).catch(()=>{});}else if(navigator.clipboard){navigator.clipboard.writeText(msg).then(done).catch(()=>{shareMsgT=2.2;});}else shareMsgT=2.2;return;}
+    if(state==='over'&&p.x>=376&&p.x<=624&&p.y>=1048&&p.y<=1136&&performance.now()-overAt>800){shareResult();return;}
     if(state==='over'&&!revived&&p.x>=156&&p.x<=564&&p.y>=829&&p.y<=919&&performance.now()-overAt>800){revive();beginDrag(e,p,true);return;} // hit box = pulse-max face (400×88 ×1.02), still clear of stats panel (ends 824) and 다시 (starts 924)
     if(state==='title'){
       const note=m=>{titleMsg=m;titleMsgT=2.6;SFX.item();vibe(14);};
+      if(saveRecovered&&p.x>=190&&p.x<=530&&p.y>=334&&p.y<=366){saveRecovered=false;SFX.item();vibe(14);return;} // recovered chip dismisses instead of sitting dead
+      if(p.x>=70&&p.x<=650&&p.y>=1184&&p.y<=1272){note('🎯 '+missions.map(missionTxt).join(' · '));return;} // summary panel answers with full mission targets
       if(p.x>=24&&p.x<=356&&p.y>=232&&p.y<=276){const nx=ACH.find(a=>!achDone.includes(a.id));note(nx?'🏅 다음 업적 · '+nx.txt+' (+20코인)':'🏅 업적 전부 완료!');return;}
       if(p.x>=364&&p.x<=696&&p.y>=232&&p.y<=276){note(dailyDone?'📅 오늘 도전 완료 · 내일 새 도전':'📅 '+dailyGoal.txt+' · 보상 30코인');return;}
       if(p.x>=150&&p.x<=570&&p.y>=284&&p.y<=324){settings.mode=(settings.mode+1)%3;saveSettings();note('🎄 난이도 · '+mode().name);return;}
       const chipMsgs=['👆 드래그로 이동 · 두 손가락 대시','⭐ 별은 실드 · 공격 상쇄','🍬 캔디는 반격 · 적 격추','⛄ 눈친구는 코인 수집 · 눈덩이'];
       for(let i=0;i<4;i++){const cx0=16+i*174;if(p.x>=cx0&&p.x<=cx0+166&&p.y>=850&&p.y<=896){note(chipMsgs[i]);return;}}
-      if(p.x>=150&&p.x<=570&&p.y>=1102&&p.y<=1174){let changed=false;for(let i=1;i<=SKINS.length;i++){const ni=(profile.skin+i)%SKINS.length;if(skinUnlocked(ni)){profile.skin=ni;saveProfile();changed=true;break;}}
-        if(changed){SFX.item();vibe(18);burst(W/2,1136,'#ffd94d',24,300);}else{const nx=SKINS.find(sk=>profile.coins<sk.need);note(nx?'🍌 '+nx.name+' · 코인 '+nx.need+'개부터':'🍌 스킨 전부 해금!');}return;}}
+      if(p.x>=150&&p.x<=570&&p.y>=1102&&p.y<=1174){if(!cycleSkin()){const nx=SKINS.find(sk=>profile.coins<sk.need);note(nx?'🍌 '+nx.name+' · 코인 '+nx.need+'개부터':'🍌 스킨 전부 해금!');}return;}}
     if(p.x>=163&&p.x<=557&&p.y>=924&&p.y<=1040&&(state!=='over'||performance.now()-overAt>800)){start();beginDrag(e,p,true);} return; // hit box = pulse-max face (380×112 ×1.035): the pulsing edge used to be visible but dead; clear of chips (896), revive (919), title/share (1048), skin (1102)
   }
   if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){setMuted(!muted);return;}
@@ -564,6 +573,13 @@ cv.addEventListener('pointerup',e=>releasePointer(e,true));
 cv.addEventListener('pointercancel',e=>releasePointer(e,false));
 cv.addEventListener('lostpointercapture',e=>releasePointer(e,false));
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='Shift'&&!e.repeat)tryDash();
+  if(!e.repeat&&(e.key==='m'||e.key==='M')&&(state==='play'||paused)){audio();setMuted(!muted);return;}
+  if(!e.repeat&&state==='title'&&(e.key==='d'||e.key==='D')){audio();settings.mode=(settings.mode+1)%3;saveSettings();titleMsg='🎄 난이도 · '+mode().name;titleMsgT=2.6;return;}
+  if(!e.repeat&&state==='title'&&(e.key==='s'||e.key==='S')){audio();if(!cycleSkin()){const nx=SKINS.find(sk=>profile.coins<sk.need);titleMsg=nx?'🍌 '+nx.name+' · 코인 '+nx.need+'개부터':'🍌 스킨 전부 해금!';titleMsgT=2.6;}return;}
+  if(!e.repeat&&state==='over'&&performance.now()-overAt>800){audio();
+    if((e.key==='r'||e.key==='R')&&!revived){revive();return;}
+    if(e.key==='t'||e.key==='T'){state='title';clearInput();return;}
+    if(e.key==='s'||e.key==='S'){shareResult();return;}}
   if(choosing&&!e.repeat&&['1','2','3'].includes(e.key)){audio();pickUpgrade(Number(e.key)-1);return;}
   if((e.key==='p'||e.key==='P'||e.key==='Escape')&&state==='play'&&!choosing){if(paused){audio();paused=false;resumeT=.75;last=performance.now();}else{paused=true;clearInput();}}
   if((e.key===' '||e.key==='Enter')&&state!=='play'&&!e.repeat&&(state!=='over'||performance.now()-overAt>800))start();
@@ -1184,11 +1200,12 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h
 const OUT='rgba(64,32,14,.94)'; // warm chocolate outline, cookie-style
 let lastBox=null; // most recent candy box: text() auto-fits inside it
 function candyShape(x,y,w,h,r,top,mid,bottom,edge,ow,accent){lastBox={x,y,w,h};ctx.save();
-  ctx.fillStyle=edge;rr(x,y+Math.max(4,h*.11),w,h,r);ctx.fill(); // bottom edge = thickness
-  const g=ctx.createLinearGradient(0,y,0,y+h);
+  const lip=Math.min(Math.max(4,h*.11),Math.max(3,h*.22)),faceH=h-lip; // thickness lives INSIDE the declared box: the old lip spilled below y+h and overlapped the next button (pause stack, revive/again, toggle rows)
+  ctx.fillStyle=edge;rr(x,y+lip,w,faceH,r);ctx.fill(); // bottom edge = thickness, total bounds exactly y..y+h
+  const g=ctx.createLinearGradient(0,y,0,y+faceH);
   g.addColorStop(0,top);g.addColorStop(.55,mid||top);g.addColorStop(1,bottom||mid||top);
-  ctx.fillStyle=g;rr(x,y,w,h,r);ctx.fill();
-  ctx.save();rr(x,y,w,h,r);ctx.clip();
+  ctx.fillStyle=g;rr(x,y,w,faceH,r);ctx.fill();
+  ctx.save();rr(x,y,w,faceH,r);ctx.clip();
   ctx.fillStyle='rgba(255,255,255,.15)';ctx.beginPath(); // jelly gloss
   ctx.ellipse(x+w/2,y+Math.min(h*.16,30),w*.42,Math.min(Math.max(7,h*.20),26),0,0,TAU);ctx.fill();
   ctx.fillStyle='rgba(255,255,255,.07)';ctx.beginPath();
@@ -1197,9 +1214,9 @@ function candyShape(x,y,w,h,r,top,mid,bottom,edge,ow,accent){lastBox={x,y,w,h};c
     for(let i=0;i<Math.floor(w/64);i++){ctx.save();ctx.translate(x+26+i*64+((i*37)%23),y+h-13-((i*13)%7));
       ctx.rotate(i*1.1);ctx.fillStyle=sp[i%5];rr(-7,-2.6,14,5.2,2.6);ctx.fill();ctx.restore();}}
   ctx.restore();
-  ctx.strokeStyle=OUT;ctx.lineWidth=ow||4;ctx.lineJoin='round';rr(x,y,w,h,r);ctx.stroke();
+  ctx.strokeStyle=OUT;ctx.lineWidth=ow||4;ctx.lineJoin='round';rr(x,y,w,faceH,r);ctx.stroke();
   ctx.strokeStyle=accent||'rgba(255,255,255,.55)';ctx.lineWidth=2;
-  rr(x+3.5,y+3.5,w-7,h-7,Math.max(4,r-3));ctx.stroke();ctx.restore();}
+  rr(x+3.5,y+3.5,w-7,Math.max(6,faceH-7),Math.max(4,r-3));ctx.stroke();ctx.restore();}
 function candyBtn(x,y,w,h,r,cols){candyShape(x,y,w,h,r,cols[0],cols[1],cols[2],cols[3],5);}
 function candyChip(x,y,w,h,r,fill,accent){candyShape(x,y,w,h,r,fill,fill,fill,'rgba(43,18,54,.88)',3.4,accent);}
 function panel(x,y,w,h,r,fill,stroke){
@@ -2075,9 +2092,9 @@ function drawHUD(){
   {const _im=art('item_clock');if(_im){ctx.drawImage(_im,346,30,32,32);text(fmtTime(survive),430,47,30,'#ffd94d','center',900);}else text('⏱ '+fmtTime(survive),418,46,30,'#ffd94d','center',900);}
   text(Math.floor(dist)+'m ×'+(gameSpeed()/300).toFixed(1),418,80,24,'#fff','center',700);
   ctx.restore();
-  const hn=Math.max(3,lives),_hImg=art('hud_heart');for(let i=0;i<hn;i++){ctx.save();ctx.translate(620-(hn-1-i)*24,52);
-    if(_hImg){ctx.globalAlpha=i<lives?1:.25;ctx.drawImage(_hImg,-15,-15,30,30);ctx.globalAlpha=1;}
-    else{ctx.scale(.5,.5);ctx.fillStyle=i<lives?'#ff4d6d':'rgba(255,255,255,.25)';
+  const hn=Math.max(3,lives),_hImg=art('hud_heart');for(let i=0;i<hn;i++){ctx.save();ctx.translate(622-(hn-1-i)*25.5,52); // 25px hearts on 25.5px centres: five lives fit 509..635 without touching each other, time panel (ends 502) or mute (648)
+    if(_hImg){ctx.globalAlpha=i<lives?1:.25;ctx.drawImage(_hImg,-12.5,-12.5,25,25);ctx.globalAlpha=1;}
+    else{ctx.scale(.36,.36);ctx.fillStyle=i<lives?'#ff4d6d':'rgba(255,255,255,.25)';
     ctx.beginPath();ctx.moveTo(0,26);ctx.bezierCurveTo(-38,0,-26,-30,-10,-30);
     ctx.bezierCurveTo(-2,-30,0,-23,0,-16);ctx.bezierCurveTo(0,-23,2,-30,10,-30);
     ctx.bezierCurveTo(26,-30,38,0,0,26);ctx.fill();
@@ -2192,15 +2209,16 @@ function drawTitle(){
   {const sk=art(['player_santa','player_rudolph','player_mint','player_gold'][profile.skin]||'player_santa');
    if(sk)ctx.drawImage(sk,166,1108,58,58);else text('🍌',194,1138,32,'#ffe9a8');
    text(curSkin().name+' · 탭해서 교체',394,1139,26,'#ffe9a8','center',800);}
-  // summary block: missions / best record / profile
-  if(titleMsgT>0)text(titleMsg,W/2,1200,22,'#ffe9a8','center',800);else text('🎯 '+missions.map(m=>(m.k==='near'?'아슬':m.k==='item'?'아이템':'격추')+' '+Math.min(m.done,m.n)+'/'+m.n).join(' · '),W/2,1200,21,'#cfe2ff','center',700);
-  if(best>0)text('최고 '+fmtTime(bestTime)+' · '+best+'점',W/2,1228,25,'#ffd94d','center',800);
-  else text('아직 기록이 없어요 — 첫 도전!',W/2,1228,23,'#ffd94d','center',800);
+  // summary block: missions / best record / profile — one panel, no bare text, tap answers with full targets
+  panel(70,1184,580,88,24,'rgba(44,28,96,.88)','#ffd94d');
+  if(titleMsgT>0)text(titleMsg,W/2,1197,22,'#ffe9a8','center',800);else text('🎯 '+missions.map(m=>(m.k==='near'?'아슬':m.k==='item'?'아이템':'격추')+' '+Math.min(m.done,m.n)+'/'+m.n).join(' · '),W/2,1197,21,'#cfe2ff','center',700);
+  if(best>0)text('최고 '+fmtTime(bestTime)+' · '+best+'점',W/2,1220,25,'#ffd94d','center',800);
+  else text('아직 기록이 없어요 — 첫 도전!',W/2,1220,23,'#ffd94d','center',800);
   if(profile.runs>0){const _t1=profile.runs+'판 · ',_t2=' '+profile.coins+' · '+mode().name,_w1=textW(_t1,21,700),_w2=textW(_t2,21,700),_iw=24,_tot=_w1+_iw+_w2;let _x=W/2-_tot/2;
-    text(_t1,_x,1255,21,'#bdefff','left',700,_w1+30);_x+=_w1;
-    {const _im=art('hud_coin');if(_im)ctx.drawImage(_im,_x,1243,24,24);else text('🪙',_x+12,1255,20,'#ffe9a8');}
-    _x+=_iw;text(_t2,_x,1255,21,'#bdefff','left',700,_w2+30);}
-  else text(mode().name,W/2,1255,21,'#bdefff','center',700);
+    text(_t1,_x,1244,21,'#bdefff','left',700,_w1+30);_x+=_w1;
+    {const _im=art('hud_coin');if(_im)ctx.drawImage(_im,_x,1232,24,24);else text('🪙',_x+12,1244,20,'#ffe9a8');}
+    _x+=_iw;text(_t2,_x,1244,21,'#bdefff','left',700,_w2+30);}
+  else text(mode().name,W/2,1244,21,'#bdefff','center',700);
 }function draw(){
   ctx.setTransform(renderScale,0,0,renderScale,0,0);
   ctx.save();
@@ -2472,7 +2490,7 @@ function drawTitle(){
     text('⏸ 일시정지',W/2,430,64,'#fff','center',900);
     text(fmtTime(survive)+' · '+Math.floor(score)+'점',W/2,500,30,'#bdefff','center',700);
     [['감도 '+(settings.sens===0.95?'낮음':settings.sens===1.28?'보통':'높음'),191],['흔들림 '+(settings.shake?'켬':'끔'),366],['진동 '+(settings.haptics?'켬':'끔'),535]].forEach((c,i)=>{candyChip(c[1]-82,528,164,54,27,['#38b6e8','#ff8fab','#34c759'][i],'#fff');text(c[0],c[1],557,25,'#fff','center',800);});
-    [['난이도 '+mode().name,191],['색약 '+(settings.cb?'켬':'끔'),366],['번쩍임 '+(settings.calm?'끔':'켬'),535]].forEach((c,i)=>{candyChip(c[1]-82,586,164,52,26,['#ffb703','#a06cd5','#ff7a6b'][i],'#fff');text(c[0],c[1],614,22,'#fff','center',800);});
+    [['난이도 '+mode().name,191],['색약 '+(settings.cb?'켬':'끔'),366],['번쩍임 '+(settings.calm?'끔':'켬'),535]].forEach((c,i)=>{candyChip(c[1]-82,586,164,50,25,['#ffb703','#a06cd5','#ff7a6b'][i],'#fff');text(c[0],c[1],612,22,'#fff','center',800);});
      [['▶  계속',695,['#ff9e7a','#f43f35','#c81e1e','#7a0f0f']],['↻  처음부터',820,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']],['🏠  타이틀로',945,['#ffb3d9','#ff5c9e','#d6336c','#7a1440']]].forEach(b=>{
       candyBtn(W/2-210,b[1]-58,420,116,58,b[2]);
       text(b[0],W/2,b[1]+4,42,'#fff','center',900);});
@@ -2514,7 +2532,7 @@ function drawTitle(){
     candyBtn(96,1048,248,88,44,['#ffb3d9','#ff5c9e','#d6336c','#7a1440']);
     text('🏠 타이틀',220,1094,34,'#fff','center',900);
     candyBtn(376,1048,248,88,44,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']);
-    text(shareMsgT>0?'✓ 복사됨':'📣 공유',500,1094,34,'#fff','center',900);
+    text(shareMsgT>0?shareMsgTxt:'📣 공유',500,1094,34,'#fff','center',900);
   }
 }
 
@@ -2850,7 +2868,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     banner={txt:'💎 코어 균열!',sub:'약점 4번이면 왕이 경직돼 발사가 멈춰요',t:9};freezeDemo=true;}
   if(demo==='over'||demo==='nextgoal'){lives=0;survive=132;score=5200;dist=1840;kills=23;runNear=41;runMaxNear=9;coins=86;runMaxCoin=12;runFever=3;revived=true;deathCause='고드름에 맞았어요';gameOver();}
   window.__demo={items:()=>items.map(i=>({kind:i.kind,x:Math.round(i.x),y:Math.round(i.y),safe:!!i.safe})),state:()=>state,score:()=>Math.floor(score),dash:()=>({dashCd,peelCharge,tapArmed:!!lastTapInfo}),
-    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData},ghost:ghostBest?ghostBest.length:null}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,settings:{...settings},skin:profile.skin,titleMsg,lives,revived,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
+    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData},ghost:ghostBest?ghostBest.length:null}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,settings:{...settings},skin:profile.skin,titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
 }
 </script>
 </body>
