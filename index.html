@@ -1707,7 +1707,12 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* buddy snowball toss: a telegraphed wind-up, then a homing snowball that stuns one non-boss enemy.
      It gives the companion an active rescue role even when the banana has no counter-fire candy. */
   if(buddyWind>0){buddyWind-=dt;
-    if(!buddyTarget||buddyTarget.dead||buddyTarget.slipT>0||buddyTarget.stunT>0||buddyTarget.wakeT>0||!enemies.includes(buddyTarget)){buddyWind=0;buddyTarget=null;buddyThrowT=3;}
+    /* a target that slips past the banana during the .45s wind-up is no
+       longer a threat (it cannot fire or touch from below the pass line):
+       the toss used to chase it down-road and stun it for +60 anyway.
+       Cancel like a dead/CC'd target; the in-flight check below is the
+       same guard for a target that passes after the throw. */
+    if(!buddyTarget||buddyTarget.dead||buddyTarget.slipT>0||buddyTarget.stunT>0||buddyTarget.wakeT>0||buddyTarget.y>P.y+90||!enemies.includes(buddyTarget)){buddyWind=0;buddyTarget=null;buddyThrowT=3;}
     else if(buddyWind<=0){const dx=buddyTarget.x-buddy.x,dy=buddyTarget.y-buddy.y,d=Math.hypot(dx,dy)||1;
       buddyShots.push({x:buddy.x+42,y:buddy.y-42,vx:dx/d*680,vy:dy/d*680,target:buddyTarget,t:2.6});
       buddyTarget=null;buddyThrowT=14;beep(880,.16,'triangle',.07,440);}}
@@ -1717,12 +1722,12 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       if(cands.length){buddyTarget=cands[0];buddyWind=.45;popup(buddy.x,buddy.y-104,'⛄ 눈덩이 준비!','#bdefff',false);}
       else buddyThrowT=2;}}
   buddyShots=buddyShots.filter(bs=>{bs.t-=dt;
-    if(bs.target&&!bs.target.dead&&enemies.includes(bs.target)){const dx=bs.target.x-bs.x,dy=bs.target.y-bs.y,d=Math.hypot(dx,dy)||1;
+    if(bs.target&&!bs.target.dead&&bs.target.y<=P.y+90&&enemies.includes(bs.target)){const dx=bs.target.x-bs.x,dy=bs.target.y-bs.y,d=Math.hypot(dx,dy)||1; // no homing after the pass line either: the snowball flies straight and expires
       const bk2=1-Math.exp(-7*dt);bs.vx+=(dx/d*680-bs.vx)*bk2;bs.vy+=(dy/d*680-bs.vy)*bk2;}
     bs.px=bs.x;bs.py=bs.y;bs.x+=bs.vx*dt;bs.y+=bs.vy*dt;
     if(Math.random()<.75*quality*pf)parts.push({x:bs.x+rnd(-8,8),y:bs.y+rnd(-8,8),vx:rnd(-35,35),vy:rnd(35,95),t:rnd(.25,.45),r:rnd(2,4),col:'rgba(255,255,255,.95)'});
     const e=bs.target;
-    if(e&&enemies.includes(e)&&!e.dead&&!(e.slipT>0)&&!(e.stunT>0)&&!(e.wakeT>0)&&segDist(bs.px-e.x,bs.py-e.y,bs.x-e.x,bs.y-e.y,0,0)<46){e.stunT=1.5; /* a target removed by the revive safe-zone filter is no longer in the world: the in-flight snowball used to stun that ghost for +60 */ /* target stunned after launch: no second +60 and no shortening a longer stun to 1.5s; target entered wake grace after launch: the snowball passes through instead of farming the regrog */e.fire=Math.max(e.fire,1.9);e.flash=.14;
+    if(e&&enemies.includes(e)&&!e.dead&&!(e.slipT>0)&&!(e.stunT>0)&&!(e.wakeT>0)&&e.y<=P.y+90&&segDist(bs.px-e.x,bs.py-e.y,bs.x-e.x,bs.y-e.y,0,0)<46){e.stunT=1.5; /* a target removed by the revive safe-zone filter is no longer in the world: the in-flight snowball used to stun that ghost for +60 */ /* target stunned after launch: no second +60 and no shortening a longer stun to 1.5s; target entered wake grace after launch: the snowball passes through instead of farming the regrog */e.fire=Math.max(e.fire,1.9);e.flash=.14;
       /* the stun still rescues, but the +60/fever pays for a companion proc
          while a shot could actually hit you: during revive/return invuln
          or airborne on a pad the buddy farmed it with no risk on the road,
