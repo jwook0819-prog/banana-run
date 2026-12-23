@@ -1274,7 +1274,7 @@ function hurt(x,y,cause){
   if(invuln>0)return;dashBufferT=0;dashBufferTap=null;
   {const dx=x-P.x,dy=y-P.y;hitAng=Math.hypot(dx,dy)>8?Math.atan2(dy,dx):-Math.PI/2;hitDirT=.95;hitShield=shield>0;}
   if(shield>0){ // item shield cancels the attack + clears every projectile
-    shield--;pressure=Math.max(.78,pressure-.05);hitstop=Math.max(hitstop,.055);nearChain=0;invuln=1.2;flash=.35;vibe(30);
+    shield--;pressure=Math.max(.78,pressure-.05);hitstop=Math.max(hitstop,.055);nearChain=0;noHurtT=0;cleanLv=0;invuln=1.2;flash=.35;vibe(30); // a shield-absorbed hit is still a hit: it used to keep the no-hit streak (and the >28s pressure ramp) running, so clean bonuses farmed through repeated shield blocks
     burst(P.x,P.y,'#7ee2ff',26,340);
     const cleared=shots.length;shots.forEach(s=>burst(s.x,s.y,'#bdefff',4,140));shots=[];
     const conv=cleared*20;score+=conv;addFever(Math.min(30,cleared*3));waves.push({x:P.x,y:P.y,r:52,t:.55});
