@@ -275,7 +275,7 @@ const dailyProgress=()=>Math.max(0,_dailyCounters()[dailyGoal.k]-dailyBase[daily
 function checkDaily(){if(dailyDone||state!=='play'||dailyProgress()<dailyGoal.n)return;refreshDaily(true);if(dailyDone||dailyProgress()<dailyGoal.n)return;dailyDone=true;store.set('bananaDailyDone',dailyKey);score+=1000;profile.coins+=30;saveProfile();setBanner('📅 도전 완료! +1000 🪙+30','보상 코인 30개 · 내일 새 도전이 와요',2.4,2);burst(P.x,P.y,'#57e6a9',46,430);SFX.item();vibe(60);}
 /* achievements: persistent milestones, +20 coins each — long-term goals beyond one run */
 const ACH=[{id:'first',txt:'첫 달리기',ok:()=>profile.runs+(runsCounted?0:((survive||0)>=5?1:0))>=1},
-{id:'run10',txt:'10판 달리기',ok:()=>profile.runs>=10},
+{id:'run10',txt:'10판 달리기',ok:()=>profile.runs+(runsCounted?0:((survive||0)>=5?1:0))>=10}, /* like 'first' (and kill/time, which count the unsettled slice): profile.runs only banks at settle, so the 10th run itself never unlocked this in play — it paid silently behind the result screen instead of popping at 5s */
 {id:'surv60',txt:'60초 생존',ok:()=>Math.max(bestTime,survive||0)>=60},
 {id:'surv120',txt:'120초 생존',ok:()=>Math.max(bestTime,survive||0)>=120},
 {id:'coin200',txt:'코인 200개',ok:()=>profile.coins>=200},
