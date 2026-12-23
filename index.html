@@ -473,7 +473,7 @@ function reset(){
 function start(){applyPendingSync(true);audio();reset();state='play';SFX.start(); // a new run takes deferred cross-tab settings (difficulty included) before reset locks runMode
   if(!(isLocalDemo()))claimStreakBanner();}
 const isLocalDemo=()=>(location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname))&&new URLSearchParams(location.search).has('demo');
-function revive(){if(state!=='over'||revived)return;revived=true;lives=1;pressure=.75;noHurtT=0;shield=Math.max(shield,1);invuln=2.5;reviveT=2.5;hurtT=0;dashCd=0;dashReadyT=.55;peelCharge=Math.max(peelCharge,1);
+function revive(){if(state!=='over'||revived)return;revived=true;dailyReward=0; /* the result line already named an unseen daily reward (loop 375): keeping it queued announced the same 🪙30 again on the post-revive result, as if it had paid twice */lives=1;pressure=.75;noHurtT=0;shield=Math.max(shield,1);invuln=2.5;reviveT=2.5;hurtT=0;dashCd=0;dashReadyT=.55;peelCharge=Math.max(peelCharge,1);
   /* revive safe zone: shots/enemies were cleared, but icicle strike zones, a rolling snowball,
      a candy gate, blizzard wind, pending spawns and a close boss could still kill the 1-life
      banana the frame invincibility ended. Clear/delay everything that can reach the revive spot. */
