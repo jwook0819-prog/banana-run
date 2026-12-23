@@ -1023,19 +1023,24 @@ function resultImageFile(type){try{
 function shareResult(){if(shareBusy)return;shareBusy=true;
   const msg='🍌 한 판 더! 바나나런\n생존 '+fmtTime(survive)+' · 등급 '+grade()+' · '+MODES[runMode].name+' · 점수 '+Math.floor(score)+'\n아슬아슬 '+runNear+'회 · 최고 연속 ×'+runMaxNear+' · 코인 '+coins+'개\n너도 한 판 더 달려봐!';
   const done=txt=>{shareBusy=false;shareMsgTxt=txt;shareMsgT=2.2;vibe(20);};
-  const copy=()=>{const textOnly=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).then(()=>done('✓ 복사됨')).catch(()=>done('공유 실패'));else done('공유 실패');};
+  /* share/canShare/clipboard can also throw synchronously (bad data,
+     permission policy, a half-implemented WebView bridge) instead of
+     rejecting: the throw escaped the tap handler, shareBusy stayed true
+     and the share button was dead for the rest of the session. Every
+     dispatch path lands in done() either way. */
+  const copy=()=>{try{const textOnly=()=>{try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).then(()=>done('✓ 복사됨')).catch(()=>done('공유 실패'));else done('공유 실패');}catch(e){done('공유 실패');}};
     if(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem){
       const img=resultImageFile('image/png');
       if(img){try{navigator.clipboard.write([new ClipboardItem({'image/png':img,'text/plain':new Blob([msg],{type:'text/plain'})})])
         .then(()=>done('✓ 복사됨')).catch(()=>textOnly());return;}catch(e){}}}
-    textOnly();};
-  const shareText=()=>{if(!navigator.share){copy();return;}
-    navigator.share({title:'한 판 더! 바나나런',text:msg}).then(()=>done('✓ 공유됨')).catch(err=>{if(err&&err.name==='AbortError'){shareBusy=false;return;}copy();});};
-  const file=navigator.share&&navigator.canShare?resultImageFile():null;
+    textOnly();}catch(e){done('공유 실패');}};
+  const shareText=()=>{try{if(!navigator.share){copy();return;}
+    navigator.share({title:'한 판 더! 바나나런',text:msg}).then(()=>done('✓ 공유됨')).catch(err=>{if(err&&err.name==='AbortError'){shareBusy=false;return;}copy();});}catch(e){copy();}};
+  try{const file=navigator.share&&navigator.canShare?resultImageFile():null;
   if(file&&navigator.canShare({files:[file]}))
     navigator.share({title:'한 판 더! 바나나런',text:msg,files:[file]}).then(()=>done('✓ 공유됨'))
       .catch(err=>{if(err&&err.name==='AbortError'){shareBusy=false;return;}shareText();});
-  else shareText();} // share button is never dead, and double-taps cannot stack sheets
+  else shareText();}catch(e){shareText();}} // share button is never dead, and double-taps cannot stack sheets
 let skinView=profile.skin,skinPopup=false,skinPopupMsg='',infoPopup=null; // info chips open a real panel (achievements/daily/missions), never a far-away note that looks dead // one character button under start opens the front-view select popup; the main art stays uncovered until then
 /* returning to the title must clear the finished run's stage: enemies,
    items, shots and event hazards used to freeze on top of the central
