@@ -647,7 +647,7 @@ function shortTxt(t){if(!t)return t;let r=String(t)
   .replace(/아슬아슬/g,'아슬').replace(/아이템 믹스/g,'믹스').replace(/격추 체인/g,'격추')
   .replace(/대시 충전/g,'대시↑').replace(/피버 충전/g,'피버↑').replace(/안전권/g,'안전')
   .replace(/점수 ×/g,'×').replace(/ · 코인/g,' 🪙').replace(/코인 \+/g,'🪙+')
-  .replace(/막판 마무리/g,'막판').replace(/대시 \+60/g,'대시+60').replace(/ · 대시↑/g,'').replace(/!{2,}/g,'!').replace(/\s+/g,' ').trim();
+  .replace(/막판 마무리/g,'막판').replace(/대시 \+60/g,'대시+60').replace(/점프 패드/g,'점프패드').replace(/!{2,}/g,'!').replace(/\s+/g,' ').trim(); /* the old ' · 대시↑' strip silently deleted every cooldown-refund label the claiming popups appended (wind/strike/last-call/mix/grade/overcharge): the dash refilled with no notice, while the converted +60 form showed. After the compressions above every claiming label fits the 22 cap ('믹스 ×10! +1800 · 대시↑' is exactly 22); 점프패드 compression keeps the longest overcharge label inside too */
   if(r.length>22){let cut=21;const c=r.charCodeAt(cut-1);if(c>=0xD800&&c<=0xDBFF)cut--;r=r.slice(0,cut)+'…';} /* never split an emoji surrogate pair at the cut: a lone high surrogate renders as a broken glyph */
   return r;}
 function shortSub(t){if(!t)return t;let r=shortTxt(t);if(r.length>18)r=r.split('·')[0].trim();if(r.length>20)r=r.slice(0,19)+'…';return r;}
