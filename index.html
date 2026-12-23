@@ -1109,7 +1109,8 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
       else if(k==='arrowup'||k==='arrowdown'||k==='w'||k==='s'){skinView=(skinView+2)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
       else if(k==='enter'||k===' ')pickSkin(skinView);
       else if(['1','2','3','4','np1','np2','np3','np4'].includes(k))pickSkin(Number(k.slice(-1))-1); // upgrade cards take 1-3 as direct picks, but the four character cards swallowed 1-4 with no response — same direct pick here (locked stays open with its coin condition, via pickSkin)
-      else if(k==='m')setMuted(!muted);} // mute is a global shortcut (title/play/pause/result/choice all answer it, F fullscreen already works here too): the modal branch used to swallow M with no response at all, so the popup was the one screen where sound could not be toggled
+      else if(k==='m')setMuted(!muted);
+      else if(k==='p'){skinPopupMsg='캐릭터를 골라줘';vibe(12);}} // mute is a global shortcut (title/play/pause/result/choice all answer it, F fullscreen already works here too): the modal branch used to swallow M with no response at all, so the popup was the one screen where sound could not be toggled; P (pause attempt) answers with the pick prompt like a choice does
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();return;}
   if(state==='title'&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright'||k==='w'||k==='a')){audio();padUsed=true;moveTitleFocus(k==='arrowup'||k==='w'?'u':k==='arrowdown'?'d':k==='arrowleft'||k==='a'?'l':'r');SFX.item();vibe(10);e.preventDefault();return;} // W/A join title focus too: D/S keep their difficulty/skin shortcuts below, so those two were the only WASD keys still dead here
   if(state==='title'&&titleChoice>=0&&!e.repeat&&(k==='enter'||k===' ')){activateTitle(titleChoice);e.preventDefault();return;}
@@ -1154,6 +1155,14 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
      sitting dead. Skin/info popups already handled Escape above. */
   if(!e.repeat&&k==='escape'&&(choosing||state==='title'||state==='over')){audio();backKey();e.preventDefault();return;}
   if(!e.repeat&&k==='p'&&choosing){audio();chooseMsgT=1.6;vibe(12);return;}
+  /* R/T are restart/title on the result screen, but in pause — which has
+     the same two buttons — they sat dead; P pauses/resumes in play but
+     sat dead on title/result. Same keys, same answers everywhere. */
+  if(!e.repeat&&state==='play'&&paused&&(k==='r'||k==='t')){audio();activatePause(k==='r'?8:9);return;}
+  if(!e.repeat&&k==='p'&&(state==='title'||state==='over')){audio();
+    if(state==='title'){titleMsg='▶ 시작하기를 눌러줘';titleMsgT=1.6;vibe(12);}
+    else if(performance.now()-overAt<=800)vibe(12);
+    else{shareMsgTxt='버튼을 눌러줘';shareMsgT=1.6;vibe(12);}return;}
   if(!e.repeat&&(k==='p'||k==='escape')&&state==='play'&&!choosing){if(paused){audio();paused=false;resumeT=.75;last=performance.now();}else{paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
     clearInput();}} // holding P/Esc toggles once, not at key-repeat rate
   if((k===' '||k==='enter')&&state!=='play'&&!skinPopup&&!infoPopup&&!e.repeat&&(state!=='over'||performance.now()-overAt>800))start();
