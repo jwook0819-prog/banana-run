@@ -848,7 +848,15 @@ function pollPad(){
   padRef=gp;
   if(!gp){padX=padY=0;padPrev=[];padStickDir='';return;} // disconnect must not strand menu-stick direction: reconnecting while holding the same tilt fires a fresh step
   const ax=gp.axes||[],dz=v=>Math.abs(v||0)<.18?0:clamp(v,-1,1);
-  let sx=dz(ax[0]),sy=dz(ax[1]);
+  /* the right stick used to be dead. On a standard-mapping pad it steers
+     and navigates exactly like the left one; whichever stick is tilted
+     farther wins, so resting a thumb on one cannot fight the other.
+     Non-standard pads are excluded because axes 2/3 may be triggers
+     resting at -1 there, which would steer forever. */
+  const std=gp.mapping==='standard';
+  const lx=dz(ax[0]),ly=dz(ax[1]),rx0=std?dz(ax[2]):0,ry0=std?dz(ax[3]):0;
+  const useRight=Math.hypot(rx0,ry0)>Math.hypot(lx,ly);
+  let sx=useRight?rx0:lx,sy=useRight?ry0:ly;
   const btn=i=>!!(gp.buttons&&gp.buttons[i]&&gp.buttons[i].pressed);
   if(btn(14))sx=-1;else if(btn(15))sx=1;
   if(btn(12))sy=-1;else if(btn(13))sy=1;
@@ -856,7 +864,7 @@ function pollPad(){
   padX=sx;padY=sy;
   // analog stick also navigates menus (skin popup / upgrade cards), not just the dpad:
   // flick = one step, hold = repeat after a pause, like every console menu
-  const rx=ax[0]||0,ry=ax[1]||0,nowP=performance.now();
+  const rx=useRight?(ax[2]||0):(ax[0]||0),ry=useRight?(ax[3]||0):(ax[1]||0),nowP=performance.now();
   const sdir=Math.max(Math.abs(rx),Math.abs(ry))<.55?'':(Math.abs(rx)>=Math.abs(ry)?(rx<0?'l':'r'):(ry<0?'u':'d'));
   let sFire=false;
   if(sdir!==padStickDir){padStickDir=sdir;if(sdir){sFire=true;padStickNext=nowP+380;}}
