@@ -2437,9 +2437,17 @@ function drawEnemy(e){
        straight down (vx*.25 drift), but the aim line pointed at the banana
        like a crow/bat aimed shot — dodging off the shown line could move
        INTO the real drop lane. Point the same dashed line along the drop. */
-    const baseA=e.type==='owl'?Math.atan2(1,e.vx*.25/320):Math.atan2(P.y-e.y,P.x-e.x),spread=e.type==='boss'?.62:e.type==='snowman'?.26:0;
-    for(const off of(spread?[-spread,0,spread]:[0])){ctx.beginPath();ctx.moveTo(e.x,e.y+30);
-      ctx.lineTo(e.x+Math.cos(baseA+off)*330,e.y+30+Math.sin(baseA+off)*330);ctx.stroke();}
+    const baseA=e.type==='owl'?Math.atan2(1,e.vx*.25/320):Math.atan2(P.y-e.y,P.x-e.x),spread=e.type==='snowman'?.26:0;
+    /* boss telegraph must bound the real volley: one aimed shot plus a fan
+       centred straight down (5 shots, 7 under 35% hp, .30 rad apart). The
+       old ±.62 cone around the aim line hid the low-hp outer fan shots
+       (±.90) and shifted the fan toward the banana. Same three dashed
+       lines, now the aimed shot and the fan's two outer edges. */
+    const angles=e.type==='boss'?(()=>{const n=e.hp<e.maxHp*.35?7:5,edge=(n-1)/2*.30,wob=Math.sin(t*1.7)*.12;
+      return[baseA,Math.PI/2-edge+wob,Math.PI/2+edge+wob];})()
+      :(spread?[baseA-spread,baseA,baseA+spread]:[baseA]);
+    for(const a of angles){ctx.beginPath();ctx.moveTo(e.x,e.y+30);
+      ctx.lineTo(e.x+Math.cos(a)*330,e.y+30+Math.sin(a)*330);ctx.stroke();}
     ctx.setLineDash([]);
     ctx.globalAlpha=1;text('!',e.x,e.y-78,42,'#ff5a5a','center',900);ctx.restore();}
   if(state==='play'&&e.volleyWait&&e.y>40&&e.y<P.y-120){ctx.save();ctx.globalAlpha=settings.calm?.95:.72+.28*Math.sin(t*10);
