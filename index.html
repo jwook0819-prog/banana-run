@@ -467,7 +467,15 @@ addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JS
   else if(e.key==='bananaDailyBest'&&plainObj(v)){refreshDaily(true);
     if(v.day===dailyKey){const incoming=Math.min(dailyGoal.n,safeInt(v.n,0,0,100000));
       dailyBest=Math.max(dailyBest,incoming);
-      if(dailyBest>incoming)store.set('bananaDailyBest',{day:dailyKey,n:dailyBest});}}
+      if(dailyBest>incoming)store.set('bananaDailyBest',{day:dailyKey,n:dailyBest});}
+    else if(dailyBest>0){const dn=s=>{const[a,b,c]=s.split('-').map(Number);return a*372+b*31+c;};
+      /* a stale tab's yesterday (or dateless) best could likewise sit in
+         storage under this tab's today best: the merge only ran for a
+         same-day value, so closing before the next improvement reloaded
+         '오늘 최고' as 0. Write today's best back — but never over a
+         future-dated value, which is another clock's today. */
+      if(!(typeof v.day==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(v.day)&&dn(v.day)>dn(dailyKey)))
+        store.set('bananaDailyBest',{day:dailyKey,n:dailyBest});}}
   else if(e.key==='bananaMuted'){const mv=safeBool(v,muted);
     if(state==='play')pendingSync.muted=mv;else muted=mv;}
   else if(e.key==='bananaSettings'&&plainObj(v)){
