@@ -103,7 +103,7 @@ const curSkin=()=>SKINS[profile.skin];
 let fever=0,feverT=0,revived=false,newBest=false,newBestTime=false;
 /* daily challenge: one date-seeded goal per day, reward once — a reason to come back tomorrow */
 const _today=new Date(),dailyKey=_today.getFullYear()+'-'+(_today.getMonth()+1)+'-'+_today.getDate();
-const DAILY_GOALS=[{k:'survive',n:75,txt:'75초 생존하기'},{k:'near',n:15,txt:'아슬아슬 15회'},{k:'coin',n:40,txt:'코인 40개 모으기'},{k:'kill',n:12,txt:'적 12기 격추하기'},{k:'survive',n:90,txt:'90초 생존하기'},{k:'near',n:20,txt:'아슬아슬 20회'}];
+const DAILY_GOALS=[{k:'survive',n:75,txt:'75초 생존'},{k:'near',n:15,txt:'아슬 15회'},{k:'coin',n:40,txt:'코인 40개'},{k:'kill',n:12,txt:'격추 12기'},{k:'survive',n:90,txt:'90초 생존'},{k:'near',n:20,txt:'아슬 20회'}];
 const dailyGoal=DAILY_GOALS[[...dailyKey].reduce((a,c)=>a+c.charCodeAt(0),0)%DAILY_GOALS.length];
 let dailyDone=store.get('bananaDailyDone','')===dailyKey;
 /* daily streak: playing on consecutive days grows a flame and pays coins once a day */
@@ -225,6 +225,45 @@ function deathTip(){const c=deathCause;
   if(c.includes('왕')||c.includes('눈사람'))return'💡 탄막 빈틈에 머물기!';
   if(c.includes('트리'))return'💡 점선 링 트리만 위험!';
   return'💡 별 실드 챙기기!';}
+/* run settlement: quitting to title / restarting from pause / dying after a revive
+   must bank exactly the unbanked slice of this run — never lose it, never double-count.
+   settledTime/settledKills are the already-banked baseline; revive keeps them. */
+function settleRun(){if(!Number.isFinite(survive))return;
+  if(state==='play')checkDaily();
+  const t=Math.floor(survive),dt2=Math.max(0,t-settledTime),dk=Math.max(0,(kills||0)-settledKills);
+  if(!countedRun||dt2>0||dk>0){if(!runsCounted&&t>=5){profile.runs++;runsCounted=true;}countedRun=true;
+    profile.time+=dt2;profile.kills+=dk;settledTime=t;settledKills=kills||0;saveProfile();}
+  checkAch();
+  if(Math.floor(score)>best){best=Math.floor(score);store.set('bananaDashBest',best);}
+  if(survive>bestTime){bestTime=survive;store.set('bananaDashBestTime',bestTime);
+    if(ghostRec.length>8){ghostBest=ghostRec;store.set('bananaGhost',ghostBest);}}}
+function gameOver(){clearInput();const prevBest=best,prevBestTime=bestTime;settleRun();
+  state='over';overAt=performance.now();SFX.over();score=Math.floor(score);
+  newBest=score>prevBest;newBestTime=survive>prevBestTime;}
+function setBanner(txt,sub,t,prio){prio=prio||1;txt=shortTxt(txt);sub=shortSub(sub);const b={txt,sub,t,prio};
+  // banner priority: hazard warnings (blizzard/icicle/boss/snowball) must never be buried by a
+  // celebratory banner firing the same second, and a reward banner queued behind a hazard
+  // still gets shown after it instead of vanishing. Queue holds one, higher priority wins.
+  if(!banner||prio>=(banner.prio||0)||banner.t<=.35){banner=b;return;}
+  if(!bannerQ||prio>bannerQ.prio)bannerQ=b;}
+function burst(x,y,col,n,sp){n=Math.max(3,Math.round((n||14)*quality));for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(40,sp||260);
+  parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:rnd(.35,.8),r:rnd(2,6),col});}}
+
+/* ---------- difficulty: endless survival, speed rises continuously with time ---------- */
+const diff=()=>Math.min(1,survive/mode().pace);
+const overdrive=()=>survive<210?0:Math.min(6,Math.floor((survive-210)/30)+1); // late-game overdrive: diff() caps at ~150s and base speed asymptotes, so past S grade the run used to plateau — every 30s from 210s adds a stage (world speed, shot speed, fire/spawn tempo) while the fairness caps still bound density
+const gameSpeed=()=>(820-520*Math.exp(-survive/78)+overdrive()*16)*mode().speed;
+const fmtTime=sec=>{sec=Math.floor(sec);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');};
+
+/* ---------- spawning ---------- */
+function spawnEnemy(){
+  const roll=Math.random();
+  const type=survive>40&&roll<.14&&enemies.filter(e=>e.type==='owl').length<1?'owl':survive>48&&roll<.28&&enemies.filter(e=>e.type==='penguin').length<1?'penguin':survive>25&&roll<.46&&enemies.filter(e=>e.type==='snowman').length<2?'snowman':(survive>55&&roll<.70?'bat':'crow');
+  const fromLeft=Math.random()<.5;
+  // spawn telegraph: mark the entry lane 0.65s ahead so nothing pops in unread —
+  // the player plans around the next arrival instead of reacting to a surprise
+  pendingSpawns.push({type,fromLeft,x:type==='owl'?(fromLeft?-70:W+70):rnd(90,W-90),y:type==='owl'?rnd(300,520):-70,t:.65});
+}
 function makeEnemy(p){
   const type=p.type,fromLeft=p.fromLeft;
   const pat=type==='crow'?'sweep':type==='bat'?'dive':type==='owl'?'cross':type==='penguin'?'slide':'turret';
@@ -233,6 +272,22 @@ function makeEnemy(p){
     vx:type==='owl'?(fromLeft?1:-1)*rnd(300,380):type==='penguin'?(fromLeft?1:-1)*rnd(250,330):type==='bat'?rnd(-120,120):rnd(-40,40),vy:type==='owl'?55:(type==='snowman'?150:type==='bat'?300:type==='penguin'?205:250)*(1+.55*diff())+gameSpeed()*.22,
     ph:rnd(0,TAU),fire:type==='penguin'?999:(survive<7?(7-survive)+rnd(.25,1.15):rnd(1.1,2.0)),t:0,flash:0,diving:0,homeX:0}); // no enemy fire during the safe opening; first shots are staggered, never simultaneous
 }
+/* short text rule: popup/banner copy is cut at the source so pills stay small */
+function shortTxt(t){if(!t)return t;let r=String(t)
+  .replace(/아슬아슬/g,'아슬').replace(/아이템 믹스/g,'믹스').replace(/격추 체인/g,'격추')
+  .replace(/대시 충전/g,'대시↑').replace(/피버 충전/g,'피버↑').replace(/안전권/g,'안전')
+  .replace(/점수 ×/g,'×').replace(/ · 코인/g,' 🪙').replace(/코인 \+/g,'🪙+')
+  .replace(/!{2,}/g,'!').replace(/\s+/g,' ').trim();
+  if(r.length>26)r=r.slice(0,25)+'…';
+  return r;}
+function shortSub(t){if(!t)return t;let r=shortTxt(t);if(r.length>18)r=r.split('·')[0].trim();if(r.length>20)r=r.slice(0,19)+'…';return r;}
+function popup(x,y,txt,col,big){txt=shortTxt(txt);if(!txt)return;const half=Math.min(340,txt.length*(big?19:13)+52),px=clamp(x,half,W-half);
+  const dup=pops.find(p=>p.base===txt&&p.t>.45);if(dup){dup.n=(dup.n||1)+1;dup.t=1;dup.big=dup.big||!!big;return;}
+  let py=y;for(let i=0;i<6&&pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-py)<46);i++)py-=48;
+  if(py<452){py=y;for(let i=0;i<6&&pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-py)<46);i++)py+=48;}
+  if(Math.abs(px-P.x)<130&&py>P.y-168&&py<P.y+70)py=P.y-186; // popup box never sits on the banana
+  pops.push({x:px,y:py,txt,base:txt,col:col||'#fff',big:!!big,t:1.15,n:1});
+  if(pops.length>4)pops.splice(0,pops.length-4);}
 /* core-drop lane guarantee, shared by every heart/star/candy source: boss candy,
    resupply and boss rewards used to bypass the safe-lane rule and could land in a
    tree lane, unreachable for the whole descent. Preferred x wins when it is safe. */
@@ -244,7 +299,7 @@ function safeDropX(preferred){let bestX=clamp(preferred==null?rnd(80,W-80):prefe
   return bestX;}
 function dropCore(kind,x,y,ph){items.push({kind,x:safeDropX(x),y,r:30,ph:ph||0,safe:true});}
 function spawnBoss(){bossLv++;boss={type:'boss',pat:'boss',x:W/2,y:-90,hp:26+bossLv*10,maxHp:26+bossLv*10,vx:120,vy:150,ph:0,fire:1.6,t:0,flash:0,diving:0,homeX:W/2,candyT:2,retreat:false};
- enemies.push(boss);dropCore('candy',W/2,-40,0);setBanner('👑 눈사람 왕 등장!','캔디 반격! 배 보석 약점은 피해 2배 · 36초 뒤 물러나요',2.4,3);beep(196,.5,'sawtooth',.12,-60);vibe(60);}
+ enemies.push(boss);dropCore('candy',W/2,-40,0);setBanner('👑 눈사람 왕 등장!','캔디 반격! 약점 2배',2.4,3);beep(196,.5,'sawtooth',.12,-60);vibe(60);}
 function spawnObstacle(){
   let x=rnd(80,W-80);
   // never let a stray tree plug the tree-wall gap the game just told the player to use
@@ -1996,7 +2051,7 @@ function drawHUD(){
     ctx.strokeStyle='#c4b5fd';ctx.lineCap='round';ctx.beginPath();ctx.arc(P.x,P.y,88,-Math.PI/2,-Math.PI/2+TAU*fp);ctx.stroke();ctx.lineCap='butt';
     text('🪷×'+stillLv,P.x,P.y+112,24,'#ede9fe','center',900);}
   // fever as a slim bottom bar so the top HUD stays readable in a bullet storm
-  {const fy=H-34;ctx.save();ctx.globalAlpha=feverT>0?1:calmAlpha;candyChip(90,fy,W-180,26,13,'rgba(90,60,160,.90)','#ffd94d');
+  {const fy=H-44;ctx.save();ctx.globalAlpha=feverT>0?1:calmAlpha;candyChip(90,fy,W-180,26,13,'rgba(90,60,160,.90)','#ffd94d');
    const fEnd=feverT>0&&feverT<1.5;ctx.fillStyle=fEnd?'#ff5a5a':feverT>0?'#ff9f1a':'#ffd94d';const fw=(W-192)*clamp(feverT>0?feverT/8:fever/100,0,1);
    if(fw>4){rr(96,fy+4,fw,18,9);ctx.fill();}
    text(fEnd?'⏳ 피버 끝!':feverT>0?'🔥 피버 '+feverT.toFixed(1)+'초 ×2':'피버 '+Math.floor(fever)+'%',W/2,fy+14,19,feverT>0?'#4a2a00':'#ffe9a8','center',900);ctx.restore();}
@@ -2266,11 +2321,11 @@ function draw(){
     ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill();});
   ctx.globalAlpha=1;
   pops.forEach(p=>{const label=p.txt+(p.n>1?' ×'+p.n:''),size=p.big?29:23;
-    const pw=Math.min(W-32,textW(label,size,800)+44);
+    const pw=Math.min(W-32,textW(label,size,800)+88);
     const cx=clamp(p.x,pw/2+12,W-pw/2-12);
     ctx.save();ctx.globalAlpha=Math.min(1,p.t*1.8)*.85;
     candyChip(cx-pw/2,p.y-size*.72,pw,size*1.44,size*.72,'rgba(90,60,160,.92)','#ffe9a8');ctx.restore();
-    ctx.globalAlpha=Math.min(1,p.t*1.8);text(label,cx,p.y,size,p.col,'center',800,pw-30);});
+    ctx.globalAlpha=Math.min(1,p.t*1.8);text(label,cx,p.y,size,p.col,'center',800,pw-60);});
   ctx.globalAlpha=1;
   if(flash>0){ctx.fillStyle='rgba(255,70,70,'+(flash*((settings.calm||REDUCED)?.08:.45))+')';ctx.fillRect(0,0,W,H);} // calm-flash: hit feedback stays, full-screen strobe goes
   if(hitDirT>0&&state==='play'){const a=clamp(hitDirT/.95,0,1),col=hitShield?'126,226,255':'255,70,70';
@@ -2318,10 +2373,10 @@ function draw(){
   if(banner&&state==='play'&&!paused&&!choosing){const a=clamp(banner.t,0,1);
     ctx.globalAlpha=a*.60;panel(132,296,W-264,88,24,'rgba(150,80,200,.62)','rgba(255,217,77,.65)');ctx.globalAlpha=a;
     text(banner.txt,W/2,330,banner.txt.length>15?33:37,'#ffd94d','center',900);
-    text(banner.sub,W/2,364,banner.sub.length>30?19:21,'#fff','center',700);ctx.globalAlpha=1;
+    text(shortSub(banner.sub),W/2,364,21,'#fff','center',700);ctx.globalAlpha=1;
 }
 
-  if(perfNoticeT>0&&state==='play'&&!paused&&!choosing){ctx.save();ctx.globalAlpha=clamp(perfNoticeT,0,1);candyChip(W/2-196,1192,392,46,23,'rgba(90,60,160,.92)','#7ee2ff');text('⚙ 해상도 '+Math.round(perfScale*100)+'%',W/2,1217,22,'#bdefff','center',800);ctx.restore();}
+  if(perfNoticeT>0&&state==='play'&&!paused&&!choosing){ctx.save();ctx.globalAlpha=clamp(perfNoticeT,0,1);candyChip(W/2-196,1182,392,46,23,'rgba(90,60,160,.92)','#7ee2ff');text('⚙ 해상도 '+Math.round(perfScale*100)+'%',W/2,1207,22,'#bdefff','center',800);ctx.restore();}
   if(resumeT>0&&state==='play'){ctx.fillStyle='rgba(43,18,74,.38)';ctx.fillRect(0,0,W,H);text('준비…',W/2,600,72,'#ffd94d','center',900);text('곧 다시 달려요',W/2,664,30,'#fff','center',700);}
   if(state==='title'){
     ctx.fillStyle='rgba(64,28,96,.22)';ctx.fillRect(0,0,W,H);
@@ -2361,8 +2416,8 @@ function draw(){
   }
   if(state==='over'){
     ctx.fillStyle='rgba(64,28,96,.50)';ctx.fillRect(0,0,W,H);
-    text('게임 오버',W/2,286,84,'#fff','center',900);
-    ctx.save();ctx.translate(W/2,356);ctx.rotate(-.06);candyBtn(-92,-34,184,68,34,['#ffe45c','#ffb703','#e8890c','#8a4d00']);text(grade()+'등급',0,2,38,'#5b3200','center',900);ctx.restore();
+    text('게임 오버',W/2,270,84,'#fff','center',900);
+    ctx.save();ctx.translate(W/2,344);ctx.rotate(-.06);candyBtn(-92,-34,184,68,34,['#ffe45c','#ffb703','#e8890c','#8a4d00']);text(grade()+'등급',0,2,38,'#5b3200','center',900);ctx.restore();
     if(newBest||newBestTime)text('🏆 신기록!',W/2,404,30,'#ffd94d','center',900);
     
     panel(96,424,W-192,400,30,'#7b4bb7','#ffd94d');
@@ -2448,7 +2503,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
   if(demo==='snowball'){nextWind=9999;nextSnowball=9999;snowballs.push({x:480,y:600,r:56,rot:.6,ph:1,passed:false,warn:1});banner={txt:'☃️ 대형 눈덩이 굴러와요!',sub:'차선에서 벗어나거나 대시로 부수세요',t:9};freezeDemo=true;}
   if(demo==='gate'){nextWind=9999;nextGate=9999;gates.push({x:360,y:700,gap:228,ph:1,passed:false});banner={txt:'🍭 캔디 게이트!',sub:'초록 틈으로 통과하면 콤보 보너스',t:9};freezeDemo=true;}
   if(demo==='penguin'){nextWind=9999;nextGate=nextRing=nextSnowball=nextIce=nextSleigh=9999;enemies.push({type:'penguin',pat:'slide',x:290,y:650,hp:3,vx:300,vy:215,ph:0,fire:999,t:1,flash:0,diving:0,homeX:0});banner={txt:'🐧 펭귄 레이서 등장!',sub:'벽에 튕기며 미끄러져요 — 궤적을 피하세요',t:9};freezeDemo=true;}
-  if(demo==='hudmax'){nextWind=9999;survive=88;score=10716;dist=452;lives=1;shield=2;weapon=3;coins=45;coinChain=39;coinChainT=4;nearChain=6;nearT=4;killChain=6;killChainT=2;mixKinds=['star','candy'];mixT=8;ornaments=3;peelCharge=1;dashCd=0;feverT=6.2;banner={txt:'👑 눈사람 왕 등장!',sub:'캔디 반격! 배 보석 약점은 피해 2배 · 36초 뒤 물러나요',t:9,prio:3};popup(360,560,'🎯 격추 ×6 +900','#ffb3d9',true);popup(360,620,'⏰ 막판 마무리 ×2! +320 · 대시 충전','#ff4d6d',true);popup(360,680,'🔥 아슬 ×6 +550','#ffe9a8',true);freezeDemo=true;}
+  if(demo==='hudmax'){nextWind=9999;survive=88;score=10716;dist=452;lives=1;shield=2;weapon=3;coins=45;coinChain=39;coinChainT=4;nearChain=6;nearT=4;killChain=6;killChainT=2;mixKinds=['star','candy'];mixT=8;ornaments=3;peelCharge=1;dashCd=0;feverT=6.2;banner={txt:'👑 눈사람 왕 등장!',sub:'캔디 반격! 약점 2배',t:9,prio:3};popup(360,560,'🎯 격추 ×6 +900','#ffb3d9',true);popup(360,620,'⏰ 막판 마무리 ×2! +320 · 대시 충전','#ff4d6d',true);popup(360,680,'🔥 아슬 ×6 +550','#ffe9a8',true);freezeDemo=true;}
   if(demo==='boss'){spawnBoss();boss.y=470;boss.x=W/2;boss.hp=boss.maxHp-8;boss.coreN=2;boss.t=1;banner=null;enemies=[boss];items=[];shots=[];bullets=[];pops=[];nextWind=9999;freezeDemo=true;} // boss art check: face below the HUD, frozen
   if(demo==='bossretreat'||demo==='crisp'){spawnBoss();boss.y=240;boss.t=35.4;boss.hp=boss.maxHp-20;banner={txt:'👑 눈사람 왕 등장!',sub:'캔디를 먹고 반격! 못 잡으면 36초 뒤 물러나요',t:9};freezeDemo=false;}
   if(demo==='upgrade'){openUpgrade();}
