@@ -1775,7 +1775,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   shots=shots.filter(q=>!q.dead);
   /* bullets vs enemies / obstacles */
   for(const b of bullets){
-    for(const e of enemies){if(b.dead)break;if(b.hit&&b.hit.includes(e))continue;
+    for(const e of enemies){if(b.dead)break;if(e.dead)continue; /* a corpse killed earlier this same frame must not pay kills/score/drops again to the twin shot */if(b.hit&&b.hit.includes(e))continue;
       if(segDist((b.px==null?b.x:b.px)-(e.px==null?e.x:e.px),(b.py==null?b.y:b.py)-(e.py==null?e.y:e.py),b.x-e.x,b.y-e.y,0,0)<(e.type==='boss'?86:46)){if(b.pierce){b.hit.push(e);b.lock=null;b.pierceN=(b.pierceN||0)+1;
         /* pierce chain: the finale shot only pays extra when one bullet actually threads a second/third enemy — lining enemies up in the last half-second becomes a skill shot, not just a bigger bullet */
         if(b.pierceN>=2){const ppts=90+(b.pierceN-2)*70;score+=ppts;addFever(Math.min(14,6+(b.pierceN-2)*3));
@@ -1794,7 +1794,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
             /* last-call finish: cashing the crowd control in its final 0.5s (the red wake-up window) pays extra and refunds dash — waiting for the riskiest moment is a deliberate gamble, not just slow aim */const ccRemain=Math.max(e.stunT||0,e.slipT||0);if(ccRemain<=.5){lastCallLv++;const lpts=160+lastCallLv*80;score+=lpts;addFever(12);dashCd=0;dashReadyT=.55;hitstop=Math.max(hitstop,.07);waves.push({x:e.x,y:e.y,r:118,t:.6});popup(e.x,e.y-150,'⏰ 막판 마무리 ×'+lastCallLv+'! +'+lpts+' · 대시 충전','#ff4d6d',true);burst(e.x,e.y,'#ff4d6d',34,440);beep(1568+Math.min(lastCallLv,5)*147,.22,'triangle',.13,587);vibe(42);}}/* last-seconds extension: a kill while counter-fire is about to expire buys +0.8s, max 3 per candy activation — finishing the marked hp-1 target keeps the flow alive without letting twin streams sustain the weapon forever */if(e.type!=='boss'&&weapon>0&&weapon<=3&&weaponExtendN<3){weaponExtendN++;weapon=Math.min(4.5,weapon+.8);popup(e.x,e.y+64,'🍬 막판 연장 +0.8초 ('+weaponExtendN+'/3)','#ff9de2',true);beep(1568,.14,'triangle',.09,392);}if(killChain>=2&&e.type!=='boss')popup(e.x,e.y-58,'🎯 격추 체인 ×'+killChain+'  점수 ×'+kmult,'#ffb3d9',killChain>=3);if(e.type==='boss'){boss=null;hitstop=.12;shake=16;flash=.3;setBanner('👑 눈사람 왕 격추! +1500','하트와 실드를 떨어뜨렸어요',2.2,2);dropCore('heart',e.x-50,e.y+40,0);dropCore('star',e.x+50,e.y+40,2);items.push({kind:'gold',x:e.x,y:e.y+90,r:30,ph:1});shots=[];vibe(80);nextUpgrade=Math.max(nextUpgrade,survive+18);nextWind=Math.max(nextWind,survive+14);deferEventsAfterBoss();}
           popup(e.x,e.y,'+'+pts,'#ffd94d');burst(e.x,e.y,'#ffb347',24,340);SFX.boom();}}}
     for(const it of items){if(b.dead)break;
-      if(it.kind==='tree'&&segDist((b.px==null?b.x:b.px)-it.x,(b.py==null?b.y:b.py)-it.y,b.x-it.x,b.y-it.y,0,0)<48){if(!b.pierce)b.dead=true;it.dead=true;score+=40;
+      if(it.kind==='tree'&&!it.dead&&segDist((b.px==null?b.x:b.px)-it.x,(b.py==null?b.y:b.py)-it.y,b.x-it.x,b.y-it.y,0,0)<48){if(!b.pierce)b.dead=true;it.dead=true;score+=40; /* same-frame twin shots: a felled tree pays +40 once */
         popup(it.x,it.y,'+40','#a7f3c9');burst(it.x,it.y,'#57c785',18,280);SFX.boom();break;}}
   }
   bullets=bullets.filter(b=>!b.dead);enemies=enemies.filter(e=>!e.dead);items=items.filter(i=>!i.dead);
