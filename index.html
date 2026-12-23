@@ -1522,8 +1522,11 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
    else if(frontT>0&&!(invuln>0&&frontRaw)){frontGrace-=pdt;if(frontGrace<=0){frontT=0;frontLv=0;}}}
   /* no-dash focus: saving the dash for 12s pays an escalating bonus, so pure
      positioning is a real route instead of dashing at every threat. Dashing only
-     restarts the timer (the level survives); getting hit resets both. */
-  if(survive>=8&&dashT<=0){noDashT+=pdt;
+     restarts the timer (the level survives); getting hit resets both.
+     Only time when the dash is actually available counts: cooldown time is
+     not "saving" anything, and invulnerable/airborne time needs no escape.
+     The streak freezes (does not decay) through those windows. */
+  if(survive>=8&&dashT<=0&&dashCd<=0&&invuln<=0&&jumpT<=0){noDashT+=pdt;
     if(noDashT>=12){noDashT=0;noDashLv++;const pts=200+100*(noDashLv-1);score+=pts;addFever(10+Math.min(noDashLv,5));
       popup(clamp(P.x,190,W-190),Math.max(430,P.y-150),'🧘 노대시 집중 ×'+noDashLv+'! +'+pts,'#a7f3d0',true);
       burst(P.x,P.y-40,'#57e6a9',28,340);beep(523*Math.pow(2,Math.min(noDashLv,6)/6),.18,'triangle',.1,262);vibe(24);}}
