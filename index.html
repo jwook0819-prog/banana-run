@@ -1322,6 +1322,12 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(state!=='play')return;
 
   survive+=dt;if(!bossWarned&&!boss&&nextBoss-survive<=5&&nextBoss-survive>0){bossWarned=true;popup(W/2,360,'👑 곧 눈사람 왕! 캔디를 챙기세요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}const hazardBusy=windWarn>0||windT>0||strikes.length>0||snowballs.length>0||gates.length>0||!!wallGap; // major transitions wait out an active hazard event instead of stacking boss entry / upgrade return on top of blizzard push, icicle impacts, a snowball lane, a gate line or a tree wall: every timed event already waits 6s after the wall pattern (longer than the wall takes to pass), but the boss/upgrade clocks bypassed that spacing and could land mid-wall
+  /* a boss/upgrade due during a blizzard used to spawn the very frame the
+     wind ended: the countdown row is hidden behind the wind row, so the
+     transition arrived with no visible warning at all. Hold the due time
+     1s past the wind so the countdown row shows before it lands. Other
+     hazards keep the row visible as '곧' (below), so they need no grace. */
+  if(windWarn>0||windT>0){if(!boss&&survive>=nextBoss)nextBoss=survive+1;if(!choosing&&!boss&&survive>=nextUpgrade)nextUpgrade=survive+1;}
   if(survive>=nextBoss&&!boss&&!hazardBusy){nextBoss+=90;bossWarned=false;lastEvent=survive;spawnBoss();}if(!upgradeWarned&&!choosing&&!boss&&nextUpgrade-survive<=5&&nextUpgrade-survive>0){upgradeWarned=true;popup(W/2,360,'⬆️ 곧 강화 선택! 안전한 곳으로','#ffe9a8',true);beep(1319,.12,'triangle',.06,262);}if(survive>=nextUpgrade&&!choosing&&!boss&&!hazardBusy){openUpgrade();return;}dist+=speed*dt/46;score+=(dt*18+speed*dt*.10)*scoreMult*mode().score*(feverT>0?2:1)*(1+Math.min(nearChain,10)*.05);
   const ms=Math.floor(survive/30);
   if(ms>milestone){milestone=ms;setBanner(ms*30+'초 생존!','속도 ×'+(gameSpeed()/300).toFixed(1)+' — 계속 버티세요',1.6,1);beep(988,.18,'triangle',.12,220);}
@@ -2927,10 +2933,15 @@ function drawHUD(){
     infoBar(198,wy,324,windT>0?58:42,21,windWarn>0?'rgba(232,130,20,.90)':'rgba(28,150,205,.90)');
     text(windWarn>0?(windDir>0?'🌬 눈보라 →':'← 눈보라 🌬'):('역풍 '+Math.round(bp*100)+'%'),W/2,wy+22,24,'#fff','center',900);
     if(windT>0){ctx.fillStyle='rgba(255,255,255,.22)';rr(222,wy+40,276,7,3);ctx.fill();ctx.fillStyle='#7ee2ff';if(bp>.02){rr(222,wy+40,276*bp,7,3);ctx.fill();}}}
-  {const bl=nextBoss-survive;if(state==='play'&&!boss&&!windWarnRow&&bl>0&&bl<=10){
-    infoBar(198,222,324,42,21,'rgba(200,30,70,.90)');text('👑 왕 '+Math.ceil(bl)+'초',W/2,244,24,'#fff','center',900);}}
-  {const ul=nextUpgrade-survive;if(state==='play'&&!choosing&&!boss&&!windWarnRow&&ul>0&&ul<=10&&(nextBoss-survive>10||nextBoss-survive<=0)){
-    infoBar(218,222,284,42,21,'rgba(196,130,16,.90)');text('⬆ 강화 '+Math.ceil(ul)+'초',W/2,244,24,'#fff','center',900);}}
+  /* delayed transitions stay announced: when a hazard holds the boss or
+     upgrade past its due time the countdown used to vanish at zero and the
+     spawn landed unannounced the frame the hazard cleared. The same row
+     now reads '곧' until it actually lands; the boss row wins the slot so
+     the two rows never overlap. */
+  {const bl=nextBoss-survive;if(state==='play'&&!boss&&!windWarnRow&&bl<=10){
+    infoBar(198,222,324,42,21,'rgba(200,30,70,.90)');text('👑 왕 '+(bl>0?Math.ceil(bl)+'초':'곧'),W/2,244,24,'#fff','center',900);}}
+  {const ul=nextUpgrade-survive;if(state==='play'&&!choosing&&!boss&&!windWarnRow&&ul<=10&&nextBoss-survive>10){
+    infoBar(218,222,284,42,21,'rgba(196,130,16,.90)');text('⬆ 강화 '+(ul>0?Math.ceil(ul)+'초':'곧'),W/2,244,24,'#fff','center',900);}}
   if(lives===1&&state==='play'&&!REDUCED){const a=.08+.07*Math.sin(t*6);const lg=ctx.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.72);
     lg.addColorStop(0,'rgba(255,0,0,0)');lg.addColorStop(1,'rgba(255,40,40,'+a+')');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);}
   // slim fever bar, icon + number only
