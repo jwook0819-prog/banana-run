@@ -239,13 +239,15 @@ let _dailyCheckAt=0;
 /* progress baseline for a run that crosses midnight: dailyProgress reads
    this run's counters, so without a snapshot at rollover yesterday's
    survival/near-misses/coins/kills would complete today's challenge in
-   the first second of the new day. A fresh run resets the baseline. */
+   the first second of the new day. Snapshot in every state: dying before
+   midnight and reviving after it keeps the old counters, and the title
+   panel still reads them until a fresh run resets both. */
 let dailyBase={survive:0,near:0,coin:0,kill:0};
 const _dailyCounters=()=>({survive:Math.floor(survive||0),near:runNear||0,coin:coins||0,kill:kills||0});
 function refreshDaily(force){const now=performance.now();if(!force&&now-_dailyCheckAt<1000)return;_dailyCheckAt=now;
   const key=_dayKey(new Date());if(key===dailyKey)return;
   dailyKey=key;yestKey=_yestKey();dailyGoal=_goalFor(key);
-  dailyBase=state==='play'?_dailyCounters():{survive:0,near:0,coin:0,kill:0};
+  dailyBase=_dailyCounters();
   dailyDone=store.get('bananaDailyDone','')===key;
   streak=streakData.day===dailyKey||streakData.day===yestKey?streakData.n:0;}
 function claimStreak(){refreshDaily(true);if(streakData.day===dailyKey)return 0;
@@ -253,7 +255,10 @@ function claimStreak(){refreshDaily(true);if(streakData.day===dailyKey)return 0;
   streakData={day:dailyKey,n:streak};store.set('bananaStreak',streakData);
   const reward=Math.min(50,5+streak*5);profile.coins+=reward;saveProfile();return reward;}
 const dailyProgress=()=>Math.max(0,_dailyCounters()[dailyGoal.k]-dailyBase[dailyGoal.k]);
-function checkDaily(){refreshDaily();if(dailyDone||state!=='play'||dailyProgress()<dailyGoal.n)return;dailyDone=true;store.set('bananaDailyDone',dailyKey);score+=1000;profile.coins+=30;saveProfile();setBanner('📅 오늘의 도전 완료! +1000','보상 코인 30개 · 내일 새 도전이 와요',2.4,2);burst(P.x,P.y,'#57e6a9',46,430);SFX.item();vibe(60);}
+/* payout re-checks the date unthrottled: inside refreshDaily's 1s throttle
+   window just after midnight, yesterday's met goal must not pay out and
+   then leave today's challenge earnable on top of it. */
+function checkDaily(){if(dailyDone||state!=='play'||dailyProgress()<dailyGoal.n)return;refreshDaily(true);if(dailyDone||dailyProgress()<dailyGoal.n)return;dailyDone=true;store.set('bananaDailyDone',dailyKey);score+=1000;profile.coins+=30;saveProfile();setBanner('📅 오늘의 도전 완료! +1000','보상 코인 30개 · 내일 새 도전이 와요',2.4,2);burst(P.x,P.y,'#57e6a9',46,430);SFX.item();vibe(60);}
 /* achievements: persistent milestones, +20 coins each — long-term goals beyond one run */
 const ACH=[{id:'first',txt:'첫 달리기',ok:()=>profile.runs+(runsCounted?0:((survive||0)>=5?1:0))>=1},
 {id:'run10',txt:'10판 달리기',ok:()=>profile.runs>=10},
@@ -337,7 +342,7 @@ addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JS
   else if(e.key==='bananaStreak'&&plainObj(v)){
     /* a second tab claiming today's streak must retire this tab's stale
        copy, or starting here pays the attendance reward a second time */
-    refreshDaily();
+    refreshDaily(true);
     const day=typeof v.day==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(v.day)?v.day:'';
     if(day){const dn=s=>{const[a,b,c]=s.split('-').map(Number);return a*372+b*31+c;};
       const n=safeInt(v.n,0,0,36500);
