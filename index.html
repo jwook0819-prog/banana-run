@@ -1588,7 +1588,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* giant rolling snowball: telegraphed lane hazard, dash through to smash it */
   if(survive>=nextSnowball&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&snowballs.length<1){lastEvent=survive;nextSnowball=survive+rnd(23,31);
     snowballs.push({x:rnd(120,W-120),y:-120,r:36,rot:0,ph:rnd(0,TAU),warn:1});
-    setBanner('☃️ 대형 눈덩이 굴러와요!','차선에서 벗어나거나 대시로 부수세요',1.6,3);beep(262,.4,'sine',.1,-90);vibe(30);}
+    setBanner('☃️ 대형 눈덩이! 대시로 부수기','차선에서 벗어나거나 대시로 부수세요',1.6,3) /* counterplay lived in the never-rendered subtitle: dash-smash (+250) was undiscoverable from the warning */;beep(262,.4,'sine',.1,-90);vibe(30);}
   snowballs=snowballs.filter(sb=>{if(state!=='play')return true;const sbPrevY=sb.y;sb.y+=speed*1.04*dt;sb.r=Math.min(60,sb.r+7*dt);sb.rot+=dt*3.4;sb.warn=Math.max(0,sb.warn-dt);
     if(Math.random()<.6*quality*pf)parts.push({x:sb.x+rnd(-sb.r,sb.r),y:sb.y+sb.r*.7,vx:rnd(-70,70),vy:rnd(60,150),t:rnd(.3,.55),r:rnd(2,5),col:'rgba(255,255,255,.95)'});
     const d=segDist(sb.x-P.x,sbPrevY-P.y,sb.x-P.x,sb.y-P.y,0,0); // swept: a fast roll/dash cannot skip the smash-or-hurt circle between frames
@@ -1639,7 +1639,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     for(let i=0;i<n;i++){const tt=1.25+i*.28;let sx=i===0?clamp(P.x+rnd(-170,170),105,W-105):rnd(105,W-105);
       for(let k=0;k<6&&strikes.some(z=>Math.abs(z.x-sx)<150);k++)sx=rnd(105,W-105);
       strikes.push({x:sx,y:P.y-speed*.92*tt+rnd(-70,70),r:rnd(72,86),t:tt,hit:false,ph:rnd(0,TAU)});}
-    setBanner('🧊 고드름 낙하!','붉은 원 밖으로 나가세요',1.5,3);beep(1568,.3,'sine',.09,-700);vibe(26);}
+    setBanner('🧊 고드름! 붉은 원 밖으로','붉은 원 밖으로 나가세요',1.5,3);beep(1568,.3,'sine',.09,-700);vibe(26);}
   strikes=strikes.filter(st=>{if(state!=='play')return true;st.y+=speed*.92*dt;st.t-=dt;
     if(!st.hit&&st.t<=0){st.hit=true;const d=Math.hypot(P.x-st.x,P.y-st.y);
       burst(st.x,st.y,'#bdefff',30,380);burst(st.x,st.y,'#ffffff',18,300);shake=Math.max(shake,5);beep(1180,.22,'triangle',.1,-760);vibe(28);
@@ -1649,7 +1649,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(state!=='play')return; // a fatal hazard ends this substep: no movement, spawns, shots or pickups may score after settlement
   /* blizzard gust event: telegraphed sideways push the player must counter */
   if(survive>=nextWind&&survive-lastEvent>=6&&!boss&&!choosing&&windWarn<=0&&windT<=0){lastEvent=survive;nextWind=survive+rnd(30,42);windWarn=1.6;windDir=Math.random()<.5?-1:1;
-    setBanner(windDir>0?'🌬 눈보라 → 오른쪽!':'🌬 눈보라 ← 왼쪽!','반대쪽으로 1.4초 버티면 역풍 보너스!',1.6,3);beep(392,.35,'sine',.08,windDir*160);vibe(24);}
+    setBanner(windDir>0?'🌬 오른쪽 눈보라! 반대로 버티기':'🌬 왼쪽 눈보라! 반대로 버티기','반대쪽으로 1.4초 버티면 역풍 보너스!',1.6,3) /* headwind-brace condition was subtitle-only, so the bonus read as random */;beep(392,.35,'sine',.08,windDir*160);vibe(24);}
   const preWindX=P.x,preWindY=P.y; // swept segment must include the blizzard push below, not start after it
   if(windWarn>0){windWarn-=dt;if(windWarn<=0)windT=3.2;}
   else if(windT>0){windT-=dt;const push=(cocoaT>0?0:windDir*185)*dt;P.x=clamp(P.x+push,46,W-46);P.tx=clamp(P.tx+push,46,W-46);if(drag)drag.px=clamp(drag.px+push,46,W-46);
@@ -3926,7 +3926,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     popup(P.x,P.y-178,'💨 대시 소거 +15','#ffe9a8',false);
     banner={txt:'🧾 팝업 스택 정리!',sub:'동시 보너스가 겹치지 않고 줄을 서요 · 같은 건 ×n 합침',t:9};freezeDemo=true;}
   if(demo==='bannerq'){nextWind=9999;enemies=[];shots=[];bullets=[];pops=[];items=[];weapon=0;shield=1;P.x=P.tx=360;P.y=P.ty=1040;windT=2.2;windDir=1;
-    setBanner('🌬 눈보라 → 오른쪽!','반대쪽으로 1.4초 버티면 역풍 보너스!',9,3);
+    setBanner('🌬 오른쪽 눈보라! 반대로 버티기','반대쪽으로 1.4초 버티면 역풍 보너스!',9,3);
     setBanner('🔥 바나나 피버!','6초간 점수 2배',2,2);
     setBanner('30초 생존!','속도 ×1.8 — 계속 버티세요',1.6,1);
     popup(P.x,P.y-178,'🎳 스트라이크 +500 · 대시 충전','#ffd94d',true);
