@@ -609,7 +609,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       beep(1180+(.55-tt)*900,.09,'triangle',.055,180,earSide*.8);break;}} // directional danger ping: hear which side the truly-threatening shot comes from, once per shot
   if(jumpT>0){jumpT-=pdt;if(jumpT<=0){jumpT=0;const cleared=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<235).length;shots=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)>=235);let stunned=0;for(const e of enemies){if(e.type!=='boss'&&Math.hypot(e.x-P.x,e.y-P.y)<265&&!(e.stunT>0)){e.stunT=Math.max(e.stunT||0,1.6);stunned++;}}score+=cleared*25+stunned*80;addFever(8+stunned*4);waves.push({x:P.x,y:P.y,r:40,t:.55});popup(P.x,P.y-150,'💥 착지 충격파!'+(cleared?' 탄 '+cleared+'개 소거':'')+(stunned?' · 적 '+stunned+'기 기절 +'+(stunned*80):''),'#57e6a9',true);burst(P.x,P.y+40,'#ffffff',36,400);shake=Math.max(shake,6);beep(196,.25,'triangle',.14,-80);vibe(40);}}
   if(cocoaT>0){cocoaT-=pdt;addFever(2.4*pdt);if(Math.random()<.5*quality*ppf)parts.push({x:P.x+rnd(-30,30),y:P.y-rnd(40,80),vx:rnd(-18,18),vy:rnd(-90,-50),t:rnd(.5,.9),r:rnd(3,6),col:'rgba(255,190,120,.75)'});if(cocoaT<=0)popup(P.x,P.y-130,'☕ 따뜻함 끝','#ffbe78',false);}
-  if(twinT>0){twinT-=pdt;const ttx=clamp(W-P.x,74,W-74);twin.x+=(ttx-twin.x)*Math.min(1,pdt*7);twin.y+=(P.y-twin.y)*Math.min(1,pdt*7);if(twinT<=0)popup(twin.x,twin.y-90,'분신 사라짐','#c4b5fd',false);}
+  if(twinT>0){twinT-=pdt;const ttx=clamp(W-P.x,74,W-74);const tk=1-Math.exp(-7*pdt);twin.x+=(ttx-twin.x)*tk;twin.y+=(P.y-twin.y)*tk;if(twinT<=0)popup(twin.x,twin.y-90,'분신 사라짐','#c4b5fd',false);}
   if(dashT>0)dashT-=pdt;if(dashReadyT>0)dashReadyT-=pdt;if(dashBufferT>0&&dashCd<=0){const bt=dashBufferTap;dashBufferT=0;dashBufferTap=null;tryDash(bt);}if(dashBufferT>0){dashBufferT-=pdt;if(dashBufferT<=0)dashBufferTap=null;}if(dashCd>0){dashCd-=pdt;if(dashCd<=0){dashCd=0;if(dashBufferT>0){const bt=dashBufferTap;dashBufferT=0;dashBufferTap=null;tryDash(bt);}else{dashReadyT=.55;popup(P.x,P.y-150,'💨 대시 준비!','#ffe9a8',false);beep(1568,.09,'triangle',.045,392);}}} // dash-ready ping / buffered dash fires the instant cooldown ends
   if(nearChain>0){nearT-=pdt;if(nearT<=0){nearChain=0;}}
   if(threadCd>0)threadCd-=pdt;if(threadFxT>0)threadFxT-=pdt;threadPasses=threadPasses.filter(tp=>survive-tp.at<=.24); // threading: slip between two shots passing on both sides at once
@@ -809,11 +809,11 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       else buddyThrowT=2;}}
   buddyShots=buddyShots.filter(bs=>{bs.t-=dt;
     if(bs.target&&!bs.target.dead&&enemies.includes(bs.target)){const dx=bs.target.x-bs.x,dy=bs.target.y-bs.y,d=Math.hypot(dx,dy)||1;
-      bs.vx+=(dx/d*680-bs.vx)*Math.min(1,dt*7);bs.vy+=(dy/d*680-bs.vy)*Math.min(1,dt*7);}
-    bs.x+=bs.vx*dt;bs.y+=bs.vy*dt;
+      const bk2=1-Math.exp(-7*dt);bs.vx+=(dx/d*680-bs.vx)*bk2;bs.vy+=(dy/d*680-bs.vy)*bk2;}
+    bs.px=bs.x;bs.py=bs.y;bs.x+=bs.vx*dt;bs.y+=bs.vy*dt;
     if(Math.random()<.75*quality*pf)parts.push({x:bs.x+rnd(-8,8),y:bs.y+rnd(-8,8),vx:rnd(-35,35),vy:rnd(35,95),t:rnd(.25,.45),r:rnd(2,4),col:'rgba(255,255,255,.95)'});
     const e=bs.target;
-    if(e&&!e.dead&&!(e.slipT>0)&&Math.hypot(e.x-bs.x,e.y-bs.y)<46){e.stunT=1.5;e.fire=Math.max(e.fire,1.9);e.flash=.14;
+    if(e&&!e.dead&&!(e.slipT>0)&&segDist(bs.px-e.x,bs.py-e.y,bs.x-e.x,bs.y-e.y,0,0)<46){e.stunT=1.5;e.fire=Math.max(e.fire,1.9);e.flash=.14;
       score+=60;addFever(5);popup(e.x,e.y-92,'⛄ 눈친구 눈덩이! 기절 +60','#bdefff',true);
       burst(e.x,e.y,'#ffffff',30,360);burst(e.x,e.y,'#7ee2ff',18,280);beep(1180,.2,'triangle',.1,-520);vibe(26);return false;}
     return bs.t>0&&bs.x>-70&&bs.x<W+70&&bs.y>-90&&bs.y<H+70;});
@@ -861,9 +861,9 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   spawnI-=dt;if(spawnI<=0){spawnItem();spawnI=rnd(5,8)*pressure;} // struggling player gets help items sooner
 
   /* banana peels scroll with the road; enemies that step on one slip and stop attacking */
-  peels=peels.filter(pl=>{pl.y+=speed*.30*dt;pl.t-=dt;return pl.t>0&&pl.y<H+60;});
+  peels=peels.filter(pl=>{pl.px=pl.x;pl.py=pl.y;pl.y+=speed*.30*dt;pl.t-=dt;return pl.t>0&&pl.y<H+60;});
   for(const e of enemies){if(e.type==='boss'||e.slipT>0)continue;
-    const pl=peels.find(q=>Math.hypot(q.x-e.x,q.y-e.y)<58);
+    const pl=peels.find(q=>segDist((q.px==null?q.x:q.px)-e.x,(q.py==null?q.y:q.py)-e.y,q.x-e.x,q.y-e.y,0,0)<58);
     if(pl){peels.splice(peels.indexOf(pl),1);e.slipT=2.4;e.fire=Math.max(e.fire,2.4);score+=150;addFever(10);
       popup(e.x,e.y-90,'🍌 미끄덩! +150','#ffe9a8',true);burst(e.x,e.y,'#ffd94d',24,320);beep(900,.28,'sine',.12,-650);vibe(28);}}
   /* wake-up grace: a stunned/slipping enemy is safe to pass through, so the
@@ -881,7 +881,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     e.t+=dt;if(e.flash>0)e.flash-=dt;if(e.wakeT>0)e.wakeT-=dt;if(e.slipT>0){e.slipT-=dt;if(e.stunT>0)e.stunT-=dt;e.y+=speed*.55*dt;e.x+=Math.sin(e.t*16)*260*dt;e.x=clamp(e.x,50,W-50);if(e.slipT<=0&&(e.stunT||0)<=0)wakeEnemy(e);
       // peel chain: a slipping enemy that crashes into another enemy knocks it into a slip too — one peel can clear a whole pack
       for(const o of enemies){if(o===e||o.type==='boss'||o.slipT>0||o.chainSlipped||o.dead)continue;
-        if(Math.hypot(o.x-e.x,o.y-e.y)<64){o.chainSlipped=true;o.slipT=2.2;o.fire=Math.max(o.fire,2.2);score+=200;addFever(12);
+        if(segDist(e.px-o.x,e.py-o.y,e.x-o.x,e.y-o.y,0,0)<64){o.chainSlipped=true;o.slipT=2.2;o.fire=Math.max(o.fire,2.2);score+=200;addFever(12);
           popup(o.x,o.y-92,'🍌 미끄덩 연쇄! +200','#ffe9a8',true);burst(o.x,o.y,'#ffd94d',28,340);hitstop=Math.max(hitstop,.04);beep(1047,.26,'sine',.12,-700);vibe(30);}}
       return e.y<H+110;}
     if(e.stunT>0){e.stunT-=dt;if(e.stunT<=0&&!(e.slipT>0))wakeEnemy(e);e.y+=speed*.16*dt;e.x=clamp(e.x+Math.sin(e.t*13)*90*dt,50,W-50);
@@ -892,7 +892,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       if(e.knockX||e.knockY){e.x=clamp(e.x+e.knockX*dt,50,W-50);e.y+=e.knockY*dt;if(e.homeX)e.homeX=clamp(e.x,90,W-90);
         const kd=Math.exp(-2.2*dt);e.knockX*=kd;e.knockY*=kd;
         if(Math.hypot(e.knockX,e.knockY)>180)for(const o of enemies){if(o===e||o.type==='boss'||o.dead||o.slipT>0||o.stunT>0||o.bowlSeq===e.bowlSeq)continue;
-          if(Math.hypot(o.x-e.x,o.y-e.y)<64){o.bowlSeq=e.bowlSeq;o.bowlN=(e.bowlN||1)+1;o.stunT=Math.max(o.stunT||0,1.3);o.fire=Math.max(o.fire,1.5);o.flash=.16;
+          if(segDist(e.px-o.x,e.py-o.y,e.x-o.x,e.y-o.y,0,0)<64){o.bowlSeq=e.bowlSeq;o.bowlN=(e.bowlN||1)+1;o.stunT=Math.max(o.stunT||0,1.3);o.fire=Math.max(o.fire,1.5);o.flash=.16;
             o.knockX=e.knockX*.62;o.knockY=e.knockY*.62;if(o.homeX)o.homeX=clamp(o.x,90,W-90);
             const bpts=150+o.bowlN*70;score+=bpts;addFever(10);hitstop=Math.max(hitstop,.045);shake=Math.max(shake,6);
             waves.push({x:o.x,y:o.y,r:70,t:.5});burst(o.x,o.y,'#ffe9a8',30,380);
@@ -1028,7 +1028,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
        the road, so enemy fire that runs into it stops there. Hiding behind the
        enemy you just tackled (instead of only finishing it) turns crowd control
        into cover; chained blocks escalate, boss excluded. */
-    {const cover=enemies.find(e=>e.type!=='boss'&&!e.dead&&((e.stunT||0)>0||(e.slipT||0)>0||(e.wakeT||0)>0)&&Math.hypot(s.x-e.x,s.y-e.y)<44);
+    {const cover=enemies.find(e=>e.type!=='boss'&&!e.dead&&((e.stunT||0)>0||(e.slipT||0)>0||(e.wakeT||0)>0)&&segDist(prevX-(e.px==null?e.x:e.px),prevY-(e.py==null?e.y:e.py),s.x-e.x,s.y-e.y,0,0)<44);
      if(cover){cover.flash=Math.max(cover.flash||0,.12);ccShieldLv=ccShieldT>0?ccShieldLv+1:1;ccShieldT=2.5;
        const cpts=20+ccShieldLv*15;score+=cpts;addFever(3);
        waves.push({x:s.x,y:s.y,r:38,t:.45});burst(s.x,s.y,'#7ee2ff',16,300);
@@ -1040,7 +1040,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
           popup(P.x,P.y-178,'🧵 사이 통과! +180','#a7f3d0',true);burst(P.x-72,P.y,'#a7f3d0',16,300);burst(P.x+72,P.y,'#a7f3d0',16,300);
           beep(988,.16,'triangle',.1,494);setTimeout(()=>beep(1319,.18,'triangle',.09,330),55);vibe(24);}}}
     if(dashT>0&&d<82){score+=15;addFever(2);burst(s.x,s.y,'#ffe9a8',10,260);popup(s.x,s.y-34,'💨 대시 소거 +15','#ffe9a8',false);beep(1320,.08,'triangle',.06,420);return false;} // dashing through a shot grazes it away: escape becomes offense
-    if(twinT>0&&Math.hypot(s.x-twin.x,s.y-twin.y)<34){twinT=0;burst(twin.x,twin.y,'#c4b5fd',36,380);popup(twin.x,twin.y-90,'👥 분신이 대신 맞았어요!','#c4b5fd',true);hitstop=Math.max(hitstop,.05);beep(660,.25,'triangle',.12,-220);vibe(35);return false;}
+    if(twinT>0&&segDist(prevX-twin.x,prevY-twin.y,s.x-twin.x,s.y-twin.y,0,0)<34){twinT=0;burst(twin.x,twin.y,'#c4b5fd',36,380);popup(twin.x,twin.y-90,'👥 분신이 대신 맞았어요!','#c4b5fd',true);hitstop=Math.max(hitstop,.05);beep(660,.25,'triangle',.12,-220);vibe(35);return false;}
     if(d<29){hurt(s.x,s.y,s.kind==='ice'?'고드름에 맞았어요':'눈덩이에 맞았어요');return false;}
     if(!s.near&&d<92&&s.vy>0){s.near=true;nearChain++;nearT=5;runNear++;runMaxNear=Math.max(runMaxNear,nearChain);missionAdd('near');const perfect=d<58,clutch=lives===1&&shield<=0;addFever((perfect?18:12)*(clutch?2:1));if(clutch)popup(P.x,P.y-124,'💛 클러치! 피버 2배','#ffd7e2',true);const pts=(10+Math.min(nearChain,10)*5)*(perfect?2:1)*(feverT>0?2:1);if(perfect){slowT=Math.max(slowT,.28);popup(P.x+120,P.y-130,'퍼펙트 회피!','#ffd94d',true);}score+=pts;popup(P.x,P.y-84,'아슬아슬 ×'+nearChain+' +'+pts,'#bdefff',nearChain>=3);SFX.near(nearChain,perfect);vibe(12);if(nearChain%5===0)wavePending=true;}
     return s.y<H+50&&s.y>-80&&s.x>-60&&s.x<W+60;
