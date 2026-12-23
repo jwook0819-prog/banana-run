@@ -541,8 +541,16 @@ function setBanner(txt,sub,t,prio){prio=prio||1;
   // only real hazards and major rewards do, briefly and without a subtitle.
   if(prio<2)return;
   txt=shortTxt(txt);const b={txt,sub:'',t:Math.min(t||1.4,prio>=3?1.5:1.35),prio};
-  if(!banner||prio>(banner.prio||0)||banner.t<=.3){banner=b;return;}
-  if(prio>=3&&(!bannerQ||prio>bannerQ.prio))bannerQ=b;}
+  if(!banner||banner.t<=.3){banner=b;return;}
+  /* major rewards used to vanish behind any active banner: a century,
+     fever, daily/streak coin or boss-drop title landing during a hazard
+     warning was dropped outright, so the reward paid silently. One queue
+     slot now holds it — still one banner on screen at a time (density),
+     shown as soon as the current one ends. A hazard still preempts a
+     reward instantly, and the preempted reward resumes afterwards with
+     its remaining time instead of being lost. */
+  if(prio>(banner.prio||0)){if(!bannerQ)bannerQ=banner;banner=b;return;}
+  if(!bannerQ||prio>bannerQ.prio)bannerQ=b;}
 function burst(x,y,col,n,sp){if(parts.length>80)return;n=Math.max(2,Math.round((n||14)*quality*.36));for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(40,sp||260);
   parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:rnd(.3,.62),r:rnd(1.6,4.2),col});}}
 
