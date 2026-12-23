@@ -1475,13 +1475,14 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* edge runner: hugging a wall leaves half the escape directions, so staying there pays
      escalating bonuses every 2.5s. Leaving for >0.6s (or getting hit) resets the streak.
      Wind-forced edge time and airborne time do not count — it must be a chosen risk. */
-  {const es=survive>=8&&windT<=0&&jumpT<=0?(P.x<=118?-1:P.x>=W-118?1:0):0;
+  {const esRaw=survive>=8&&windT<=0&&jumpT<=0?(P.x<=118?-1:P.x>=W-118?1:0):0;
+   const es=invuln<=0?esRaw:0; // invulnerable time in the zone earns nothing: the risk must be real (streak freezes, grace does not decay, while still in the zone)
    if(es){edgeSide=es;edgeGrace=.6;edgeT+=pdt;
      if(Math.random()<.45*quality*ppf)parts.push({x:es<0?rnd(4,26):rnd(W-26,W-4),y:P.y+rnd(-70,70),vx:-es*rnd(30,90),vy:rnd(60,160),t:rnd(.3,.55),r:rnd(2,4.5),col:'rgba(255,217,77,.9)'});
      if(edgeT>=(edgeLv+1)*2.5){edgeLv++;const pts=120+80*(edgeLv-1);score+=pts;addFever(8+Math.min(edgeLv,5));
        popup(P.x,P.y-150,'🧱 가장자리 질주 ×'+edgeLv+'! +'+pts,'#ffd94d',true);
        burst(es<0?24:W-24,P.y,'#ffd94d',26,340);beep(784*Math.pow(2,Math.min(edgeLv,6)/6),.16,'triangle',.1,196);vibe(24);}}
-   else if(edgeT>0){edgeGrace-=pdt;if(edgeGrace<=0){edgeT=0;edgeLv=0;edgeSide=0;}}}
+   else if(edgeT>0&&!(invuln>0&&esRaw)){edgeGrace-=pdt;if(edgeGrace<=0){edgeT=0;edgeLv=0;edgeSide=0;}}}
   /* weave combo: darting from one outer third of the road to the other within 4s
      crosses every bullet lane, so alternating crossings pay escalating bonuses.
      Wind-forced crossings only re-anchor the side — chosen movement earns it. */
@@ -1489,7 +1490,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(weaveT>0){weaveT-=pdt;if(weaveT<=0)weaveChain=0;}
   {const wz=survive>=8&&jumpT<=0?(P.x<=225?-1:P.x>=W-225?1:0):0;
    if(wz&&wz!==weaveSide){
-     if(windT>0){weaveSide=wz;weaveT=4;}
+     if(windT>0||invuln>0){weaveSide=wz;weaveT=4;} // wind-forced or invulnerable crossings only re-anchor — no pay
      else if(weaveSide!==0&&weaveT>0){weaveChain++;weaveDir=wz;weaveFxT=.65;
        const pts=90+50*(Math.min(weaveChain,6)-1);score+=pts;addFever(7+Math.min(weaveChain,5));
        popup(clamp(P.x,175,W-175),P.y-168,(wz<0?'◀◀ ':'▶▶ ')+'위빙 ×'+weaveChain+' +'+pts,'#7ee2ff',true);
@@ -1499,13 +1500,14 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* frontline runner: pushing up toward incoming enemies cuts reaction time,
      so holding the front zone (y<=690) pays escalating bonuses every 2.5s.
      Airborne time does not count and getting hit resets it — chosen risk only. */
-  {const front=survive>=8&&jumpT<=0&&P.y<=690;
+  {const frontRaw=survive>=8&&jumpT<=0&&P.y<=690;
+   const front=frontRaw&&invuln<=0; // invulnerable front time earns nothing (streak freezes in-zone)
    if(front){frontGrace=.6;frontT+=pdt;
      if(Math.random()<.4*quality*ppf)parts.push({x:P.x+rnd(-64,64),y:P.y+rnd(-96,-58),vx:rnd(-35,35),vy:rnd(90,190),t:rnd(.3,.55),r:rnd(2,4.5),col:'rgba(255,159,26,.92)'});
      if(frontT>=(frontLv+1)*2.5){frontLv++;const pts=110+70*(frontLv-1);score+=pts;addFever(8+Math.min(frontLv,5));
        popup(clamp(P.x,190,W-190),Math.max(430,P.y-150),'🚀 전방 질주 ×'+frontLv+'! +'+pts,'#ffb347',true);
        burst(P.x,P.y-54,'#ff9f1a',26,340);beep(698*Math.pow(2,Math.min(frontLv,6)/6),.16,'triangle',.1,175);vibe(24);}}
-   else if(frontT>0){frontGrace-=pdt;if(frontGrace<=0){frontT=0;frontLv=0;}}}
+   else if(frontT>0&&!(invuln>0&&frontRaw)){frontGrace-=pdt;if(frontGrace<=0){frontT=0;frontLv=0;}}}
   /* no-dash focus: saving the dash for 12s pays an escalating bonus, so pure
      positioning is a real route instead of dashing at every threat. Dashing only
      restarts the timer (the level survives); getting hit resets both. */
@@ -1518,14 +1520,15 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      genuinely nearby pays escalating bonuses. Empty-screen stillness, wind,
      dash and airborne time do not count; a brief 0.5s grace covers micro-adjusts. */
   {const nearThreat=shots.some(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<320)||enemies.some(e=>Math.hypot(e.x-P.x,e.y-P.y)<350);
-   const still=survive>=8&&windT<=0&&dashT<=0&&jumpT<=0&&nearThreat&&Math.hypot(P.vx,P.vy)<70&&Math.hypot(P.tx-P.x,P.ty-P.y)<46;
+   const stillRaw=survive>=8&&windT<=0&&dashT<=0&&jumpT<=0&&nearThreat&&Math.hypot(P.vx,P.vy)<70&&Math.hypot(P.tx-P.x,P.ty-P.y)<46;
+   const still=stillRaw&&invuln<=0; // holding still while invulnerable is not nerve — earns nothing (streak freezes)
    if(still){stillGrace=.5;stillT+=pdt;
      if(Math.random()<.4*quality*ppf)parts.push({x:P.x+rnd(-52,52),y:P.y+rnd(18,62),vx:rnd(-16,16),vy:rnd(-46,-18),t:rnd(.35,.6),r:rnd(2,4),col:'rgba(196,181,253,.92)'});
      if(stillT>=(stillLv+1)*2.5){stillLv++;const pts=140+80*(stillLv-1);score+=pts;addFever(9+Math.min(stillLv,5));
        popup(clamp(P.x,200,W-200),Math.max(430,P.y-170),'🪷 정지 집중 ×'+stillLv+'! +'+pts,'#c4b5fd',true);
        waves.push({x:P.x,y:P.y,r:48,t:.5});burst(P.x,P.y-30,'#c4b5fd',26,320);
        beep(587*Math.pow(2,Math.min(stillLv,6)/6),.18,'triangle',.1,147);vibe(22);}}
-   else if(stillT>0){stillGrace-=pdt;if(stillGrace<=0){stillT=0;stillLv=0;}}}
+   else if(stillT>0&&!(invuln>0&&stillRaw)){stillGrace-=pdt;if(stillGrace<=0){stillT=0;stillLv=0;}}}
   /* headwind brace: a blizzard gust shoves the banana sideways for 3.2s. Merely
      being pushed is free, but actively steering against it (target or velocity
      opposed to the wind) for 1.4s pays an escalating bonus + fever + dash refill.
