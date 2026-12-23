@@ -2234,7 +2234,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
            full gauge/fever time still paid it silently behind '피버 충전'.
            'N점' not '+N', or the small-bonus popup suppression swallows it. */
           const waste=feverT>0?Math.max(0,45-(8-feverT)/.018):Math.max(0,fever+45-100);
-          addFever(45);popup(it.x,it.y-40,'🎁 선물! 피버 충전'+(waste>=.5?' 과충전 '+Math.round(waste*2)+'점':''),'#ffd94d',true);}
+          /* loop 372 folded the +30 pickup base into every primary score
+             label, but this branch's overcharge amount still named only
+             the fever conversion: at 60 gauge the gift paid 52 while the
+             popup said 22. Fold the base in here too; a no-waste gift
+             stays a plain fever label with the base silent, like other
+             non-score pickups. */
+          addFever(45);popup(it.x,it.y-40,'🎁 선물! 피버 충전'+(waste>=.5?' 과충전 '+(Math.round(waste*2)+30)+'점':''),'#ffd94d',true);}
         else{if(!gainLife(it.x,it.y,30))popup(it.x,it.y-40,'🎁 선물! 목숨 +1','#ff8a8a',true);}}
       if(it.kind!=='coin'&&it.kind!=='ornament'){if(!mixKinds.includes(it.kind)){mixKinds.push(it.kind);mixT=9;
         if(mixKinds.length>=3){mixLv++;const pts=300+mixLv*150;score+=pts;addFever(18);const mixDash=refundDash();waves.push({x:P.x,y:P.y,r:76,t:.55});
