@@ -2745,7 +2745,6 @@ function drawHUD(){
      ONE merged status strip for active timers, one center warning row,
      and a slim fever bar. Combo/grade/chain pills no longer take screen. */
   const bossWarn=!!boss&&boss.hp>0, windWarnRow=windWarn>0||windT>0;
-  const centerWarn=bossWarn||windWarnRow||(state==='play'&&((nextBoss-survive>0&&nextBoss-survive<=10)||(nextUpgrade-survive>0&&nextUpgrade-survive<=10)));
   if(bossWarn){infoBar(110,222,W-220,46,23,'rgba(96,20,48,.88)');
     ctx.fillStyle='rgba(255,255,255,.35)';rr(120,252,W-240,8,4);ctx.fill();ctx.fillStyle='#ff4d6d';rr(120,252,(W-240)*clamp(boss.hp/boss.maxHp,0,1),8,4);ctx.fill();
     text(boss.retreat?'👑 물러남':'👑 HP'+Math.max(0,boss.hp)+' · '+Math.max(0,Math.ceil(36-boss.t))+'초 '+'◆'.repeat(boss.coreN||0)+'◇'.repeat(4-(boss.coreN||0)),W/2,240,25,'#ffd7e2','center',900);}
@@ -2780,7 +2779,10 @@ function drawHUD(){
   if(weapon>0)segs.push(['hud_candy',Math.ceil(weapon)+'초']);
   if(dashCd>0)segs.push(['hud_dash',dashCd.toFixed(1)]);
   if(peelCharge>0)segs.push(['item_peel','×'+peelCharge]);
-  if(segs.length&&!centerWarn){
+  /* The status strip has its own row (y116) above every warning row
+     (y222+), so boss/wind/countdown warnings must not hide the shield,
+     counter-fire, dash and peel timers exactly when they matter most. */
+  if(segs.length){
     if(art('hud_shield')){ // icon strip: each timer reads as a sprite icon + value
       const sz=30,gap=6,sep=18;let inner=0;
       segs.forEach(sg=>{inner+=sz+gap+textW(sg[1],25,900);});inner+=sep*(segs.length-1);
