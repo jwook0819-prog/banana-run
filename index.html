@@ -759,11 +759,28 @@ const UPGRADES=[
  {id:'shield',icon:'⭐',name:'실드 +1',desc:'공격 1회 상쇄'},
  {id:'magnet',icon:'🧲',name:'자석 강화',desc:'범위 확대'},
  {id:'dash',icon:'💨',name:'대시 충전 가속',desc:'쿨다운 감소'},
- {id:'score',icon:'✨',name:'점수 +20%',desc:'점수 배율↑'},
+ {id:'score',icon:'✨',name:'점수 배율 +0.2',desc:'점수 배율↑'},
  {id:'weapon',icon:'🍬',name:'반격 캔디',desc:'8초 격추'},
- {id:'peel',icon:'🍌',name:'껍질 +2',desc:'최대 3'},
+ {id:'peel',icon:'🍌',name:'껍질 충전',desc:'최대 3'},
  {id:'fever',icon:'🔥',name:'피버 충전',desc:'게이지 +45'},
  {id:'coins',icon:'🪙',name:'코인 주머니',desc:'코인 +25'}];
+/* card descriptions were static ('범위 확대', '쿨다운 감소', '8초 격추'):
+   they hid the current build value, the exact result, and partial-cap
+   waste that converts to overcharge, so the choice was made blind —
+   a repeated score card also read '+20%' while scoreMult only adds .2.
+   Same single desc line, now current -> result. */
+function upgradeDesc(u){
+ if(u.id==='heart')return '목숨 '+lives+'→'+Math.min(5,lives+1)+'개';
+ if(u.id==='shield')return '실드 '+shield+'→'+Math.min(2,shield+1)+'개 · 상쇄 1회';
+ if(u.id==='magnet')return '범위 '+magnetR+'→'+Math.min(330,magnetR+55)+(magnetR+55>330?' · 과충전':'');
+ if(u.id==='dash')return '쿨다운 '+dashCdMax.toFixed(2)+'→'+Math.max(1.1,dashCdMax-.45).toFixed(2)+'초'+(dashCdMax-.45<1.1?' · 과충전':'');
+ if(u.id==='score')return '배율 ×'+scoreMult.toFixed(1)+'→×'+(scoreMult+.2).toFixed(1);
+ if(u.id==='weapon')return weapon>0?'반격 '+weapon.toFixed(1)+'→8.0초'+(weapon+8>8?' · 과충전':''):'8초 격추';
+ if(u.id==='peel')return '껍질 '+peelCharge+'→'+Math.min(3,peelCharge+2)+'개'+(peelCharge+2>3?' · 과충전':'');
+ if(u.id==='fever')return feverT>0?'피버 '+feverT.toFixed(1)+'→'+Math.min(8,feverT+45*.018).toFixed(1)+'초'+(feverT+45*.018>8?' · 과충전':''):'게이지 '+Math.floor(fever)+'→'+Math.min(100,Math.floor(fever)+45)+(fever+45>100?' · 과충전':'');
+ if(u.id==='coins')return '코인 '+profile.coins+'→'+(profile.coins+25)+'개';
+ return u.desc;
+}
 function openUpgrade(){choosing=true;padChoice=1;clearInput();dashBufferT=0;dashBufferTap=null;upgradeLv++;nextUpgrade=survive+45;upgradeWarned=false;drag=null;
  /* choice guarantee: capped builds used to shrink to two cards (only score/weapon
     were uncapped), and a 1-life banana could be offered no survival card at all.
@@ -3624,7 +3641,7 @@ function draw(){
       panel(90,y-72,W-180,144,28,['#c94f8e','#7b4bb7','#2f8fc9'][i],'#ffd94d');
       if(padUsed&&i===padChoice){ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=5;rr(98,y-64,W-196,118,22);ctx.stroke();ctx.restore();} // pad/keyboard focus, inset inside the card so nothing overlaps
       text(String(i+1),579,y-34,24,'#ffffff','center',900);
-      text(u.icon,174,y+2,52,'#fff');text(u.name,242,y-24,38,'#fff','left',900);text(u.desc,242,y+30,27,'#eaf6ff','left',700);});}
+      text(u.icon,174,y+2,52,'#fff');text(u.name,242,y-24,38,'#fff','left',900,320);text(upgradeDesc(u),242,y+30,27,'#eaf6ff','left',700,360);});}
   if(paused){ctx.fillStyle='rgba(43,18,74,.66)';ctx.fillRect(0,0,W,H);
     panel(70,230,580,900,36,'#8b5cc9','#ffd94d');
     text('⏸ 일시정지',W/2,318,62,'#fff','center',900);
