@@ -424,8 +424,11 @@ function applyPendingSync(force){
    still reset everything on the next reload if this tab closed before its
    next autosave. Restore this tab's current value for every known key —
    including a queued cross-tab skin/settings/mute, which is the newest
-   preference even while this run still plays with the old one. Unknown
-   keys are not ours to rewrite. */
+   preference even while this run still plays with the old one. A removal
+   (newValue null) or a whole-storage clear (key null) from another tab
+   is the same loss with no bytes at all, and the handler used to return
+   before either could be restored. Unknown keys are not ours to rewrite. */
+const STORED_KEYS=['bananaDashBest','bananaDashBestTime','bananaProfile','bananaAch','bananaMissions','bananaStreak','bananaDailyDone','bananaDailyBest','bananaMuted','bananaSettings'];
 function restoreStoredValue(key){
   switch(key){
     case 'bananaDashBest':store.set(key,best);break;
@@ -440,7 +443,9 @@ function restoreStoredValue(key){
     case 'bananaSettings':store.set(key,pendingSync.settings||settings);break;
   }
 }
-addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JSON.parse(e.newValue);}catch(err){restoreStoredValue(e.key);return;}
+addEventListener('storage',e=>{if(!e.key){STORED_KEYS.forEach(restoreStoredValue);return;}
+  if(e.newValue==null){restoreStoredValue(e.key);return;}
+  let v;try{v=JSON.parse(e.newValue);}catch(err){restoreStoredValue(e.key);return;}
   if(e.key==='bananaDashBest'){const prev=best;best=Math.max(best,safeInt(v,0,0,999999999));
     if(best>prev&&Math.floor(score||0)<=best)newBest=false;
     if(best!==v)store.set('bananaDashBest',best);} /* upward merge must reach storage too: a stale tab's lower record write otherwise stayed there, and closing this tab before its next settle lost the record it had just protected (same write-back as profile/missions, loop 444) */
