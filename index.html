@@ -1715,8 +1715,14 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
 
   /* golden ring: a positioning goal that rewards risky lines */
   if(survive>=nextRing&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0){lastEvent=survive;nextRing=survive+rnd(17,23);rings.push({x:rnd(130,W-130),y:-90,r:74,ph:rnd(0,TAU),passed:false});popup(W/2,300,'✨ 황금 링 통과!','#ffd94d',true);beep(1319,.18,'triangle',.09,260);}
-  rings=rings.filter(rg=>{const prevY=rg.y;rg.y+=speed*.92*dt;rg.x+=Math.sin(t*1.7+rg.ph)*34*dt;rg.x=clamp(rg.x,110,W-110);
-    if(!rg.passed&&prevY<P.y&&rg.y>=P.y){rg.passed=true;const dx=Math.abs(P.x-rg.x);
+  rings=rings.filter(rg=>{const prevRelY=rg.pry==null?rg.y-P.y:rg.pry,prevRelX=rg.prx==null?rg.x-P.x:rg.prx;rg.y+=speed*.92*dt;rg.x+=Math.sin(t*1.7+rg.ph)*34*dt;rg.x=clamp(rg.x,110,W-110);
+    const relY=rg.y-P.y,relX=rg.x-P.x;rg.pry=relY;rg.prx=relX;
+    /* hazards are checked before the banana moves, so comparing only the
+       ring's own y against the current P.y missed a fast upward drag that
+       crossed the ring plane between checks: no perfect, no miss, and the
+       combo neither grew nor reset. Judge the relative sign change and
+       interpolate the centre offset at the actual crossing. */
+    if(!rg.passed&&prevRelY<0&&relY>=0){rg.passed=true;const dx=Math.abs(prevRelX+(relX-prevRelX)*(prevRelY/(prevRelY-relY)));
       /* invulnerable/airborne pass-through, same as the candy gate: lining
          up on the ring while revive/return invuln (or a jump pad) lets the
          banana ignore every shot on the way paid the perfect bonus and
@@ -1767,16 +1773,23 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(survive>=nextGate&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&gates.length<1){lastEvent=survive;nextGate=survive+rnd(21,29);
     gates.push({x:rnd(210,W-210),y:-110,gap:250-50*diff(),ph:rnd(0,TAU),passed:false});
     setBanner('🍭 캔디 게이트! 초록 틈으로','초록 틈으로 통과하면 콤보 보너스',1.5,3) /* hazard event (clipping a post hurts) was classified info (prio 1), so its warning never showed, unlike the snowball/icicle/blizzard danger banners; counterplay now in the title since subtitles never render */;beep(1175,.18,'triangle',.09,294);vibe(20);}
-  gates=gates.filter(gt=>{if(state!=='play')return true;const prevY=gt.y;gt.y+=speed*.94*dt;
-    const lx=gt.x-gt.gap/2,rx=gt.x+gt.gap/2;
-    if(!gt.passed&&prevY<P.y+42&&gt.y>P.y-42&&(Math.abs(P.x-lx)<38||Math.abs(P.x-rx)<38)){ // swept band: the post line cannot jump over the banana between frames
+  gates=gates.filter(gt=>{if(state!=='play')return true;const prevY=gt.y,prevRelY=gt.pry==null?gt.y-P.y:gt.pry,prevRelX=gt.prx==null?gt.x-P.x:gt.prx;gt.y+=speed*.94*dt;
+    const lx=gt.x-gt.gap/2,rx=gt.x+gt.gap/2,relY=gt.y-P.y,relX=gt.x-P.x;gt.pry=relY;gt.prx=relX;
+    /* same relative-crossing hole as the ring: a fast upward drag crossed
+       the gate plane between hazard checks, so threading the centre paid
+       nothing and crossing a post hurt nothing. The band check still catches
+       entering a post from the side; the sign change catches jumping the
+       whole band, with the centre offset interpolated at the crossing. */
+    const crossed=!gt.passed&&prevRelY<0&&relY>=0,crossDx=crossed?Math.abs(prevRelX+(relX-prevRelX)*(prevRelY/(prevRelY-relY))):1e9;
+    if(!gt.passed&&((prevY<P.y+42&&gt.y>P.y-42&&(Math.abs(P.x-lx)<38||Math.abs(P.x-rx)<38))||(crossed&&Math.abs(crossDx-gt.gap/2)<38))){
       /* clipping a post while invulnerable used to consume the gate AND reset
          the combo even though hurt() no-opped — punished for a hit that never
          landed. Ghost through instead: no combo reset, no pass bonus either;
-         if invuln ends while still clipping, the post hurts then. */
-      if(invuln>0||jumpT>0)gt.ghosted=true;
+         if invuln ends while still clipping, the post hurts then. A plane
+         already crossed while ghosted stays ghosted, not a later miss. */
+      if(invuln>0||jumpT>0){gt.ghosted=true;if(crossed)gt.passed=true;}
       else{gt.passed=true;const lost=gateCombo;gateCombo=0;hurt(P.x,P.y,'캔디 지팡이에 부딪혔어요');if(lost>=2&&state==='play')popup(gt.x,P.y-190,'🍭 게이트 ×'+lost+'콤보 끝','#ffb3d9',false);burst(P.x,P.y,'#ff5a8a',26,340);return false;}} /* clipping a post also reset a shown gate combo silently — the hurt popup names the hit, not the lost combo; a fatal clip needs no combo notice on the result screen */
-    if(!gt.passed&&prevY<P.y&&gt.y>=P.y){gt.passed=true;if(gt.ghosted||invuln>0||jumpT>0)return gt.y<H+140;const dx=Math.abs(P.x-gt.x); /* threading the gap while revive/return invuln (or a jump pad) ignores every shot on the line paid the perfect bonus and grew the combo for a line that carried no risk — the golden ring ghost (loop 303) had the same hole here. Ghost through: no pay, combo neither grown nor reset, no miss popup. */
+    if(crossed&&!gt.passed){gt.passed=true;if(gt.ghosted||invuln>0||jumpT>0)return gt.y<H+140;const dx=crossDx; /* threading the gap while revive/return invuln (or a jump pad) ignores every shot on the line paid the perfect bonus and grew the combo for a line that carried no risk — the golden ring ghost (loop 303) had the same hole here. Ghost through: no pay, combo neither grown nor reset, no miss popup. */
       if(dx<gt.gap/2-24){gateCombo++;const perfect=dx<34,pts=(200+Math.min(gateCombo,5)*60)*(perfect?2:1)*(feverT>0?2:1);
         score+=pts;addFever(perfect?20:12);
         popup(gt.x,P.y-150,(perfect?'🎯 게이트 퍼펙트! ':'🍭 게이트 통과! ')+'+'+pts+(gateCombo>1?' ×'+gateCombo+'콤보':''),'#ff9ad5',true);
