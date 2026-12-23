@@ -3405,7 +3405,7 @@ function drawInfoPopup(){
     text(dailyDone?'잘했어!':'진행 '+Math.min(dailyProgress(),dailyGoal.n)+'/'+dailyGoal.n+' · 한 판 달려서 달성해봐',W/2,710,28,'#bdefff','center',700,540);}
   else{text('🎯 미션',W/2,362,42,'#fff','center',900,420);
     missions.forEach((m,i)=>{text(missionTxt(m)+'  '+Math.min(m.done,m.n)+'/'+m.n,W/2,470+i*80,32,m.done>=m.n?'#a7f3d0':'#eaf6ff','center',800,540);});
-    text('전부 완료하면 +500 · 새 미션',W/2,740,27,'#ffe9a8','center',800,540);
+    text('각 완료 +300 · 전부 +500 · 새 미션',W/2,740,27,'#ffe9a8','center',800,540); /* each mission pays +300 on completion (missionAdd) — the panel only named the +500 set bonus, hiding 900 of the 1400 a full set pays */
     text('최고 '+(best>0?fmtTime(bestTime)+' · '+best+'점':'아직 없음'),W/2,810,27,'#bdefff','center',700,540);}
   text('닫으려면 눌러줘',W/2,872,24,'#eaf6ff','center',700,540);
 }
