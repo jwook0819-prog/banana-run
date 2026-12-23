@@ -283,7 +283,7 @@ let achDone=(()=>{const raw=store.get('bananaAch',[]);if(!Array.isArray(raw)){sa
   const known=new Set(ACH.map(a=>a.id)),out=[...new Set(raw.filter(id=>known.has(id)))];
   if(out.length!==raw.length)saveRecovered=true;return out;})();
 function checkAch(){let n=0;ACH.forEach(a=>{if(achDone.includes(a.id)||!a.ok())return;achDone.push(a.id);profile.coins+=20;
-  if(state==='play'){popup(W/2,520+n*44,'🏅 업적 달성! '+a.txt+' · 코인 +20','#ffd94d',false);burst(P.x,P.y-60,'#ffd94d',26,340);SFX.item();vibe(45);}n++;});
+  if(state==='play'){popup(W/2,520+n*44,'🏅 업적 달성! '+a.txt+' · 코인 +20','#ffd94d',false,true);burst(P.x,P.y-60,'#ffd94d',26,340);SFX.item();vibe(45);}n++;});
  if(n){store.set('bananaAch',achDone);saveProfile();}}
 let nextWind=32,windWarn=0,windT=0,windDir=1,windBraceT=0,windBraceLv=0; // headwind brace: actively pushing against a blizzard gust pays a bonus
 let peels=[],peelCharge=1;
@@ -583,15 +583,18 @@ function shortTxt(t){if(!t)return t;let r=String(t)
   if(r.length>22)r=r.slice(0,21)+'…';
   return r;}
 function shortSub(t){if(!t)return t;let r=shortTxt(t);if(r.length>18)r=r.split('·')[0].trim();if(r.length>20)r=r.slice(0,19)+'…';return r;}
-function popup(x,y,txt,col,big){txt=shortTxt(txt);if(!txt)return;
+function popup(x,y,txt,col,big,force){txt=shortTxt(txt);if(!txt)return;
   /* the small-bonus suppression below is for score points only, but the
      bare +N scan also swallowed non-score feedback: a heart pickup
-     ('목숨 +1'), peel pickup, five of the nine upgrade cards (목숨/실드/
-     껍질 +1·+2, 점수 +20%), and the achievement coin reward all read as
-     a <180 bonus and never showed. Strip count/percent/coin +N first. */
-  const scoreTxt=txt.replace(/(목숨|실드|껍질) \+\d+/g,'').replace(/\+\d+%/g,'').replace(/(🪙|코인) ?\+\d+/g,'');
+     ('목숨 +1'), peel pickup, and five of the nine upgrade cards (목숨/실드/
+     껍질 +1·+2, 점수 +20%) all read as a <180 bonus and never showed.
+     Strip count/percent +N first. Coin +N must NOT be stripped: a coin
+     pickup's '🪙 +15' is score points, and exempting it (loop 341) made
+     every coin in a line churn the 2-popup cap and evict real feedback.
+     The one currency reward (achievement '코인 +20') passes force. */
+  const scoreTxt=txt.replace(/(목숨|실드|껍질) \+\d+/g,'').replace(/\+\d+%/g,'');
   const pts=Math.max(0,...[...scoreTxt.matchAll(/\+(\d+)/g)].map(m=>+m[1]));
-  if(pts>0&&pts<180)return; // small bonus: score only, no floating box
+  if(!force&&pts>0&&pts<180)return; // small bonus: score only, no floating box
   const half=Math.min(320,txt.length*(big?17:12)+46),px=clamp(x,half,W-half);
   const dup=pops.find(p=>p.base===txt&&p.t>.45);if(dup){dup.n=(dup.n||1)+1;dup.t=1;dup.big=dup.big||!!big;return;}
   let py=Math.max(y,478);for(let i=0;i<4&&pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-py)<46);i++)py-=48;
