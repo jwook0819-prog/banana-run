@@ -522,13 +522,20 @@ function syncWakeLock(){
    quality and render scale so a long run drains less; gameplay, speed
    and hitboxes are untouched, and charging restores full quality. */
 let lowBattery=false;
-if(navigator.getBattery){navigator.getBattery().then(b=>{
-  const upd=()=>{const low=b.level<=.2&&!b.charging;
-    if(low&&!lowBattery&&perfScale>.82){perfScale=.82;applyRenderScale();}
-    lowBattery=low;};
-  upd();
-  if(b.addEventListener){b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);}
-}).catch(()=>{});}
+/* getBattery can also throw synchronously (permission policy, a
+   half-implemented WebView bridge) or return a non-promise instead of
+   rejecting: this runs at load, before the frame loop and the global
+   error recovery exist, so either one killed the whole script and the
+   game never drew. The saver is optional — fail open at full quality. */
+try{const bp=navigator.getBattery&&navigator.getBattery();
+  if(bp&&bp.then)bp.then(b=>{
+    const upd=()=>{const low=b.level<=.2&&!b.charging;
+      if(low&&!lowBattery&&perfScale>.82){perfScale=.82;applyRenderScale();}
+      lowBattery=low;};
+    upd();
+    if(b.addEventListener){b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);}
+  }).catch(()=>{});
+}catch(e){}
 let enemies=[],shots=[],bullets=[],items=[],parts=[],pops=[],popQ=[],trees=[],snows=[],pendingSpawns=[],wallGap=null; // tree-wall gap guarantee: the advertised escape lane stays open until the wall passes
 const P={x:W/2,y:862,vx:0,vy:0,tx:W/2,ty:862,tilt:0,flap:0};
 for(let i=0;i<26;i++)trees.push({x:Math.random()<.5?rnd(8,86):rnd(W-86,W-8),y:rnd(-100,H),s:rnd(.7,1.35),ph:rnd(0,TAU)});
