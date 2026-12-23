@@ -1062,8 +1062,10 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
      arrow/WASD steering or any menu key). In live play np1-9 steer
      (diagonals included) and np0/np5 dash; in menus np8/2/4/6 are the
      arrows and np0/np5 confirm, through the same branches below.
-     Upgrade cards keep np1-3 as direct picks. */
-  if(k.startsWith('np')&&!(state==='play'&&!paused&&!choosing)&&!(choosing&&['np1','np2','np3'].includes(k))){
+     Upgrade cards keep np1-3 as direct picks, and the character popup
+     keeps np1-4 the same way (np2/np4 would otherwise become arrows
+     before the popup branch could read them as card numbers). */
+  if(k.startsWith('np')&&!(state==='play'&&!paused&&!choosing)&&!(choosing&&['np1','np2','np3'].includes(k))&&!(state==='title'&&skinPopup&&['np1','np2','np3','np4'].includes(k))){
     k={np8:'arrowup',np2:'arrowdown',np4:'arrowleft',np6:'arrowright',np0:'enter',np5:'enter'}[k]||k;}
   keys[k]=true;
   if(k==='f'&&!e.repeat){toggleFullscreen();return;}
@@ -1082,6 +1084,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
       else if(k==='arrowleft'||k==='arrowright'){skinView=(skinView+(k==='arrowleft'?-1:1)+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
       else if(k==='arrowup'||k==='arrowdown'){skinView=(skinView+2)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
       else if(k==='enter'||k===' ')pickSkin(skinView);
+      else if(['1','2','3','4','np1','np2','np3','np4'].includes(k))pickSkin(Number(k.slice(-1))-1); // upgrade cards take 1-3 as direct picks, but the four character cards swallowed 1-4 with no response — same direct pick here (locked stays open with its coin condition, via pickSkin)
       else if(k==='m')setMuted(!muted);} // mute is a global shortcut (title/play/pause/result/choice all answer it, F fullscreen already works here too): the modal branch used to swallow M with no response at all, so the popup was the one screen where sound could not be toggled
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();return;}
   if(state==='title'&&!e.repeat&&(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright')){audio();padUsed=true;moveTitleFocus(k==='arrowup'?'u':k==='arrowdown'?'d':k==='arrowleft'?'l':'r');SFX.item();vibe(10);e.preventDefault();return;}
