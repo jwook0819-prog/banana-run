@@ -781,7 +781,7 @@ function upgradeDesc(u){
  if(u.id==='score')return '배율 ×'+scoreMult.toFixed(1)+'→×'+(scoreMult+.2).toFixed(1);
  if(u.id==='weapon')return weapon>0?'반격 '+weapon.toFixed(1)+'→8.0초'+(weapon+8>8?' · 과충전':''):'8초 격추';
  if(u.id==='peel')return '껍질 '+peelCharge+'→'+Math.min(3,peelCharge+2)+'개'+(peelCharge+2>3?' · 과충전':'');
- if(u.id==='fever')return feverT>0?'피버 '+feverT.toFixed(1)+'→'+Math.min(8,feverT+45*.018).toFixed(1)+'초'+(feverT+45*.018>8?' · 과충전':''):'게이지 '+Math.floor(fever)+'→'+Math.min(100,Math.floor(fever)+45)+(fever+45>100?' · 과충전':'');
+ if(u.id==='fever')return feverT>0?'피버 '+feverT.toFixed(1)+'→'+Math.min(8,feverT+45*.018).toFixed(1)+'초'+(feverT+45*.018>8?' · 과충전':''):fever+45>=100?'게이지 '+Math.floor(fever)+'→피버 6초'+(fever+45>100?' · 과충전':''):'게이지 '+Math.floor(fever)+'→'+Math.min(100,Math.floor(fever)+45); /* reaching 100 does not leave a full gauge: addFever resets it to 0 and starts 6s of fever, so '게이지 90→100' hid the actual result the card buys */
  if(u.id==='coins')return '코인 '+profile.coins+'→'+(profile.coins+25)+'개';
  return u.desc;
 }
