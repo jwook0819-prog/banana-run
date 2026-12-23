@@ -175,6 +175,7 @@ const SEASON_BG=['obs_tree_spring','obs_tree_summer','obs_tree_autumn'];
 const SEASON_SPARK=['#e8f2ff','#ffd0e4','#c8fbf4','#ffd9a8'];
 let startSeason=safeInt(store.get('bananaStartSeason',0),0,0,3);
 const setStartSeason=i=>{startSeason=i;delete pendingSync.startSeason;store.set('bananaStartSeason',i);}; // an own title pick beats a queued cross-tab season, like skin/settings/mute
+const seasonAt=sec=>(startSeason+Math.floor(Math.max(0,sec)/45))%4; // boss identity is fixed by its scheduled/spawn second, not by whichever season happens to be on screen when a warning, HUD row or retreat banner renders
 const skinUnlocked=i=>profile.coins>=SKINS[i].need;
 if(!SKINS[profile.skin]||!skinUnlocked(profile.skin)){if(profile.skin!==0)saveRecovered=true;profile.skin=0;}
 const curSkin=()=>SKINS[profile.skin];
@@ -863,8 +864,8 @@ function safeDropX(preferred){const prefX=clamp(preferred==null?rnd(80,W-80):pre
     sc-=Math.abs(cx-prefX)*.08;if(sc>bestScore){bestScore=sc;bestX=cx;}} // anchor stays on the original preference; bestX moves as candidates win
   return bestX;}
 function dropCore(kind,x,y,ph){items.push({kind,x:safeDropX(x),y,r:30,ph:ph||0,safe:true});}
-function spawnBoss(){bossLv++;boss={type:'boss',pat:'boss',x:W/2,y:-90,hp:26+bossLv*10,maxHp:26+bossLv*10,vx:120,vy:150,ph:0,fire:1.6,t:0,flash:0,diving:0,homeX:W/2,candyT:2,retreat:false};
- enemies.push(boss);dropCore('candy',W/2,-40,0);setBanner(BOSSES[themeIdx].icon+' '+BOSSES[themeIdx].name+'! 캔디·약점 2배','캔디 반격! 약점 2배',2.4,3) /* the counter-candy drop that makes the boss killable was named only in the never-rendered subtitle; the spawn banner now says to grab it */;beep(196,.5,'sawtooth',.12,-60);vibe(60);}
+function spawnBoss(){bossLv++;boss={type:'boss',pat:'boss',theme:seasonAt(survive),x:W/2,y:-90,hp:26+bossLv*10,maxHp:26+bossLv*10,vx:120,vy:150,ph:0,fire:1.6,t:0,flash:0,diving:0,homeX:W/2,candyT:2,retreat:false};
+ enemies.push(boss);dropCore('candy',W/2,-40,0);setBanner(BOSSES[boss.theme].icon+' '+BOSSES[boss.theme].name+'! 캔디·약점 2배','캔디 반격! 약점 2배',2.4,3) /* the counter-candy drop that makes the boss killable was named only in the never-rendered subtitle; the spawn banner now says to grab it */;beep(196,.5,'sawtooth',.12,-60);vibe(60);}
 /* post-boss event debt: event timers keep expiring during the ~36s boss
    fight, so without this the first seconds after a kill/retreat fire a
    queued hazard every 6s (plus a possible tree wall the same frame) while
@@ -1746,7 +1747,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(secondTapFx){secondTapFx.t-=dt;if(secondTapFx.t<=0)secondTapFx=null;}
   if(state!=='play')return;
 
-  survive+=dt;if(!bossWarned&&!boss&&nextBoss-survive<=5&&nextBoss-survive>0){bossWarned=true;bossWarnAt=survive;popup(W/2,360,BOSSES[themeIdx].icon+' 곧 '+BOSSES[themeIdx].name+'! 캔디를 챙기세요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}const hazardBusy=windWarn>0||windT>0||strikes.length>0||snowballs.length>0||gates.length>0||!!wallGap; // major transitions wait out an active hazard event instead of stacking boss entry / upgrade return on top of blizzard push, icicle impacts, a snowball lane, a gate line or a tree wall: every timed event already waits 6s after the wall pattern (longer than the wall takes to pass), but the boss/upgrade clocks bypassed that spacing and could land mid-wall
+  survive+=dt;if(!bossWarned&&!boss&&nextBoss-survive<=5&&nextBoss-survive>0){bossWarned=true;bossWarnAt=survive;popup(W/2,360,BOSSES[seasonAt(Math.max(nextBoss,survive))].icon+' 곧 '+BOSSES[seasonAt(Math.max(nextBoss,survive))].name+'! 캔디를 챙기세요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}const hazardBusy=windWarn>0||windT>0||strikes.length>0||snowballs.length>0||gates.length>0||!!wallGap; // major transitions wait out an active hazard event instead of stacking boss entry / upgrade return on top of blizzard push, icicle impacts, a snowball lane, a gate line or a tree wall: every timed event already waits 6s after the wall pattern (longer than the wall takes to pass), but the boss/upgrade clocks bypassed that spacing and could land mid-wall
   /* a boss/upgrade due during a blizzard used to spawn the very frame the
      wind ended: the countdown row is hidden behind the wind row, so the
      transition arrived with no visible warning at all. Hold the due time
@@ -1759,7 +1760,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      hidden behind the wind row), so it finally landed long after the
      only popup/beep. Re-warn once the warning is 8s old while the
      transition is still held within 1s of landing. */
-  if(hazardBusy&&bossWarned&&!boss&&nextBoss-survive<=1&&survive-bossWarnAt>=8){bossWarnAt=survive;popup(W/2,360,BOSSES[themeIdx].icon+' 곧 '+BOSSES[themeIdx].name+'! 캔디를 챙기세요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}
+  if(hazardBusy&&bossWarned&&!boss&&nextBoss-survive<=1&&survive-bossWarnAt>=8){bossWarnAt=survive;popup(W/2,360,BOSSES[seasonAt(Math.max(nextBoss,survive))].icon+' 곧 '+BOSSES[seasonAt(Math.max(nextBoss,survive))].name+'! 캔디를 챙기세요','#ffd7e2',true);beep(392,.18,'triangle',.08,-98);}
   if(hazardBusy&&upgradeWarned&&!choosing&&!boss&&nextUpgrade-survive<=1&&survive-upgradeWarnAt>=8){upgradeWarnAt=survive;popup(W/2,360,'⬆️ 곧 강화 선택! 안전한 곳으로','#ffe9a8',true);beep(1319,.12,'triangle',.06,262);}
   if(survive>=nextBoss&&!boss&&!hazardBusy){nextBoss+=90;bossWarned=false;bossWarnAt=-99;lastEvent=survive;spawnBoss();}if(!upgradeWarned&&!choosing&&!boss&&nextUpgrade-survive<=5&&nextUpgrade-survive>0){upgradeWarned=true;upgradeWarnAt=survive;popup(W/2,360,'⬆️ 곧 강화 선택! 안전한 곳으로','#ffe9a8',true);beep(1319,.12,'triangle',.06,262);}if(survive>=nextUpgrade&&!choosing&&!boss&&!hazardBusy){openUpgrade();return;}dist+=speed*dt/46;score+=(dt*18+speed*dt*.10)*scoreMult*mode().score*(feverT>0?2:1)*(1+Math.min(nearChain,10)*.05);
   const ms=Math.floor(survive/30);
@@ -1821,7 +1822,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   const chainEnd=[]; /* multiplier chains expired silently: near>=5 (shockwave + score mult), coin>=5 (x2 coins) and kill>=3 (x2 kills) just reset, so the next near/coin/kill read as x1 out of nowhere — same silent-expiry class as mix 2/3. Announce meaningful chains only, combined into one popup so a same-frame triple expiry cannot evict itself under the 2-popup cap */
   if(nearChain>0){nearT-=pdt;if(nearT<=0){if(nearChain>=5)chainEnd.push('아슬'+nearChain);nearChain=0;}}
   if(threadCd>0)threadCd-=pdt;if(threadFxT>0)threadFxT-=pdt;threadPasses=threadPasses.filter(tp=>survive-tp.at<=.24); // threading: slip between two shots passing on both sides at once
-  const th=(startSeason+Math.floor(survive/45))%4;
+  const th=seasonAt(survive);
   if(th!==themeIdx){themeIdx=th;seasonBanner={txt:SEASONS[th].title,sub:SEASONS[th].sub,t:2.8};beep(784,.16,'triangle',.07,196);}
   if(weapon>0){weapon-=pdt;if(weapon<=.55&&weapon>0&&!finaleWarned){finaleWarned=true;popup(P.x,P.y-178,'🍬 피날레 탄! 적 관통','#ffd94d',true);beep(1568,.16,'triangle',.09,392);}if(weapon<=0){weapon=0;weaponExtendN=0;finaleWarned=false;popup(P.x,P.y-150,'🍬 반격 종료!','#ffb7d9',false);beep(523,.18,'triangle',.06,-180);}} // weapon-end notice: counter-fire silently expiring mid-boss was unreadable
   if(coinChainT>0){coinChainT-=pdt;if(coinChainT<=0){if(coinChain>=5)chainEnd.push('코인'+coinChain);coinChain=0;}}
@@ -2240,7 +2241,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         if(Math.hypot(e.knockX,e.knockY)<40){e.knockX=0;e.knockY=0;}}
       return e.pat==='cross'?(e.x>-130&&e.x<W+130&&e.y<H+110):e.y<H+110;} // stunned: drifts slowly, cannot move or fire
     if(e.pat==='boss'){
-      if(!e.retreat&&e.t>36){e.retreat=true;e.fire=999;e.volleyWait=false;shots=[];bullets.forEach(b=>{if(b.lock===e)b.lock=null;});score+=600;setBanner(BOSSES[themeIdx].icon+' '+BOSSES[themeIdx].name+' 물러남! +600 하트','버텨낸 보상 · 다음엔 격추해 보세요',2.2,2) /* heart drop was subtitle-only, so the reward fell past unannounced */;dropCore('heart',e.x,e.y+90,0);beep(523,.35,'triangle',.12,262);vibe(40);}
+      if(!e.retreat&&e.t>36){e.retreat=true;e.fire=999;e.volleyWait=false;shots=[];bullets.forEach(b=>{if(b.lock===e)b.lock=null;});score+=600;setBanner(BOSSES[e.theme??themeIdx].icon+' '+BOSSES[e.theme??themeIdx].name+' 물러남! +600 하트','버텨낸 보상 · 다음엔 격추해 보세요',2.2,2) /* heart drop was subtitle-only, so the reward fell past unannounced */;dropCore('heart',e.x,e.y+90,0);beep(523,.35,'triangle',.12,262);vibe(40);}
       if(e.retreat){e.y-=260*dt;e.x+=Math.sin(e.t*2.2)*90*dt;}
       else{e.y=Math.min(240,e.y+e.vy*dt);e.x+=Math.sin(e.t*.85)*210*dt;e.x=clamp(e.x,110,W-110);
         e.candyT-=dt;if(e.candyT<=0){if(weapon<=0&&!items.some(i=>i.kind==='candy')){dropCore('candy',P.x,-40,0);popup(W/2,330,'🍬 반격 캔디 보급!','#ffb7d9',true);e.candyT=3;}else e.candyT=weapon>0?Math.min(3,weapon+.5):1.5;}}} /* resupply used to recheck only every 11s: a check landing while counter-fire was still active (or while a candy was falling past, about to be missed) reset the full 11s, so the weapon then expired — or the candy scrolled away — and the boss was unhittable for up to ~11s of dead time. Recheck just after the weapon lapses, shortly after a falling candy should have been collected or missed, and 3s after an actual drop (long enough for it to reach the banana or scroll off) */
@@ -2335,7 +2336,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         popup(e.x,e.y-150,'💤 재기절 ×'+grogLv+'! '+(gpts<180?gpts+'점':'+'+gpts) /* re-stun level 1 pays 160 and was suppressed the same way: tackling a groggy enemy back down — a deliberate timing play — paid with no notice */,'#c4b5fd',true);
         beep(880+grogLv*110,.2,'triangle',.12,440);}
       beep(392,.18,'triangle',.13,392);vibe(34);return e.y<H+110;}
-    if(!e.retreat&&!(e.wakeT>0)&&invuln<=0&&segDist(P.px-e.px,P.py-e.py,P.x-e.x,P.y-e.y,0,0)<(e.type==='boss'?78:47)){hurt(e.x,e.y,e.type==='boss'?BOSSES[themeIdx].name+'에게 부딪혔어요':e.type==='snowman'?'눈사람에게 부딪혔어요':e.type==='bat'?'박쥐에게 부딪혔어요':e.type==='owl'?'부엉이에게 부딪혔어요':e.type==='penguin'?'펭귄 레이서에게 부딪혔어요':'까마귀에게 부딪혔어요');burst(e.x,e.y,'#ffd94d',18,300);return e.type==='boss';} // boss survives contact (else boss ref leaks and spawns stall forever)
+    if(!e.retreat&&!(e.wakeT>0)&&invuln<=0&&segDist(P.px-e.px,P.py-e.py,P.x-e.x,P.y-e.y,0,0)<(e.type==='boss'?78:47)){hurt(e.x,e.y,e.type==='boss'?BOSSES[e.theme??themeIdx].name+'에게 부딪혔어요':e.type==='snowman'?'눈사람에게 부딪혔어요':e.type==='bat'?'박쥐에게 부딪혔어요':e.type==='owl'?'부엉이에게 부딪혔어요':e.type==='penguin'?'펭귄 레이서에게 부딪혔어요':'까마귀에게 부딪혔어요');burst(e.x,e.y,'#ffd94d',18,300);return e.type==='boss';} // boss survives contact (else boss ref leaks and spawns stall forever)
     if(e.type==='boss'&&e.retreat&&e.y<-150){boss=null;nextUpgrade=Math.max(nextUpgrade,survive+12);if(nextUpgrade-survive>5)upgradeWarned=false; /* deferring the upgrade past the boss left the 5s warning latch set from before the fight, so the rescheduled choice approached with no second warning popup/beep — re-arm it like the finale latch */nextWind=Math.max(nextWind,survive+10);deferEventsAfterBoss();return false;}
     return e.type==='boss'?true:e.pat==='cross'?(e.x>-130&&e.x<W+130&&e.y<H+110):e.y<H+110;
   });
@@ -2371,13 +2372,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
           if(e.coreN>=4&&e.hp>0){e.coreN=0;e.coreBreaks=(e.coreBreaks||0)+1;const cpts=350+(e.coreBreaks-1)*150;score+=cpts;addFever(16);const coreDash=refundDash();hitstop=Math.max(hitstop,.08);shake=Math.max(shake,9);e.fire=Math.max(e.fire,2.4);e.volleyWait=false;shots=shots.filter(sh=>Math.hypot(sh.x-e.x,sh.y-e.y)>430);
             waves.push({x:e.x,y:e.y+78,r:150,t:.65},{x:P.x,y:P.y,r:82,t:.55});burst(e.x,e.y+78,'#ff4d6d',46,480);burst(e.x,e.y+78,'#ffffff',24,360);
             popup(e.x,e.y+150,'💎 코어 균열! +'+(cpts+(coreDash==='대시 +60'?60:0))+' · 경직','#ff4d6d',true); /* the dash label lived only in the banner subtitle, which never renders: a converted +60 paid silently and the popup understated the crack reward */
-            setBanner('💎 코어 균열!',BOSSES[themeIdx].name+' 경직 · 발사 중단 · '+coreDash,1.9,2);beep(784,.3,'triangle',.14,784);vibe(46);}
+            setBanner('💎 코어 균열!',BOSSES[e.theme??themeIdx].name+' 경직 · 발사 중단 · '+coreDash,1.9,2);beep(784,.3,'triangle',.14,784);vibe(46);}
           else popup(e.x,e.y+132,'💎 약점! 피해2 균열'+Math.min(e.coreN,4)+'/4','#ff4d6d',true); /* '약점 명중! 피해 2 · 균열 3/4' truncated to '균열 3…' — the crack progress toward stagger never showed */
           beep(1568,.12,'triangle',.1,392);vibe(16);} /* boss core: aligning directly under the fan to hit the belly jewel deals double damage — positioning under the boss is the risk, faster kill is the reward */
         if(e.hp<=0){e.dead=true;hitstop=Math.max(hitstop,.04);kills++;missionAdd('kill');killChain=killChainT>0?killChain+1:1;killChainT=2.8;const kmult=e.type==='boss'?1:Math.min(1+(killChain-1)*.5,3);addFever((e.type==='boss'?40:10)+Math.min(killChain-1,4)*2);const base=e.type==='boss'?1500:e.type==='snowman'?400:(e.type==='owl'||e.type==='penguin')?350:300;const pts=Math.round(base*kmult);score+=pts;
           /* stun finish: killing an enemy while it is stunned/slipping (tackle, bowling, peel, buddy, landing) pays an escalating bonus — crowd control you set up should be cashed in before it recovers, not left to drift away. Boss excluded. */
           if(e.type!=='boss'&&(e.stunT>0||e.slipT>0)){stunFinishLv++;const fpts=110+stunFinishLv*60;score+=fpts;addFever(10);hitstop=Math.max(hitstop,.05);waves.push({x:e.x,y:e.y,r:82,t:.55});popup(e.x,e.y-104,'⭐ 기절 마무리 ×'+stunFinishLv+'! '+(fpts<180?fpts+'점':'+'+fpts) /* stun-finish level 1 pays 170 and was suppressed: cashing in crowd control you set up paid silently the first time */,'#ffd94d',true);burst(e.x,e.y,'#ffd94d',30,400);beep(1047+Math.min(stunFinishLv,6)*98,.18,'triangle',.12,392);vibe(30);
-            /* last-call finish: cashing the crowd control in its final 0.5s (the red wake-up window) pays extra and refunds dash — waiting for the riskiest moment is a deliberate gamble, not just slow aim */const ccRemain=Math.max(e.stunT||0,e.slipT||0);if(ccRemain<=.5){lastCallLv++;const lpts=160+lastCallLv*80;score+=lpts;addFever(12);const lastDash=refundDash();hitstop=Math.max(hitstop,.07);waves.push({x:e.x,y:e.y,r:118,t:.6});popup(e.x,e.y-150,'⏰ 막판 마무리 ×'+lastCallLv+'! +'+(lpts+(lastDash==='대시 +60'?60:0))+(lastDash==='대시 +60'?'':' · '+lastDash),'#ff4d6d',true);burst(e.x,e.y,'#ff4d6d',34,440);beep(1568+Math.min(lastCallLv,5)*147,.22,'triangle',.13,587);vibe(42);}}/* last-seconds extension: a kill while counter-fire is about to expire buys +0.8s, max 3 per candy activation — finishing the marked hp-1 target keeps the flow alive without letting twin streams sustain the weapon forever */if(e.type!=='boss'&&weapon>0&&weapon<=3&&weaponExtendN<3){weaponExtendN++;weapon=Math.min(4.5,weapon+.8);if(weapon>.55)finaleWarned=false; /* an extension earned inside the finale window lifts counter-fire back out of it; without re-arming the warning latch, the second finale's pierce shots started silently (candy/upgrade refresh already reset it) */popup(e.x,e.y+64,'🍬 막판 연장 +0.8초 ('+weaponExtendN+'/3)','#ff9de2',true);beep(1568,.14,'triangle',.09,392);}if(killChain>=2&&e.type!=='boss')popup(e.x,e.y-58,'🎯 격추 체인 ×'+killChain+'  점수 ×'+kmult,'#ffb3d9',killChain>=3);if(e.type==='boss'){boss=null;hitstop=.12;shake=16;flash=.3;setBanner('👑 왕 격추 +1500 하트·실드·황금','하트와 실드를 떨어뜨렸어요',2.2,2) /* kill drops (heart/star/gold) were subtitle-only; name them in the title so they get collected before passing */;dropCore('heart',e.x-50,e.y+40,0);dropCore('star',e.x+50,e.y+40,2);items.push({kind:'gold',x:e.x,y:e.y+90,r:30,ph:1});shots=[];vibe(80);nextUpgrade=Math.max(nextUpgrade,survive+18);if(nextUpgrade-survive>5)upgradeWarned=false; /* same stale warning latch as the retreat deferral above */nextWind=Math.max(nextWind,survive+14);deferEventsAfterBoss();}
+            /* last-call finish: cashing the crowd control in its final 0.5s (the red wake-up window) pays extra and refunds dash — waiting for the riskiest moment is a deliberate gamble, not just slow aim */const ccRemain=Math.max(e.stunT||0,e.slipT||0);if(ccRemain<=.5){lastCallLv++;const lpts=160+lastCallLv*80;score+=lpts;addFever(12);const lastDash=refundDash();hitstop=Math.max(hitstop,.07);waves.push({x:e.x,y:e.y,r:118,t:.6});popup(e.x,e.y-150,'⏰ 막판 마무리 ×'+lastCallLv+'! +'+(lpts+(lastDash==='대시 +60'?60:0))+(lastDash==='대시 +60'?'':' · '+lastDash),'#ff4d6d',true);burst(e.x,e.y,'#ff4d6d',34,440);beep(1568+Math.min(lastCallLv,5)*147,.22,'triangle',.13,587);vibe(42);}}/* last-seconds extension: a kill while counter-fire is about to expire buys +0.8s, max 3 per candy activation — finishing the marked hp-1 target keeps the flow alive without letting twin streams sustain the weapon forever */if(e.type!=='boss'&&weapon>0&&weapon<=3&&weaponExtendN<3){weaponExtendN++;weapon=Math.min(4.5,weapon+.8);if(weapon>.55)finaleWarned=false; /* an extension earned inside the finale window lifts counter-fire back out of it; without re-arming the warning latch, the second finale's pierce shots started silently (candy/upgrade refresh already reset it) */popup(e.x,e.y+64,'🍬 막판 연장 +0.8초 ('+weaponExtendN+'/3)','#ff9de2',true);beep(1568,.14,'triangle',.09,392);}if(killChain>=2&&e.type!=='boss')popup(e.x,e.y-58,'🎯 격추 체인 ×'+killChain+'  점수 ×'+kmult,'#ffb3d9',killChain>=3);if(e.type==='boss'){boss=null;hitstop=.12;shake=16;flash=.3;setBanner(BOSSES[e.theme??themeIdx].icon+' 왕 격추 +1500 하트·실드·황금','하트와 실드를 떨어뜨렸어요',2.2,2) /* kill drops (heart/star/gold) were subtitle-only; name them in the title so they get collected before passing */;dropCore('heart',e.x-50,e.y+40,0);dropCore('star',e.x+50,e.y+40,2);items.push({kind:'gold',x:e.x,y:e.y+90,r:30,ph:1});shots=[];vibe(80);nextUpgrade=Math.max(nextUpgrade,survive+18);if(nextUpgrade-survive>5)upgradeWarned=false; /* same stale warning latch as the retreat deferral above */nextWind=Math.max(nextWind,survive+14);deferEventsAfterBoss();}
           popup(e.x,e.y,'+'+pts,'#ffd94d');burst(e.x,e.y,'#ffb347',24,340);SFX.boom();}}}
     for(const it of items){if(b.dead)break;
       if(it.kind==='tree'&&!it.dead&&segDist((b.px==null?b.x:b.px)-it.x,(b.py==null?b.y:b.py)-it.y,b.x-it.x,b.y-it.y,0,0)<48){if(!b.pierce)b.dead=true;it.dead=true;score+=40; /* same-frame twin shots: a felled tree pays +40 once */
@@ -3111,7 +3112,7 @@ function drawEnemy(e){
   ctx.fillStyle='rgba(16,26,74,.36)';ctx.beginPath();ctx.ellipse(0,54,42,11,0,0,TAU);ctx.fill();
   const flap=Math.sin(t*16+e.ph)*.5;
   const _pat=e.type==='crow'?'sweep':e.type==='bat'?'dive':e.type==='owl'?'cross':e.type==='penguin'?'slide':'turret';
-  let _enImg=e.type==='boss'?art(['boss_snowman_king','boss_spring','boss_summer','boss_autumn'][themeIdx]||'boss_snowman_king'):(themeIdx>0?art('enemy_'+['','spring','summer','autumn'][themeIdx]+'_'+_pat):null);
+  const _bth=e.type==='boss'?(e.theme??themeIdx):themeIdx;let _enImg=e.type==='boss'?art(['boss_snowman_king','boss_spring','boss_summer','boss_autumn'][_bth]||'boss_snowman_king'):(themeIdx>0?art('enemy_'+['','spring','summer','autumn'][themeIdx]+'_'+_pat):null);
   if(!_enImg)_enImg=art(e.type==='crow'?'enemy_crow':e.type==='bat'?'enemy_bat':e.type==='owl'?'enemy_owl':e.type==='penguin'?'enemy_penguin':e.type==='boss'?'boss_snowman_king':'enemy_snowman');
   if(_enImg){
     if(e.type==='crow'){ctx.drawImage(_enImg,-85,-81,170,170);}
@@ -3123,11 +3124,11 @@ function drawEnemy(e){
       // chest gem weak point: gold ring + themed pulsing halo + crack marks by coreN (gem center differs per boss sprite).
       // A retreating boss is already settled and candy passes through it (loop 302),
       // so the pulsing weak-point ring must not keep promising a crit that cannot land.
-      const _bx=[2,2,1,1][themeIdx]||2,_by=[2,0,6,6][themeIdx]||2,_br=[18,20,19,20][themeIdx]||18;
+      const _bx=[2,2,1,1][_bth]||2,_by=[2,0,6,6][_bth]||2,_br=[18,20,19,20][_bth]||18;
       const cn=e.coreN||0;ctx.save();ctx.translate(_bx,_by);
       const _cp=settings.calm||REDUCED?1:1+Math.sin(t*6)*.08;ctx.scale(_cp,_cp);
       if(!e.retreat){ctx.strokeStyle='rgba(255,217,77,.92)';ctx.lineWidth=2.8;ctx.beginPath();ctx.arc(0,0,_br,0,TAU);ctx.stroke();
-      ctx.strokeStyle=BOSSES[themeIdx].core;ctx.lineWidth=1.8;ctx.setLineDash([6,5]);ctx.lineDashOffset=-t*30;ctx.beginPath();ctx.arc(0,0,_br+4,0,TAU);ctx.stroke();ctx.setLineDash([]);}
+      ctx.strokeStyle=BOSSES[_bth].core;ctx.lineWidth=1.8;ctx.setLineDash([6,5]);ctx.lineDashOffset=-t*30;ctx.beginPath();ctx.arc(0,0,_br+4,0,TAU);ctx.stroke();ctx.setLineDash([]);}
       if(cn>0){ctx.save();ctx.scale(_br/18,_br/18);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2.2;ctx.lineCap='round';ctx.beginPath();
         ctx.moveTo(0,-11);ctx.lineTo(-3.6,-1.8);ctx.lineTo(1.8,5.5);if(cn>=2){ctx.moveTo(-3.6,-1.8);ctx.lineTo(-10,2.8);}if(cn>=3){ctx.moveTo(1.8,5.5);ctx.lineTo(8.2,10);ctx.moveTo(-3.6,-1.8);ctx.lineTo(5.4,-6.4);}ctx.stroke();ctx.restore();}
       ctx.restore();}
@@ -3546,8 +3547,8 @@ function drawHUD(){
      and a slim fever bar. Combo/grade/chain pills no longer take screen. */
   const bossWarn=!!boss&&boss.hp>0, windWarnRow=windWarn>0||windT>0;
   if(bossWarn){infoBar(110,222,W-220,46,23,'rgba(96,20,48,.88)');
-    ctx.fillStyle='rgba(255,255,255,.35)';rr(120,252,W-240,8,4);ctx.fill();ctx.fillStyle=BOSSES[themeIdx].bar;rr(120,252,(W-240)*clamp(boss.hp/boss.maxHp,0,1),8,4);ctx.fill();
-    text(boss.retreat?BOSSES[themeIdx].icon+' 물러남':BOSSES[themeIdx].icon+' HP'+Math.max(0,boss.hp)+' · '+Math.max(0,Math.ceil(36-boss.t))+'초 '+'◆'.repeat(boss.coreN||0)+'◇'.repeat(4-(boss.coreN||0)),W/2,240,25,'#ffd7e2','center',900);}
+    ctx.fillStyle='rgba(255,255,255,.35)';rr(120,252,W-240,8,4);ctx.fill();ctx.fillStyle=BOSSES[boss.theme??themeIdx].bar;rr(120,252,(W-240)*clamp(boss.hp/boss.maxHp,0,1),8,4);ctx.fill();
+    text(boss.retreat?BOSSES[boss.theme??themeIdx].icon+' 물러남':BOSSES[boss.theme??themeIdx].icon+' HP'+Math.max(0,boss.hp)+' · '+Math.max(0,Math.ceil(36-boss.t))+'초 '+'◆'.repeat(boss.coreN||0)+'◇'.repeat(4-(boss.coreN||0)),W/2,240,25,'#ffd7e2','center',900);}
   const calmAlpha=1-.55*focusT;ctx.save();ctx.globalAlpha=calmAlpha;
   infoBar(18,18,228,86,20,'rgba(44,28,96,.78)');
   {const _im=art('hud_star');if(_im){ctx.drawImage(_im,30,44,36,36);text(String(Math.floor(score)),74,62,36,'#fff','left',900,150);}else text('⭐ '+Math.floor(score),40,62,38,'#fff','left',900);}
@@ -3624,7 +3625,7 @@ function drawHUD(){
      now reads '곧' until it actually lands; the boss row wins the slot so
      the two rows never overlap. */
   {const bl=nextBoss-survive;if(state==='play'&&!boss&&!windWarnRow&&bl<=10){
-    infoBar(198,222,324,42,21,'rgba(200,30,70,.90)');text(BOSSES[themeIdx].icon+' 왕 '+(bl>0?Math.ceil(bl)+'초':'곧'),W/2,244,24,'#fff','center',900);}}
+    infoBar(198,222,324,42,21,'rgba(200,30,70,.90)');text(BOSSES[seasonAt(Math.max(nextBoss,survive))].icon+' 왕 '+(bl>0?Math.ceil(bl)+'초':'곧'),W/2,244,24,'#fff','center',900);}}
   {const ul=nextUpgrade-survive;if(state==='play'&&!choosing&&!boss&&!windWarnRow&&ul<=10&&nextBoss-survive>10){
     infoBar(218,222,284,42,21,'rgba(196,130,16,.90)');text('⬆ 강화 '+(ul>0?Math.ceil(ul)+'초':'곧'),W/2,244,24,'#fff','center',900);}}
   if(lives===1&&state==='play'&&!REDUCED){const a=.08+.07*Math.sin(t*6);const lg=ctx.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.72);
