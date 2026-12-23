@@ -584,7 +584,7 @@ function interruptPause(){clearInput();dashBufferT=0;dashBufferTap=null;
   syncWakeLock(); // release immediately on hide/pagehide; do not wait for a frame that may never run
   if(AC&&AC.state==='running'){try{const r=AC.suspend();if(r&&r.catch)r.catch(()=>{});}catch(e){}}}
 function rememberPointer(e,p,role){activePointers.set(e.pointerId,{id:e.pointerId,x:p.x,y:p.y,clientX:e.clientX,clientY:e.clientY,role});
-  try{cv.setPointerCapture(e.pointerId);}catch(err){}}
+  try{cv.setPointerCapture(e.pointerId);}catch(err){try{wrap.setPointerCapture(e.pointerId);}catch(err2){}}}
 function beginDrag(e,p,noArm){if(noArm)menuGuardUntil=performance.now()+280;drag={id:e.pointerId,sx:p.x,sy:p.y,px:P.tx,py:P.ty,cx:p.x,cy:p.y,
     clientX:e.clientX,clientY:e.clientY,at:performance.now(),max:0,noArm:!!noArm};
   rememberPointer(e,p,'primary');}
@@ -697,12 +697,27 @@ function activatePause(i,e,p){
   else if(i===6){setMuted(!muted);vibe(14);return;}
   else return;
   saveSettings();vibe(i===2&&settings.haptics?18:14);}
-cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType==='pen')&&e.button!==0)return; // right/middle click and pen eraser are not game buttons: they must not start, dash, pause or toggle settings
-  audio();const p=toGame(e);
+/* letterbox input: tall phones and wide desktop/iframe embeds leave
+   bars around the 720x1280 canvas. Those bars used to be dead even
+   though a thumb naturally lands there. In live play they steer and
+   dash like the canvas; in menus they only answer/close popups, so a
+   bar tap can never fire a hidden edge button by accident. */
+function pointerDown(e){if((e.pointerType==='mouse'||e.pointerType==='pen')&&e.button!==0)return; // right/middle click and pen eraser are not game buttons: they must not start, dash, pause or toggle settings
+  audio();const p=toGame(e),outside=p.x<0||p.x>W||p.y<0||p.y>H;
+  if(outside&&!(state==='play'&&!paused&&!choosing)){
+    if(menuPointerId!==null&&e.pointerId!==menuPointerId)return;menuPointerId=e.pointerId;
+    try{wrap.setPointerCapture(e.pointerId);}catch(err){}
+    if(state==='title'&&infoPopup){infoPopup=null;SFX.item();}
+    else if(state==='title'&&skinPopup){skinPopup=false;skinView=profile.skin;SFX.item();}
+    else if(choosing)chooseMsgT=1.6;
+    else if(paused)pauseMsgT=1.6;
+    else if(state==='title'){titleMsg='▶ 시작하기를 눌러줘';titleMsgT=1.6;}
+    else if(state==='over'){shareMsgTxt='버튼을 눌러줘';shareMsgT=1.6;}
+    vibe(12);return;}
   if(drag&&state==='play'&&!paused&&!choosing&&e.pointerId!==drag.id){ // second thumb = dash, primary drag keeps steering
     if(activePointers.size>=2)return; // palm / third contact must not spend another dash
-    if(p.x>=624&&p.y>=100&&p.y<=196){rememberPointer(e,p,'second');setMuted(!muted);return;} // a held mute thumb stays eligible for steering promotion if the primary thumb lifts first
-    if(p.x>=624&&p.y<100){paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
+    if(!outside&&p.x>=624&&p.y>=100&&p.y<=196){rememberPointer(e,p,'second');setMuted(!muted);return;} // a held mute thumb stays eligible for steering promotion if the primary thumb lifts first
+    if(!outside&&p.x>=624&&p.y<100){paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
     clearInput();return;}
     rememberPointer(e,p,'second');
     if(performance.now()<menuGuardUntil)return; // thumb that landed with the menu tap: held for promotion, never a surprise dash/peel
@@ -753,15 +768,17 @@ cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType
     else if(state==='over'){shareMsgTxt='버튼을 눌러줘';shareMsgT=1.6;vibe(12);}
     return; // hit box = pulse-max face (380×112 ×1.035): the pulsing edge used to be visible but dead; clear of chips (896), revive (919), title/share (1048), skin (1102)
   }
-  if(p.x>=624&&p.y>=100&&p.y<=196){rememberPointer(e,p,'second');setMuted(!muted);return;} // held mute finger can take over steering after the other thumb lifts
-  if(p.x>=624&&p.y<100){paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
+  if(!outside&&p.x>=624&&p.y>=100&&p.y<=196){rememberPointer(e,p,'second');setMuted(!muted);return;} // held mute finger can take over steering after the other thumb lifts
+  if(!outside&&p.x>=624&&p.y<100){paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
     clearInput();return;}
   const now=performance.now();
   if(lastTapInfo&&now-lastTapInfo.at<340&&Math.hypot(p.x-lastTapInfo.x,p.y-lastTapInfo.y)<135){tryDash(p);lastTapInfo=null;tapRing=null;}
   else if(lastTapInfo&&now-lastTapInfo.at>=340){lastTapInfo=null;tapRing=null;}
   beginDrag(e,p,false);
-});
-cv.addEventListener('pointermove',e=>{const held=activePointers.get(e.pointerId);if(!held&&(!drag||e.pointerId!==drag.id))return;
+}
+cv.addEventListener('pointerdown',pointerDown);
+wrap.addEventListener('pointerdown',e=>{if(e.target!==cv)pointerDown(e);}); // canvas taps already handled above; this catches only the letterbox bars
+addEventListener('pointermove',e=>{const held=activePointers.get(e.pointerId);if(!held&&(!drag||e.pointerId!==drag.id))return;
   // browsers coalesce fast touch samples into one event: replay every sample so a quick
   // out-and-back flick still registers its true max travel (tap-arm guard) and direction
   const samples=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!samples.length)samples.push(e);
