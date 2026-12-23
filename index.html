@@ -626,7 +626,7 @@ function popup(x,y,txt,col,big,force){txt=shortTxt(txt);if(!txt)return;
   if(!force&&pts>0&&pts<180)return; // small bonus: score only, no floating box
   const half=Math.min(320,txt.length*(big?17:12)+46),px=clamp(x,half,W-half);
   const rank=force?2:big?1:0; // achievement (force) > major (big) > ordinary feedback
-  const dup=pops.find(p=>p.base===txt&&p.t>.45);if(dup){dup.n=(dup.n||1)+1;dup.t=1;dup.big=dup.big||!!big;dup.rank=Math.max(dup.rank||0,rank);return;}
+  const dup=pops.find(p=>p.base===txt&&p.t>.45);if(dup){dup.n=(dup.n||1)+1;dup.t=1;dup.hold=0;dup.big=dup.big||!!big;dup.rank=Math.max(dup.rank||0,rank);return;}
   let py=Math.max(y,478);for(let i=0;i<4&&pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-py)<46);i++)py-=48;
   if(py<478){py=Math.max(y,478);for(let i=0;i<4&&pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-py)<46);i++)py+=48;}
   if(Math.abs(px-P.x)<130&&py>P.y-168&&py<P.y+70){const above=P.y-186,below=P.y+110;py=above>=478?above:(below<=1060?below:478);} // popup box never sits on the banana, and never jumps up into HUD/banner rows to do it
@@ -1482,7 +1482,14 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     if(s.y>H+6){s.y=-6;s.x=rnd(0,W);}if(s.x<-6)s.x=W+6;if(s.x>W+6)s.x=-6;});
   if(parts.length>260)parts.splice(0,parts.length-260);
   parts=parts.filter(p=>{p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=420*dt;return p.t>0;});
-  pops=pops.filter(p=>{p.t-=dt;p.y-=62*dt;return p.t>0;});
+  /* during a banner only the highest-rank popup draws (density), but the
+     hidden one kept aging and expired unseen behind any banner longer
+     than its .95s life — a mission popup landing with an achievement
+     during a hazard banner was never shown at all. Freeze the hidden
+     popup (timer and drift) until the banner clears, capped at 3s of
+     holding so a long banner chain cannot resurrect stale news. */
+  const shownPop=banner&&pops.length?pops.reduce((a,p)=>(p.rank||0)>=(a.rank||0)?p:a):null;
+  pops=pops.filter(p=>{if(shownPop&&p!==shownPop&&(p.hold||0)<3){p.hold=(p.hold||0)+dt;return true;}p.t-=dt;p.y-=62*dt;return p.t>0;});
   waves=waves.filter(w=>{w.t-=dt;w.r+=640*dt;return w.t>0;});
   if(shake>0)shake=Math.max(0,shake-46*dt);
   if(flash>0)flash=Math.max(0,flash-dt*1.6);
