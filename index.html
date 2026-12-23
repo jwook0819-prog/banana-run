@@ -297,7 +297,7 @@ function addFever(n){if(state!=='play')return;
   /* fever overflow conversion: gauge past 100 and extension past the 8s cap used to vanish (gift/upgrade +45 at near-full fever paid almost nothing); wasted fever converts to score like overcharge */
   if(feverT>0){const room=(8-feverT)/.018;if(n>room)score+=(n-room)*2;feverT=Math.min(8,feverT+n*.018);return;}
   if(fever+n>100)score+=(fever+n-100)*2;
-  fever=Math.min(100,fever+n);if(fever>=100){fever=0;feverT=6;runFever++;setBanner('🔥 바나나 피버!','6초간 점수 2배 · 아슬아슬/수집으로 연장 가능(최대 8초)',1.6,2);burst(P.x,P.y,'#ffd94d',42,420);beep(1047,.3,'triangle',.14,523);vibe(50);}}
+  fever=Math.min(100,fever+n);if(fever>=100){fever=0;feverT=6;runFever++;setBanner('🔥 피버! 점수 2배','6초간 점수 2배 · 아슬아슬/수집으로 연장 가능(최대 8초)',1.6,2);burst(P.x,P.y,'#ffd94d',42,420);beep(1047,.3,'triangle',.14,523);vibe(50);}}
 /* dash-refund waste: reward refunds (grade/century/fever finale/wind brace/
    bowling/core break/last-call/ember/mix/overcharge) used to vanish when the
    dash was already ready. A wasted refund converts to score like overcharge;
@@ -631,7 +631,7 @@ function safeDropX(preferred){const prefX=clamp(preferred==null?rnd(80,W-80):pre
   return bestX;}
 function dropCore(kind,x,y,ph){items.push({kind,x:safeDropX(x),y,r:30,ph:ph||0,safe:true});}
 function spawnBoss(){bossLv++;boss={type:'boss',pat:'boss',x:W/2,y:-90,hp:26+bossLv*10,maxHp:26+bossLv*10,vx:120,vy:150,ph:0,fire:1.6,t:0,flash:0,diving:0,homeX:W/2,candyT:2,retreat:false};
- enemies.push(boss);dropCore('candy',W/2,-40,0);setBanner('👑 눈사람 왕 등장!','캔디 반격! 약점 2배',2.4,3);beep(196,.5,'sawtooth',.12,-60);vibe(60);}
+ enemies.push(boss);dropCore('candy',W/2,-40,0);setBanner('👑 눈사람 왕! 약점 2배','캔디 반격! 약점 2배',2.4,3);beep(196,.5,'sawtooth',.12,-60);vibe(60);}
 /* post-boss event debt: event timers keep expiring during the ~36s boss
    fight, so without this the first seconds after a kill/retreat fire a
    queued hazard every 6s (plus a possible tree wall the same frame) while
