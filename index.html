@@ -708,7 +708,15 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* icicle strike zones: red ground targets shrink, then icicles slam down — leave the circle or jump */
   if(survive>=nextStrike&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&strikes.length<1){lastEvent=survive;nextStrike=survive+rnd(24,32);
     const n=3+(diff()>.62?1:0);
-    for(let i=0;i<n;i++)strikes.push({x:rnd(105,W-105),y:rnd(400,860),r:rnd(72,86),t:1.25+i*.28,hit:false,ph:rnd(0,TAU)});
+    /* landing-row targeting: the zone scrolls at speed*.92 for its whole
+       telegraph, so a random spawn y overshot the banana's row by hundreds
+       of px before impact — simulated hit rate was 0.00% at every speed,
+       a dead event. Spawn each zone up-road by exactly its scroll distance
+       so it lands on the player's row; first zone near the banana, the rest
+       spread out. Same count, same telegraph time, same banner. */
+    for(let i=0;i<n;i++){const tt=1.25+i*.28;let sx=i===0?clamp(P.x+rnd(-170,170),105,W-105):rnd(105,W-105);
+      for(let k=0;k<6&&strikes.some(z=>Math.abs(z.x-sx)<150);k++)sx=rnd(105,W-105);
+      strikes.push({x:sx,y:P.y-speed*.92*tt+rnd(-70,70),r:rnd(72,86),t:tt,hit:false,ph:rnd(0,TAU)});}
     setBanner('🧊 고드름 낙하!','붉은 원 밖으로 나가세요',1.5,3);beep(1568,.3,'sine',.09,-700);vibe(26);}
   strikes=strikes.filter(st=>{st.y+=speed*.92*dt;st.t-=dt;
     if(!st.hit&&st.t<=0){st.hit=true;const d=Math.hypot(P.x-st.x,P.y-st.y);
@@ -950,6 +958,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     else{e.y+=e.vy*dt;e.x+=e.vx*dt+Math.sin(t*3+e.ph)*26*dt;
       if(e.x<56||e.x>W-56)e.vx*=-1;}
     const fireBefore=e.fire;e.fire-=dt;
+    /* telegraph guarantee: the fire timer used to keep expiring while the
+       enemy was outside the firing zone (above the screen, or below the
+       banana after it pushed up), so re-entering the zone meant an instant
+       shot with zero aim-line time. Outside the zone the timer now rests
+       at the telegraph length — every shot is preceded by a full .38s
+       readable aim, boss fan included. */
+    if(!(e.y>60&&e.y<P.y-120))e.fire=Math.max(e.fire,.38);
     // aim bait: when a crow/bat telegraph starts, remember where the banana stood.
     // Vacating that locked spot by a wide margin before the shot pays an escalating bonus.
     if((e.type==='crow'||e.type==='bat')&&fireBefore>=.38&&e.fire<.38&&e.y>60&&e.y<P.y-120)e.bait={x:P.x,y:P.y};
