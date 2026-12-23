@@ -654,18 +654,27 @@ function openUpgrade(){choosing=true;padChoice=1;clearInput();dashBufferT=0;dash
  shuffle(choices); // guaranteed to be present, not guaranteed to sit in slot 1
  banner=null;bannerQ=null;beep(880,.2,'triangle',.12,330);vibe(24);}
 function pickUpgrade(i){const u=choices[i];if(!u)return;choosing=false;choices=[];last=performance.now();
+ /* partial-cap waste: capped cards leave the pool, but a card picked just under
+    its cap still lost part of its value silently (peel +2 at charge 2 gains 1,
+    magnet +55 at 300 gains 30, dash -.45 at 1.5 gains .4). The wasted part
+    converts to score+fever like overcharge, folded into the card popup so the
+    popup cap and loop-159 density stay untouched. */
+ let bonusTxt='';
  if(u.id==='heart')lives=Math.min(5,lives+1);
  else if(u.id==='shield')shield=Math.min(2,shield+1);
- else if(u.id==='magnet')magnetR=Math.min(330,magnetR+55);
- else if(u.id==='dash')dashCdMax=Math.max(1.1,dashCdMax-.45);
+ else if(u.id==='magnet'){const waste=magnetR+55-Math.min(330,magnetR+55);magnetR=Math.min(330,magnetR+55);
+  if(waste>0){score+=180;addFever(12);bonusTxt=' 과충전 +180';}}
+ else if(u.id==='dash'){const waste=1.1-(dashCdMax-.45);dashCdMax=Math.max(1.1,dashCdMax-.45);dashCd=Math.min(dashCd,dashCdMax);
+  if(waste>0){score+=40;addFever(4);bonusTxt=' 과충전!';}}
  else if(u.id==='score')scoreMult+=.2;
  else if(u.id==='weapon'){weapon+=8;weaponExtendN=0;finaleWarned=false;}
- else if(u.id==='peel')peelCharge=Math.min(3,peelCharge+2);
+ else if(u.id==='peel'){const waste=peelCharge+2-Math.min(3,peelCharge+2);peelCharge=Math.min(3,peelCharge+2);
+  if(waste>0){score+=180*waste;addFever(12);bonusTxt=' 과충전 +'+(180*waste);}}
  else if(u.id==='fever')addFever(45);
  else if(u.id==='coins'){profile.coins+=25;saveProfile();}
  const cleared=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)<240).length;shots=shots.filter(sh=>Math.hypot(sh.x-P.x,sh.y-P.y)>=240);strikes=strikes.filter(st=>Math.hypot(st.x-P.x,st.y-P.y)>st.r+78);invuln=Math.max(invuln,1.1);returnT=1.1;waves.push({x:P.x,y:P.y,r:70,t:.6});
  popup(P.x,P.y-205,'↩ 복귀 안전권'+(cleared?' · 탄 '+cleared+'개 정리':''),'#ffe9a8',true);
- popup(P.x,P.y-150,u.icon+' '+u.name+'!','#ffd94d',true);burst(P.x,P.y,'#ffd94d',30,360);SFX.item();vibe(30);}
+ popup(P.x,P.y-150,u.icon+' '+u.name+'!'+bonusTxt,'#ffd94d',true);burst(P.x,P.y,'#ffd94d',30,360);SFX.item();vibe(30);}
 
 /* ---------- input: drag joystick (relative, smooth) + keys ---------- */
 /* second-finger dash: tap with the other thumb while dragging, no need to lift and double-tap.
