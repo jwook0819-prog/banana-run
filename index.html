@@ -1577,7 +1577,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* santa sleigh flyby: a joyful breather that rains a coin trail and one gift */
   if(survive>=nextSleigh&&survive-lastEvent>=6&&!sleigh&&!boss&&windT<=0&&windWarn<=0){lastEvent=survive;nextSleigh=survive+rnd(34,46);const dir=Math.random()<.5?1:-1;
     sleigh={x:dir>0?-170:W+170,y:rnd(500,560),vx:dir*330,dir,dropT:.15,dropped:0,giftAt:4};
-    setBanner('🎅 산타 썰매 등장!','코인 길과 선물을 떨어뜨려요',1.7,1);beep(784,.22,'triangle',.1,392);setTimeout(()=>beep(988,.22,'triangle',.09,392),140);vibe(24);}
+    setBanner('🎅 산타 썰매! 코인·선물','코인 길과 선물을 떨어뜨려요',1.7,2) /* actionable reward event was classified info (prio 1), so the banner never showed: only a beep/vibe announced the coin trail + gift, and muted play got no cue at all */;beep(784,.22,'triangle',.1,392);setTimeout(()=>beep(988,.22,'triangle',.09,392),140);vibe(24);}
   if(sleigh){sleigh.x+=sleigh.vx*dt;sleigh.y+=Math.sin(t*3.2)*26*dt;sleigh.dropT-=dt;
     if(Math.random()<.8*quality*pf)parts.push({x:sleigh.x-sleigh.dir*rnd(90,150),y:sleigh.y+rnd(-8,24),vx:-sleigh.dir*rnd(40,110),vy:rnd(20,70),t:rnd(.35,.7),r:rnd(2,4.5),col:'#ffd94d'});
     if(sleigh.dropT<=0&&sleigh.x>70&&sleigh.x<W-70){sleigh.dropT=.42;sleigh.dropped++;
@@ -1610,7 +1610,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* candy-cane slalom gate: a precision line — thread the green gap, clipping a post hurts */
   if(survive>=nextGate&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&gates.length<1){lastEvent=survive;nextGate=survive+rnd(21,29);
     gates.push({x:rnd(210,W-210),y:-110,gap:250-50*diff(),ph:rnd(0,TAU),passed:false});
-    setBanner('🍭 캔디 게이트!','초록 틈으로 통과하면 콤보 보너스',1.5,1);beep(1175,.18,'triangle',.09,294);vibe(20);}
+    setBanner('🍭 캔디 게이트! 초록 틈으로','초록 틈으로 통과하면 콤보 보너스',1.5,3) /* hazard event (clipping a post hurts) was classified info (prio 1), so its warning never showed, unlike the snowball/icicle/blizzard danger banners; counterplay now in the title since subtitles never render */;beep(1175,.18,'triangle',.09,294);vibe(20);}
   gates=gates.filter(gt=>{if(state!=='play')return true;const prevY=gt.y;gt.y+=speed*.94*dt;
     const lx=gt.x-gt.gap/2,rx=gt.x+gt.gap/2;
     if(!gt.passed&&prevY<P.y+42&&gt.y>P.y-42&&(Math.abs(P.x-lx)<38||Math.abs(P.x-rx)<38)){ // swept band: the post line cannot jump over the banana between frames
@@ -3706,7 +3706,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
   if(demo==='ornament'){nextWind=9999;ornaments=4;treeSets=1;items.push({kind:'ornament',x:360,y:640,r:30,ph:.2},{kind:'ornament',x:190,y:760,r:30,ph:1.1},{kind:'peel',x:540,y:760,r:30,ph:2});banner={txt:'🎄 오너먼트 4/5!',sub:'하나 더 모으면 트리 점등 보너스',t:9};}
   if(demo==='sleigh'){nextWind=9999;nextSleigh=9999;sleigh={x:300,y:530,vx:330,dir:1,dropT:9,dropped:2,giftAt:4};for(let i=0;i<5;i++)items.push({kind:i===2?'gift':'coin',x:150+i*82,y:680+Math.sin(i*1.4)*34,r:i===2?30:24,ph:i});banner={txt:'🎅 산타 썰매 등장!',sub:'코인 길과 선물을 떨어뜨려요',t:9};}
   if(demo==='snowball'){nextWind=9999;nextSnowball=9999;snowballs.push({x:480,y:600,r:56,rot:.6,ph:1,passed:false,warn:1});banner={txt:'☃️ 대형 눈덩이 굴러와요!',sub:'차선에서 벗어나거나 대시로 부수세요',t:9};freezeDemo=true;}
-  if(demo==='gate'){nextWind=9999;nextGate=9999;gates.push({x:360,y:700,gap:228,ph:1,passed:false});banner={txt:'🍭 캔디 게이트!',sub:'초록 틈으로 통과하면 콤보 보너스',t:9};freezeDemo=true;}
+  if(demo==='gate'){nextWind=9999;nextGate=9999;gates.push({x:360,y:700,gap:228,ph:1,passed:false});banner={txt:'🍭 캔디 게이트! 초록 틈으로',sub:'초록 틈으로 통과하면 콤보 보너스',t:9};freezeDemo=true;}
   if(demo==='penguin'){nextWind=9999;nextGate=nextRing=nextSnowball=nextIce=nextSleigh=9999;enemies.push({type:'penguin',pat:'slide',x:290,y:650,hp:3,vx:300,vy:215,ph:0,fire:999,t:1,flash:0,diving:0,homeX:0});banner={txt:'🐧 펭귄 레이서 등장!',sub:'벽에 튕기며 미끄러져요 — 궤적을 피하세요',t:9};freezeDemo=true;}
   if(demo==='hudmax'){nextWind=9999;survive=88;score=10716;dist=452;lives=1;shield=2;weapon=3;coins=45;coinChain=39;coinChainT=4;nearChain=6;nearT=4;killChain=6;killChainT=2;mixKinds=['star','candy'];mixT=8;ornaments=3;peelCharge=1;dashCd=0;feverT=6.2;banner={txt:'👑 눈사람 왕 등장!',sub:'캔디 반격! 약점 2배',t:9,prio:3};popup(360,560,'🎯 격추 ×6 +900','#ffb3d9',true);popup(360,620,'⏰ 막판 마무리 ×2! +320 · 대시 충전','#ff4d6d',true);popup(360,680,'🔥 아슬 ×6 +550','#ffe9a8',true);freezeDemo=true;}
   if(demo==='boss'){spawnBoss();boss.y=470;boss.x=W/2;boss.hp=boss.maxHp-8;boss.coreN=2;boss.t=1;banner=null;enemies=[boss];items=[];shots=[];bullets=[];pops=[];nextWind=9999;freezeDemo=true;} // boss art check: face below the HUD, frozen
