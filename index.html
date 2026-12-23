@@ -917,7 +917,7 @@ function makeEnemy(p){
   // sine at zero (direction from the entry side) so it enters where marked.
   const ph=type==='crow'?(fromLeft?0:Math.PI):rnd(0,TAU);
   enemies.push({type,pat,x:p.x,y:p.y,hp:maxHp,maxHp,
-    vx:type==='owl'?(fromLeft?1:-1)*rnd(300,380):type==='penguin'?(fromLeft?1:-1)*rnd(250,330):type==='bat'?rnd(-120,120):rnd(-40,40),vy:type==='owl'?55:(type==='snowman'?150:type==='bat'?300:type==='penguin'?205:250)*(1+.75*diff())+gameSpeed()*.22,
+    vx:type==='owl'?(fromLeft?1:-1)*rnd(300,380):type==='penguin'?(fromLeft?1:-1)*rnd(250,330):type==='bat'?rnd(-120,120):rnd(-40,40),vy:type==='owl'?55:type==='penguin'?0:(type==='snowman'?150:type==='bat'?300:250)*(1+.75*diff())+gameSpeed()*.22, /* penguin vy is 0: it rides groundStep (loop490), only the lateral slide is its own */
     ph,fire:type==='penguin'?999:(survive<5.25?(5.25-survive)+rnd(.25,.9):rnd(.8,1.5)),t:0,flash:0,diving:0,diveWarn:0,diveVx:0,homeX:type==='crow'?p.x:0}); // no enemy fire during the safe opening; first shots are staggered, never simultaneous
 }
 /* short text rule: popup/banner copy is cut at the source so pills stay small */
@@ -2459,10 +2459,9 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     }else if(e.pat==='cross'){ // owl: fast horizontal crossing, drops icicles straight down
       e.x+=e.vx*dt;e.y+=e.vy*dt+Math.sin(t*6+e.ph)*70*dt;
     }else if(e.pat==='slide'){ // penguin racer: belly-slides diagonally, bounces off walls, body is the hazard (no shots)
-      e.x+=e.vx*dt;e.y+=e.vy*dt;
-      if(e.x<62){e.x=62;e.vx=Math.abs(e.vx)*1.04;beep(740,.1,'sine',.05,240);burst(e.x,e.y+34,'#bdefff',10,240);}
-      if(e.x>W-62){e.x=W-62;e.vx=-Math.abs(e.vx)*1.04;beep(740,.1,'sine',.05,240);burst(e.x,e.y+34,'#bdefff',10,240);}
-      e.vx=clamp(e.vx,-430,430);
+      groundStep(e,speed,dt);e.x+=e.vx*dt; /* loop490: the penguin slides ON the road, but it kept its own vy (315px/s early to 469 late) against ground moving 308 at the horizon to 447 at the banana row, and each wall bounce multiplied vx by 1.04 — a ground body outrunning the floor under it, plus literal acceleration after the constant-speed order. Subway Surfers' track obstacles and coins share the one perspective world speed and Cookie Run's ground obstacles travel with the floor while only the distant background parallaxes slower, so the penguin now rides groundStep like the snowman turret and keeps only its lateral slide, at the constant speed it spawned with; difficulty stays in the diagonal pattern, not in speeding up */
+      if(e.x<62){e.x=62;e.vx=Math.abs(e.vx);beep(740,.1,'sine',.05,240);burst(e.x,e.y+34,'#bdefff',10,240);}
+      if(e.x>W-62){e.x=W-62;e.vx=-Math.abs(e.vx);beep(740,.1,'sine',.05,240);burst(e.x,e.y+34,'#bdefff',10,240);}
       if(Math.random()<.75*quality*pf)parts.push({x:e.x-Math.sign(e.vx)*rnd(24,44),y:e.y+rnd(26,46),vx:-e.vx*rnd(.2,.4)+rnd(-40,40),vy:rnd(50,130),t:rnd(.28,.5),r:rnd(2,4.5),col:'rgba(255,255,255,.95)'});}
     else{groundStep(e,speed,dt);e.x=clamp(e.x,56,W-56);} /* snowman turret is planted on the road: ground speed and perspective drift, no sideways sway against the floor */
     if(e.slowT>0)e.slowT-=dt;const fireBefore=e.fire;e.fire-=dt*((e.slowT||0)>0?.5:1);
