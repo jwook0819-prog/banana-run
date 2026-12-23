@@ -1636,7 +1636,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(weapon>0){weapon-=pdt;if(weapon<=.55&&weapon>0&&!finaleWarned){finaleWarned=true;popup(P.x,P.y-178,'🍬 피날레 탄! 적 관통','#ffd94d',true);beep(1568,.16,'triangle',.09,392);}if(weapon<=0){weapon=0;weaponExtendN=0;finaleWarned=false;popup(P.x,P.y-150,'🍬 반격 종료!','#ffb7d9',false);beep(523,.18,'triangle',.06,-180);}} // weapon-end notice: counter-fire silently expiring mid-boss was unreadable
   if(coinChainT>0){coinChainT-=pdt;if(coinChainT<=0)coinChain=0;}
   if(killChainT>0){killChainT-=pdt;if(killChainT<=0)killChain=0;}if(interceptCd>0)interceptCd-=pdt;if(interceptChainT>0){interceptChainT-=pdt;if(interceptChainT<=0)interceptChain=0;}if(ccShieldT>0){ccShieldT-=pdt;if(ccShieldT<=0)ccShieldLv=0;}
-  if(mixT>0){mixT-=pdt;if(mixT<=0)mixKinds=[];}
+  if(mixT>0){mixT-=pdt;if(mixT<=0){if(mixKinds.length>=2)popup(P.x,P.y-150,'🌈 믹스 '+mixKinds.length+'/3 시간 끝','#ffd7e2',false);mixKinds=[];}} /* mix progress at 2/3 expired silently: the '다른 종류!' prompt showed, then nine seconds later the counter reset with no notice, so the next different item read as 1/3 out of nowhere (ember-miss already announces its loss the same way). One-away only, so a lone first kind still lapses quietly */
   if(baitCd>0)baitCd-=pdt;if(baitFx){baitFx.t-=pdt;if(baitFx.t<=0)baitFx=null;}if(flyCd>0)flyCd-=pdt;if(flyFx){flyFx.t-=pdt;if(flyFx.t<=0)flyFx=null;}
   if(feverT>0){feverT-=dt;
     if(feverT<=0){feverT=0; // fever finale blast: fever ending inside a bullet pattern clears it instead of dropping the 2x score with no payoff — dive in before it ends
