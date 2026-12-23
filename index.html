@@ -418,7 +418,29 @@ function applyPendingSync(force){
    outside a live run — arriving mid-run they queue in pendingSync and
    land when the run ends, so nothing shifts mid-dodge and nothing is
    silently dropped either */
-addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JSON.parse(e.newValue);}catch(err){return;}
+/* a synced value that is not even JSON used to be dropped here, leaving
+   the corrupted bytes in storage under this tab's valid records: loop 452
+   restored shape-broken values, but a non-JSON profile/best/settings write
+   still reset everything on the next reload if this tab closed before its
+   next autosave. Restore this tab's current value for every known key —
+   including a queued cross-tab skin/settings/mute, which is the newest
+   preference even while this run still plays with the old one. Unknown
+   keys are not ours to rewrite. */
+function restoreStoredValue(key){
+  switch(key){
+    case 'bananaDashBest':store.set(key,best);break;
+    case 'bananaDashBestTime':store.set(key,bestTime);break;
+    case 'bananaProfile':saveProfile();break;
+    case 'bananaAch':store.set(key,achDone);break;
+    case 'bananaMissions':store.set(key,missions);break;
+    case 'bananaStreak':refreshDaily(true);store.set(key,streakData);break;
+    case 'bananaDailyDone':refreshDaily(true);store.set(key,dailyDone?dailyKey:'');break;
+    case 'bananaDailyBest':refreshDaily(true);store.set(key,{day:dailyKey,n:dailyBest});break;
+    case 'bananaMuted':store.set(key,'muted' in pendingSync?pendingSync.muted:muted);break;
+    case 'bananaSettings':store.set(key,pendingSync.settings||settings);break;
+  }
+}
+addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JSON.parse(e.newValue);}catch(err){restoreStoredValue(e.key);return;}
   if(e.key==='bananaDashBest'){const prev=best;best=Math.max(best,safeInt(v,0,0,999999999));
     if(best>prev&&Math.floor(score||0)<=best)newBest=false;
     if(best!==v)store.set('bananaDashBest',best);} /* upward merge must reach storage too: a stale tab's lower record write otherwise stayed there, and closing this tab before its next settle lost the record it had just protected (same write-back as profile/missions, loop 444) */
