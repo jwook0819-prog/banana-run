@@ -174,7 +174,7 @@ const BOSSES=[{icon:'👑',name:'눈사람 왕',core:'rgba(255,90,120,.72)',bar:
 const SEASON_BG=['obs_tree_spring','obs_tree_summer','obs_tree_autumn'];
 const SEASON_SPARK=['#e8f2ff','#ffd0e4','#c8fbf4','#ffd9a8'];
 let startSeason=safeInt(store.get('bananaStartSeason',0),0,0,3);themeIdx=startSeason;
-const setStartSeason=i=>{startSeason=i;if(state==='title')themeIdx=i;delete pendingSync.startSeason;store.set('bananaStartSeason',i);}; // an own title pick beats a queued cross-tab season, like skin/settings/mute; the title weather follows the pick at once instead of snowing over a summer selection until PLAY
+const setStartSeason=i=>{startSeason=i;if(state==='title')themeIdx=i;delete pendingSync.startSeason;store.set('bananaStartSeason',i);ensureSeasonArt(i);}; // an own title pick beats a queued cross-tab season, like skin/settings/mute; the title weather follows the pick at once instead of snowing over a summer selection until PLAY
 const seasonAt=sec=>(startSeason+Math.floor(Math.max(0,sec)/45))%4; // boss identity is fixed by its scheduled/spawn second, not by whichever season happens to be on screen when a warning, HUD row or retreat banner renders
 const skinUnlocked=i=>profile.coins>=SKINS[i].need;
 if(!SKINS[profile.skin]||!skinUnlocked(profile.skin)){if(profile.skin!==0)saveRecovered=true;profile.skin=0;}
@@ -264,6 +264,15 @@ const ART={};let ensureArt=()=>{};
     batchQueued=false;batchTimer=null;batchIdle=null;schedule();});}catch(e){}
   schedule();})();
 function art(n){const im=ART[n];return im&&im.complete&&im.naturalWidth>0?im:null;}
+/* an explicit season/skin pick (or pressing PLAY in the saved season) is a
+   request for that art, like the skin pick ensureArt already served: under
+   Data Saver/2G the idle batches stay held, so without this the chosen
+   season ran forever on winter fallback sprites and the run cycle never
+   got its f2 frame. Unchosen seasons/skins stay held. */
+function ensureSeasonArt(i){const names=i===0?['enemy_crow','enemy_bat','enemy_owl','enemy_penguin','enemy_snowman','boss_snowman_king','tree_danger']
+  :['sweep','dive','cross','slide','turret'].map(p=>'enemy_'+['','spring','summer','autumn'][i]+'_'+p).concat(['boss_'+['','spring','summer','autumn'][i],'obs_tree_'+['','spring','summer','autumn'][i]]);
+  names.forEach(k=>ensureArt(k));}
+function ensureSkinArt(i){ensureArt(SKIN_BACK[i]);ensureArt(SKIN_BACK[i]+'_f2');}
 let fever=0,feverT=0,revived=false,newBest=false,newBestTime=false;
 /* daily challenge: one date-seeded goal per day, reward once — a reason to come back tomorrow */
 const _dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
@@ -443,8 +452,8 @@ function applyPendingSync(force){
   if(pendingSync.settings){Object.assign(settings,pendingSync.settings);delete pendingSync.settings;}
   if('muted' in pendingSync){muted=pendingSync.muted;delete pendingSync.muted;}
   if('skin' in pendingSync&&(force||state!=='play')){const sk=pendingSync.skin;delete pendingSync.skin;
-    if(SKINS[sk]&&skinUnlocked(sk)){profile.skin=sk;if(!skinPopup)skinView=sk;ensureArt(SKIN_BACK[sk]);}}
-  if('startSeason' in pendingSync&&(force||state!=='play')){startSeason=pendingSync.startSeason;if(state==='title')themeIdx=startSeason;delete pendingSync.startSeason;}} // season also waits out a live/paused run: themeIdx derives from startSeason, so landing it mid-run would jump the current map
+    if(SKINS[sk]&&skinUnlocked(sk)){profile.skin=sk;if(!skinPopup)skinView=sk;ensureSkinArt(sk);}}
+  if('startSeason' in pendingSync&&(force||state!=='play')){startSeason=pendingSync.startSeason;if(state==='title'){themeIdx=startSeason;ensureSeasonArt(startSeason);}delete pendingSync.startSeason;}} // season also waits out a live/paused run: themeIdx derives from startSeason, so landing it mid-run would jump the current map
 /* two tabs of the game must not clobber each other: records merge upward
    (best/coins/runs/time/kills/achievements/missions), the daily streak
    follows the newest claim, and skin/settings/mute follow the other tab
@@ -502,7 +511,7 @@ addEventListener('storage',e=>{if(!e.key){STORED_KEYS.forEach(restoreStoredValue
     profile.kills=Math.max(profile.kills,inKills);
     const sk=safeInt(v.skin,0,0,99);
     if(SKINS[sk]&&skinUnlocked(sk)){if(state==='play')pendingSync.skin=sk;
-      else{profile.skin=sk;if(!skinPopup)skinView=sk;ensureArt(SKIN_BACK[sk]);}}
+      else{profile.skin=sk;if(!skinPopup)skinView=sk;ensureSkinArt(sk);}}
     /* the upward merge used to live only in this tab's memory: the stale
        tab's lower whole-profile write stayed in storage, so closing this
        tab before its next autosave lost the newer coins/runs/time/kills
@@ -553,7 +562,7 @@ addEventListener('storage',e=>{if(!e.key){STORED_KEYS.forEach(restoreStoredValue
       if(!(typeof v.day==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(v.day)&&dn(v.day)>dn(dailyKey)))
         store.set('bananaDailyBest',{day:dailyKey,n:dailyBest});}}
   else if(e.key==='bananaStartSeason'){if(!Number.isInteger(v)||v<0||v>3){restoreStoredValue(e.key);return;}
-    if(state==='play')pendingSync.startSeason=v;else{startSeason=v;if(state==='title')themeIdx=v;}} /* the season pills saved a preference the storage handler never knew: another tab's pick never reached this title, and a corrupt/deleted/cleared value stayed in storage until reload reset the season */
+    if(state==='play')pendingSync.startSeason=v;else{startSeason=v;if(state==='title'){themeIdx=v;ensureSeasonArt(v);}}} /* the season pills saved a preference the storage handler never knew: another tab's pick never reached this title, and a corrupt/deleted/cleared value stayed in storage until reload reset the season */
   else if(e.key==='bananaMuted'){const mv=safeBool(v,muted);
     if(state==='play')pendingSync.muted=mv;else muted=mv;}
   else if(e.key==='bananaSettings'&&plainObj(v)){
@@ -637,7 +646,7 @@ function reset(){
   P.x=P.tx=W/2;P.y=P.ty=980;P.vx=P.vy=0;lastDir={x:0,y:-1}; /* a fresh run starts centred with no steering input yet, but lastDir kept the previous run's final drag/key direction: dashing before moving (Space/Shift/pad/wheel/second finger) sent the banana sideways or backward instead of forward, the direction a new run starts with */buddy.x=W/2-105;buddy.y=1055;buddy.vx=buddy.vy=0;buddyCoins=0;buddyThrowT=12;buddyWind=0;buddyTarget=null;buddyShots=[];
   setBanner('오래 살아남기!','시간이 갈수록 속도가 점점 빨라져요',2.2,1);
 }
-function start(){applyPendingSync(true);audio();reset();state='play';SFX.start(); // a new run takes deferred cross-tab settings (difficulty included) before reset locks runMode
+function start(){applyPendingSync(true);ensureSeasonArt(startSeason);ensureSkinArt(profile.skin);audio();reset();state='play';SFX.start(); // a new run takes deferred cross-tab settings (difficulty included) before reset locks runMode
   if(!(isLocalDemo()))claimStreakBanner();}
 const isLocalDemo=()=>(location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname))&&new URLSearchParams(location.search).has('demo');
 function revive(){if(state!=='over'||revived)return;revived=true;dailyReward=0;streakReward=0; /* the result line already named an unseen daily/streak reward (loops 375/377): keeping either queued announced the same coins again on the post-revive result, as if they had paid twice */lives=1;pressure=.75;noHurtT=0;shield=Math.max(shield,1);invuln=2.5;reviveT=2.5;hurtT=0;dashCd=0;dashReadyT=.55;peelCharge=Math.max(peelCharge,1);
@@ -1149,7 +1158,7 @@ function goTitle(){
   banner=null;bannerQ=null;aimSet.clear();shake=0;flash=0;hitDirT=0;
   windWarn=0;windT=0;clearInput();}
 function pickSkin(i){skinView=i; // one selection path for popup tap and keyboard: unlocked applies+saves+closes, locked stays open with its coin condition
-  if(skinUnlocked(i)){profile.skin=i;delete pendingSync.skin;saveProfile();ensureArt(SKIN_BACK[i]);skinPopup=false;titleMsg='🍌 '+SKINS[i].name+' 선택!';titleMsgT=2.6;}
+  if(skinUnlocked(i)){profile.skin=i;delete pendingSync.skin;saveProfile();ensureSkinArt(i);skinPopup=false;titleMsg='🍌 '+SKINS[i].name+' 선택!';titleMsgT=2.6;}
   else skinPopupMsg='🔒 코인 '+SKINS[i].need+'개 · 보유 '+profile.coins+'개';
   SFX.item();vibe(16);burst(W/2,640,'#ffd94d',18,280);}
 function activateTitle(i){audio(); // one title activation path: touch coordinates, keyboard focus and pad focus all land here, so no title button is dead for any input
