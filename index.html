@@ -1883,7 +1883,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         waves.push({x:P.x,y:P.y,r:58,t:.5});burst(P.x-windDir*40,P.y,'#7ee2ff',30,360);
         beep(740*Math.pow(2,Math.min(windBraceLv,6)/6),.18,'triangle',.11,370);vibe(28);}}
     else if(!against)windBraceT=Math.max(0,windBraceT-pdt*1.6);
-  }else if(windT<=0)windBraceT=0;
+  }else if(windT<=0){if(windBraceT>=.98)popup(P.x,P.y-150,'🌬 역풍 '+Math.round(windBraceT/1.4*100)+'% 놓쳤어요','#7ee2ff',false);windBraceT=0;} /* brace progress showed as a % bar, then the gust ended and a near-complete brace reset with no notice — same silent-loss class as dash-coin 2/3. Near-complete only (70%+), so a token push still lapses quietly */
   /* snow buddy trails with spring lag, flips side when banana hugs an edge */
   {const side=P.x<W*.32?105:-105,bx=clamp(P.x+side,52,W-52),by=clamp(P.y+82,300,H-64);
    const bk=1-Math.exp(-5.2*pdt);buddy.x+=(bx-buddy.x)*bk;buddy.y+=(by-buddy.y)*bk;buddy.bob+=pdt*11;}
