@@ -1008,8 +1008,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
 
   /* incoming projectiles: dodge, near-miss bonus, shield cancel */
   shots=shots.filter(s=>{
-    const prevY=s.y;s.x+=s.vx*dt;s.y+=s.vy*dt;
-    const d=Math.hypot(s.x-P.x,s.y-P.y);
+    const prevX=s.x,prevY=s.y;s.x+=s.vx*dt;s.y+=s.vy*dt;
+    // swept collision: measure the whole segment the shot travelled this
+    // substep, so a fast shot (or a dashing banana) can never tunnel
+    // through the hit circle between frames on a low-fps device
+    const segX=s.x-prevX,segY=s.y-prevY,seg2=segX*segX+segY*segY;
+    const segT=seg2?clamp(((P.x-prevX)*segX+(P.y-prevY)*segY)/seg2,0,1):0;
+    const d=Math.hypot(prevX+segX*segT-P.x,prevY+segY*segT-P.y);
     /* crowd-control shield: a stunned/slipping/groggy enemy is a physical body on
        the road, so enemy fire that runs into it stops there. Hiding behind the
        enemy you just tackled (instead of only finishing it) turns crowd control
