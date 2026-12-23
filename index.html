@@ -584,7 +584,13 @@ function shortTxt(t){if(!t)return t;let r=String(t)
   return r;}
 function shortSub(t){if(!t)return t;let r=shortTxt(t);if(r.length>18)r=r.split('·')[0].trim();if(r.length>20)r=r.slice(0,19)+'…';return r;}
 function popup(x,y,txt,col,big){txt=shortTxt(txt);if(!txt)return;
-  const pts=Math.max(0,...[...txt.matchAll(/\+(\d+)/g)].map(m=>+m[1]));
+  /* the small-bonus suppression below is for score points only, but the
+     bare +N scan also swallowed non-score feedback: a heart pickup
+     ('목숨 +1'), peel pickup, five of the nine upgrade cards (목숨/실드/
+     껍질 +1·+2, 점수 +20%), and the achievement coin reward all read as
+     a <180 bonus and never showed. Strip count/percent/coin +N first. */
+  const scoreTxt=txt.replace(/(목숨|실드|껍질) \+\d+/g,'').replace(/\+\d+%/g,'').replace(/(🪙|코인) ?\+\d+/g,'');
+  const pts=Math.max(0,...[...scoreTxt.matchAll(/\+(\d+)/g)].map(m=>+m[1]));
   if(pts>0&&pts<180)return; // small bonus: score only, no floating box
   const half=Math.min(320,txt.length*(big?17:12)+46),px=clamp(x,half,W-half);
   const dup=pops.find(p=>p.base===txt&&p.t>.45);if(dup){dup.n=(dup.n||1)+1;dup.t=1;dup.big=dup.big||!!big;return;}
