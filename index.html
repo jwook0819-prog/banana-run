@@ -667,19 +667,30 @@ function tryDash(tap){if(state!=='play'||paused||choosing)return;
    Safari requires for navigator.share), downscaled to 540x960 JPEG so
    encoding stays fast. Every failure degrades in order — file share,
    text share, clipboard, honest failure label — and a user-cancelled
-   sheet (AbortError) never falls through to a surprise clipboard copy. */
-function resultImageFile(){try{
-    const c=document.createElement('canvas');c.width=540;c.height=960;
-    c.getContext('2d').drawImage(cv,0,0,540,960);
-    const b64=c.toDataURL('image/jpeg',.85).split(',')[1];if(!b64)return null;
+   sheet (AbortError) never falls through to a surprise clipboard copy.
+   Desktop browsers without Web Share used to lose the image entirely and
+   copy text only, so the clipboard fallback now carries a PNG snapshot
+   plus the same text (async-clipboard image support is PNG-first), and
+   only degrades to text-only copy if that write is rejected. */
+function resultImageFile(type){try{
+    const png=type==='image/png',w=png?360:540,h=png?640:960; // clipboard PNG is lossless and heavy: 360x640 keeps the tap responsive
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    c.getContext('2d').drawImage(cv,0,0,w,h);
+    const mime=type==='image/png'?'image/png':'image/jpeg';
+    const b64=c.toDataURL(mime,.85).split(',')[1];if(!b64)return null;
     const bin=atob(b64),bytes=new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-    return new File([bytes],'banana-run-result.jpg',{type:'image/jpeg'});
+    return new File([bytes],'banana-run-result.'+(mime==='image/png'?'png':'jpg'),{type:mime});
   }catch(e){return null;}} // tainted canvas / no File: text sharing still works
 function shareResult(){if(shareBusy)return;shareBusy=true;
   const msg='🍌 한 판 더! 바나나런\n생존 '+fmtTime(survive)+' · 등급 '+grade()+' · 점수 '+Math.floor(score)+'\n아슬아슬 '+runNear+'회 · 최고 연속 ×'+runMaxNear+' · 코인 '+coins+'개\n너도 한 판 더 달려봐!';
   const done=txt=>{shareBusy=false;shareMsgTxt=txt;shareMsgT=2.2;vibe(20);};
-  const copy=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).then(()=>done('✓ 복사됨')).catch(()=>done('공유 실패'));else done('공유 실패');};
+  const copy=()=>{const textOnly=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).then(()=>done('✓ 복사됨')).catch(()=>done('공유 실패'));else done('공유 실패');};
+    if(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem){
+      const img=resultImageFile('image/png');
+      if(img){try{navigator.clipboard.write([new ClipboardItem({'image/png':img,'text/plain':new Blob([msg],{type:'text/plain'})})])
+        .then(()=>done('✓ 복사됨')).catch(()=>textOnly());return;}catch(e){}}}
+    textOnly();};
   const shareText=()=>{if(!navigator.share){copy();return;}
     navigator.share({title:'한 판 더! 바나나런',text:msg}).then(()=>done('✓ 공유됨')).catch(err=>{if(err&&err.name==='AbortError'){shareBusy=false;return;}copy();});};
   const file=navigator.share&&navigator.canShare?resultImageFile():null;
