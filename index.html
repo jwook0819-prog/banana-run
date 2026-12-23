@@ -328,6 +328,7 @@ function popup(x,y,txt,col,big){txt=shortTxt(txt);if(!txt)return;
   let py=Math.max(y,478);for(let i=0;i<4&&pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-py)<46);i++)py-=48;
   if(py<478){py=Math.max(y,478);for(let i=0;i<4&&pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-py)<46);i++)py+=48;}
   if(Math.abs(px-P.x)<130&&py>P.y-168&&py<P.y+70)py=P.y-186; // popup box never sits on the banana
+  py=Math.min(py,1060); // popup box stays clear of perf chip (1114), hint chip (1168) and fever bar (1236)
   pops.push({x:px,y:py,txt,base:txt,col:col||'#fff',big:!!big,t:.95,n:1});
   if(pops.length>2)pops.splice(0,pops.length-2);}
 /* core-drop lane guarantee, shared by every heart/star/candy source: boss candy,
@@ -527,7 +528,7 @@ cv.addEventListener('pointerdown',e=>{audio();const p=toGame(e);
   if(state!=='play'){
     if(state==='over'&&performance.now()-overAt>800&&p.x>=96&&p.x<=344&&p.y>=1048&&p.y<=1136){state='title';clearInput();return;}
     if(state==='over'&&p.x>=376&&p.x<=624&&p.y>=1048&&p.y<=1136&&performance.now()-overAt>800){const msg='🍌 한 판 더! 바나나런\n생존 '+fmtTime(survive)+' · 등급 '+grade()+' · 점수 '+Math.floor(score)+'\n아슬아슬 '+runNear+'회 · 최고 연속 ×'+runMaxNear+' · 코인 '+coins+'개\n너도 한 판 더 달려봐!';const done=()=>{shareMsgT=2.2;vibe(20);};if(navigator.share){navigator.share({title:'한 판 더! 바나나런',text:msg}).then(done).catch(()=>{});}else if(navigator.clipboard){navigator.clipboard.writeText(msg).then(done).catch(()=>{shareMsgT=2.2;});}else shareMsgT=2.2;return;}
-    if(state==='over'&&!revived&&p.x>=160&&p.x<=560&&p.y>=830&&p.y<=918&&performance.now()-overAt>800){revive();beginDrag(e,p,true);return;}
+    if(state==='over'&&!revived&&p.x>=156&&p.x<=564&&p.y>=829&&p.y<=919&&performance.now()-overAt>800){revive();beginDrag(e,p,true);return;} // hit box = pulse-max face (400×88 ×1.02), still clear of stats panel (ends 824) and 다시 (starts 924)
     if(state==='title'){
       const note=m=>{titleMsg=m;titleMsgT=2.6;SFX.item();vibe(14);};
       if(p.x>=24&&p.x<=356&&p.y>=232&&p.y<=276){const nx=ACH.find(a=>!achDone.includes(a.id));note(nx?'🏅 다음 업적 · '+nx.txt+' (+20코인)':'🏅 업적 전부 완료!');return;}
@@ -537,7 +538,7 @@ cv.addEventListener('pointerdown',e=>{audio();const p=toGame(e);
       for(let i=0;i<4;i++){const cx0=16+i*174;if(p.x>=cx0&&p.x<=cx0+166&&p.y>=850&&p.y<=896){note(chipMsgs[i]);return;}}
       if(p.x>=150&&p.x<=570&&p.y>=1102&&p.y<=1174){let changed=false;for(let i=1;i<=SKINS.length;i++){const ni=(profile.skin+i)%SKINS.length;if(skinUnlocked(ni)){profile.skin=ni;saveProfile();changed=true;break;}}
         if(changed){SFX.item();vibe(18);burst(W/2,1136,'#ffd94d',24,300);}else{const nx=SKINS.find(sk=>profile.coins<sk.need);note(nx?'🍌 '+nx.name+' · 코인 '+nx.need+'개부터':'🍌 스킨 전부 해금!');}return;}}
-    if(p.x>=170&&p.x<=550&&p.y>=926&&p.y<=1038&&(state!=='over'||performance.now()-overAt>800)){start();beginDrag(e,p,true);} return;
+    if(p.x>=163&&p.x<=557&&p.y>=924&&p.y<=1040&&(state!=='over'||performance.now()-overAt>800)){start();beginDrag(e,p,true);} return; // hit box = pulse-max face (380×112 ×1.035): the pulsing edge used to be visible but dead; clear of chips (896), revive (919), title/share (1048), skin (1102)
   }
   if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){setMuted(!muted);return;}
   if(p.x>=252&&p.x<=328&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
@@ -2157,7 +2158,7 @@ function drawTitle(){
   // gentle drifting snow over the keyart
   if(!REDUCED)for(let i=0;i<16;i++){const x=(i*197+t*22*(.4+(i%3)*.3))%W,y=((i*263+t*44*(.5+(i%4)*.25))%(H+80))-40;ctx.globalAlpha=.14+.26*Math.abs(Math.sin(t*2+i));ctx.fillStyle='#eef6ff';ctx.beginPath();ctx.arc(x,y,1.6+(i%3),0,TAU);ctx.fill();}
   ctx.globalAlpha=1;
-  if(saveRecovered){candyChip(190,6,W-380,32,16,'#2f9e57','#a7f3d0');text('🛟 저장 복구 완료',W/2,23,18,'#dcfce7','center',800);}
+  if(saveRecovered){candyChip(190,334,W-380,32,16,'#2f9e57','#a7f3d0');text('🛟 저장 복구 완료',W/2,351,18,'#dcfce7','center',800);} // below the difficulty chip (ends 324): at y=6 it sat on top of the emblem box
   // emblem banner + crisp Jua logo (fitted to the ribbon)
   if(em)ctx.drawImage(em,72,12,576,208);
   {const ly=em?124:150,mw=em?400:640;let ls=em?50:84;while(ls>24&&textW('한 판 더! 바나나런',ls,900)>mw)ls--;
