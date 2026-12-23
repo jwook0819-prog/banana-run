@@ -24,7 +24,7 @@ const W=720,H=1280,cv=document.getElementById('cv'),ctx=cv.getContext('2d',{alph
 let drag=null,secondTapFx=null,menuPointerId=null,menuGuardUntil=0; // one menu finger owns the buttons: a second simultaneous thumb must not double-toggle, re-cycle, or spend a dash on the transition frame
 const keys={},activePointers=new Map();let lastDir={x:0,y:-1}; // pointer ownership: a held second thumb can take over steering without a dead input gap
 let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false,padStickDir='',padStickNext=0,padRef=null,pauseChoice=-1,titleChoice=-1,overChoice=-1; // titleChoice: keyboard/pad focus over ach/daily/difficulty/sound/character/play/mission (-1 = touch, no ring) // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons; pauseChoice: keyboard/pad focus over the 7 setting rows + continue/restart/title (-1 = touch, no ring)
-let renderScale=1,baseRenderScale=1,perfScale=1,perfCheckT=0,perfStableT=0,perfNoticeT=0; // dynamic resolution: sustained frame drops lower only the backing-store resolution, never game speed or hitboxes
+let renderScale=1,baseRenderScale=1,perfScale=1,perfCheckT=0,perfStableT=0,perfNoticeT=0,canvasLost=false; // dynamic resolution: sustained frame drops lower only the backing-store resolution, never game speed or hitboxes
 function applyRenderScale(){const rs=Math.max(.72,Math.min(1.6,baseRenderScale*perfScale));if(Math.abs(rs-renderScale)>.01){renderScale=rs;cv.width=Math.round(W*rs);cv.height=Math.round(H*rs);}}
 function fit(){const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
   wrap.style.width=vw+'px';wrap.style.height=vh+'px';
@@ -300,7 +300,7 @@ const vibe=ms=>{if(!settings.haptics)return;try{navigator.vibrate&&navigator.vib
    environments (some iframes) back off instead of retrying every frame. */
 let wakeLock=null,wakeLockPending=false,wakeLockRetryAt=0;
 function syncWakeLock(){
-  const want=state==='play'&&!paused&&!document.hidden;
+  const want=state==='play'&&!paused&&!document.hidden&&!canvasLost;
   if(!want){
     if(wakeLock){const lock=wakeLock;wakeLock=null;
       try{const r=lock.release();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
@@ -311,7 +311,7 @@ function syncWakeLock(){
   try{
     navigator.wakeLock.request('screen').then(lock=>{
       wakeLockPending=false;
-      if(state!=='play'||paused||document.hidden){
+      if(state!=='play'||paused||document.hidden||canvasLost){
         try{const r=lock.release();if(r&&r.catch)r.catch(()=>{});}catch(e){}
         return;
       }
@@ -876,6 +876,13 @@ addEventListener('blur',interruptPause);
 addEventListener('pagehide',interruptPause);
 addEventListener('pageshow',()=>{fit();last=performance.now();}); // return to the pause/choice screen, never straight into live bullets
 addEventListener('focus',()=>{fit();last=performance.now();});
+/* GPU/driver resets can take the 2D context away mid-run. Without
+   preventDefault the browser may never restore it, leaving a permanently
+   blank canvas while the invisible world keeps moving. Freeze through the
+   normal interruption path, then refit on restore; draw() resets its
+   transform and creates gradients fresh every frame, so no stale state. */
+cv.addEventListener('contextlost',e=>{e.preventDefault();canvasLost=true;interruptPause();});
+cv.addEventListener('contextrestored',()=>{canvasLost=false;fit();last=performance.now();});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 /* iOS Safari ignores user-scalable=no: pinch gesturestart and double-tap
    zoom must be cancelled or a fast double-tap dash zooms the page instead */
@@ -2819,6 +2826,7 @@ function syncSrStatus(){
 }
 function frame(now){
   syncSrStatus();
+  if(canvasLost){last=now;requestAnimationFrame(frame);return;} // never advance an invisible world or accept menu input while the canvas is gone
   const rawMs=now-last;const baseDt=Math.min(.1,Math.max(0,rawMs/1000)); /* 100ms cap, substepped below: 10-19fps keeps real-time speed; longer hitches cannot teleport the world */if(shareMsgT>0)shareMsgT-=baseDt;if(titleMsgT>0)titleMsgT-=baseDt;if(pauseMsgT>0)pauseMsgT-=baseDt;if(chooseMsgT>0)chooseMsgT-=baseDt;let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
   if(rawMs>0&&rawMs<=80)frameEMA=frameEMA*.95+rawMs*.05;else frameEMA=16.7; // a tab switch / long pause is not evidence the device is slow
   if(perfNoticeT>0)perfNoticeT-=baseDt;
@@ -3151,7 +3159,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     banner={txt:'💎 코어 균열!',sub:'약점 4번이면 왕이 경직돼 발사가 멈춰요',t:9};freezeDemo=true;}
   if(demo==='over'||demo==='nextgoal'){lives=0;survive=132;score=5200;dist=1840;kills=23;runNear=41;runMaxNear=9;coins=86;runMaxCoin=12;runFever=3;revived=true;deathCause='고드름에 맞았어요';gameOver();}
   window.__demo={items:()=>items.map(i=>({kind:i.kind,x:Math.round(i.x),y:Math.round(i.y),safe:!!i.safe})),state:()=>state,score:()=>Math.floor(score),dash:()=>({dashCd,peelCharge,tapArmed:!!lastTapInfo}),
-    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,infoPopup,overChoice,titleChoice,pauseChoice,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,wake:!!wakeLock,wakePending:wakeLockPending,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
+    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,infoPopup,overChoice,titleChoice,pauseChoice,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,wake:!!wakeLock,wakePending:wakeLockPending,canvasLost,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
 }
 </script>
 </body>
