@@ -1102,7 +1102,19 @@ function openUpgrade(){choosing=true;padChoice=1;clearInput();dashBufferT=0;dash
     then candy, then fever (the character skill) when both are
     capped. Guaranteed present like the urgent card, never forced. */
  if(!choices.some(u=>u.id==='gun'||u.id==='weapon'||u.id==='fever')){const fires=['gun','gun','weapon','fever'].map(fid=>pool.find(u=>u.id===fid)).filter(Boolean);if(fires.length)choices.push(fires[(Math.random()*fires.length)|0]);} /* category guaranteed, card not: always the gun card would freeze one slot for the whole run, so the guaranteed slot rotates gun-weighted among gun/candy/fever-skill */
- shuffle(pool.filter(u=>!choices.includes(u))).forEach(u=>{if(choices.length<3)choices.push(u);});
+ /* Hades offers three boons for three different kit slots (Attack /
+    Special / Dash...), so the pick is always a direction, never the
+    same decision twice; Brotato likewise splits its shop into
+    weapons vs items. Our guarantees could still leave the third
+    slot a second survival or second firepower card (heart+shield+
+    gun), wasting the one free decision. Fill preferring a category
+    not yet represented — survival / firepower / utility — so the
+    three cards are three different questions whenever the pool
+    allows; capped-out categories fall back to any remaining card. */
+ const catOf=id=>id==='heart'||id==='shield'?'survive':id==='gun'||id==='weapon'||id==='fever'?'fire':'util';
+ const rest=shuffle(pool.filter(u=>!choices.includes(u)));
+ rest.forEach(u=>{if(choices.length<3&&!choices.some(c=>catOf(c.id)===catOf(u.id)))choices.push(u);}); /* re-check per pick: a one-shot filter still let two utility cards in together */
+ rest.forEach(u=>{if(choices.length<3&&!choices.includes(u))choices.push(u);});
  shuffle(choices); // guaranteed to be present, not guaranteed to sit in slot 1
  /* banners survive the choice: opening the upgrade used to wipe the active
     banner and its whole queue, so a fever/century/sleigh reward announced a
