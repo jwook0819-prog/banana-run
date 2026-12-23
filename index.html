@@ -888,8 +888,18 @@ function popup(x,y,txt,col,big,force){txt=shortTxt(txt);if(!txt)return;
   if(!force&&pts>0&&pts<180)return; // small bonus: score only, no floating box
   const half=Math.min(320,txt.length*(big?17:12)+46),px=clamp(x,half,W-half);
   const rank=force?2:big?1:0; // achievement (force) > major (big) > ordinary feedback
-  const dup=pops.find(p=>p.base===txt&&p.t>.45);if(dup){dup.n=(dup.n||1)+1;dup.t=1;dup.hold=0;dup.big=dup.big||!!big;dup.rank=Math.max(dup.rank||0,rank);return;}
+  const dup=pops.find(p=>p.base===txt&&p.t>.45);if(dup){dup.n=(dup.n||1)+1;dup.t=(dup.rank||0)>=2?.95:dup.big?.8:.65;dup.hold=0;dup.big=dup.big||!!big;dup.rank=Math.max(dup.rank||0,rank);return;}
   if(popQ.some(q=>q.txt===txt))return;
+  /* loop476, measured: in a 60s simulated run a popup pill was on screen
+     55% of frames and two pills 38% (47.6 of 51.5 popup-seconds were
+     ordinary/big rank<2), so reward text routinely sat over the banana
+     and incoming shots. Vampire Survivors treats floating combat text as
+     clutter to merge or switch off; Archero keeps it to brief numbers at
+     the target. Here: at most one non-force pill at a time — a fresh one
+     (t>.45) suppresses the newcomer (its score/coins are already paid),
+     an aging one is replaced. Achievement/mission rank2 keeps its slot. */
+  if(rank<2){const act=pops.find(p=>(p.rank||0)<2);
+    if(act){if(act.t>.45)return;pops.splice(pops.indexOf(act),1);}}
   /* three rank-2 popups in one burst (e.g. surv120 + coin200 cascade +
      kill50 in a single checkAch, or mission + mission-set + achievement)
      still lost the first before it ever drew: the 2-popup cap evicted the
@@ -910,7 +920,7 @@ function popup(x,y,txt,col,big,force){txt=shortTxt(txt);if(!txt)return;
       !pops.some(p=>Math.abs(p.x-px)<300&&Math.abs(p.y-cy)<46)&&
       !(Math.abs(px-P.x)<130&&cy>P.y-168&&cy<P.y+70));
     if(cand!=null)py=cand;}
-  pops.push({x:px,y:py,txt,base:txt,col:col||'#fff',big:!!big,rank,t:.95,n:1});
+  pops.push({x:px,y:py,txt,base:txt,col:col||'#fff',big:!!big,rank,t:rank>=2?.95:big?.8:.65,n:1}); /* rank<2 lives shorter (loop476): .95s each is what stacked up to 55% screen time */
   /* the 2-popup cap evicted strictly oldest-first, so an achievement
      popup (coins already paid) vanished the moment two ordinary bonus
      popups landed behind it — and three achievements unlocking in one
@@ -2299,7 +2309,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   /* enemies fly in and attack */
   enemies=enemies.filter(e=>{if(state!=='play')return true; // fatal contact freezes the rest of the pack in place
     e.px=e.x;e.py=e.y; // substep start for relative swept contact/tackle checks
-    e.t+=dt;if(e.flash>0)e.flash-=dt;if(e.wakeT>0)e.wakeT-=dt;if(e.slipT>0){e.slipT-=dt;if(e.stunT>0)e.stunT-=dt;e.y+=speed*.55*dt;e.x+=Math.sin(e.t*16)*260*dt;e.x=clamp(e.x,50,W-50);if(e.slipT<=0&&(e.stunT||0)<=0)wakeEnemy(e);
+    e.t+=dt;if(e.flash>0)e.flash-=dt;if(e.hpT>0)e.hpT-=dt;if(e.wakeT>0)e.wakeT-=dt;if(e.slipT>0){e.slipT-=dt;if(e.stunT>0)e.stunT-=dt;e.y+=speed*.55*dt;e.x+=Math.sin(e.t*16)*260*dt;e.x=clamp(e.x,50,W-50);if(e.slipT<=0&&(e.stunT||0)<=0)wakeEnemy(e);
       // peel chain: a slipping enemy that crashes into another enemy knocks it into a slip too — one peel can clear a whole pack
       for(const o of enemies){if(o===e||o.type==='boss'||o.slipT>0||o.stunT>0||o.wakeT>0||o.chainSlipped||o.dead)continue; // chain slip also needs a target that is not already incapacitated (groggy grace included)
         if(segDist(e.px-o.x,e.py-o.y,e.x-o.x,e.y-o.y,0,0)<64){o.chainSlipped=true;o.slipT=2.2;o.fire=Math.max(o.fire,2.2);
@@ -2463,7 +2473,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         /* pierce chain: the finale shot only pays extra when one bullet actually threads a second/third enemy — lining enemies up in the last half-second becomes a skill shot, not just a bigger bullet */
         if(b.pierceN>=2){const ppts=90+(b.pierceN-2)*70;score+=ppts;addFever(Math.min(14,6+(b.pierceN-2)*3));
           waves.push({x:e.x,y:e.y,r:44+b.pierceN*8,t:.5});popup(e.x,e.y-104,'✨ 관통 ×'+b.pierceN+'! '+(ppts<180?ppts+'점':'+'+ppts) /* pierce ×2/×3 pay 90/160 and were suppressed: threading two enemies with one finale shot — the skill shot the chain exists for — announced itself only from ×4 */,'#ffd94d',true);
-          beep(1175+b.pierceN*196,.16,'triangle',.1,392);vibe(22);}}else b.dead=true;const crit=e.type==='boss'&&b.coreLane&&Math.abs(b.x-e.x)<34&&b.y>e.y+30;e.hp-=crit?2:1;e.flash=.12;burst(b.x,b.y,crit?'#ff4d6d':'#ffe27a',crit?18:7,crit?340:220);if(crit){score+=40;addFever(2);waves.push({x:e.x,y:e.y+78,r:42,t:.45});e.coreN=(e.coreN||0)+1;
+          beep(1175+b.pierceN*196,.16,'triangle',.1,392);vibe(22);}}else b.dead=true;const crit=e.type==='boss'&&b.coreLane&&Math.abs(b.x-e.x)<34&&b.y>e.y+30;e.hp-=crit?2:1;e.flash=.12;e.hpT=2.2; /* loop476: HP pips show only after damage, then fade (Sky Force Reloaded shows the red bar when damaged and hides it after a while intact) */burst(b.x,b.y,crit?'#ff4d6d':'#ffe27a',crit?18:7,crit?340:220);if(crit){score+=40;addFever(2);waves.push({x:e.x,y:e.y+78,r:42,t:.45});e.coreN=(e.coreN||0)+1;
           /* core crack: four jewel hits shatter the core and stagger the king — staying in the fan lane is a commitment with a payoff window, not just double damage per shot */
           if(e.coreN>=4&&e.hp>0){e.coreN=0;e.coreBreaks=(e.coreBreaks||0)+1;const cpts=350+(e.coreBreaks-1)*150;score+=cpts;addFever(16);const coreDash=refundDash();hitstop=Math.max(hitstop,.08);shake=Math.max(shake,9);e.fire=Math.max(e.fire,2.4);e.volleyWait=false;shots=shots.filter(sh=>Math.hypot(sh.x-e.x,sh.y-e.y)>430);
             waves.push({x:e.x,y:e.y+78,r:150,t:.65},{x:P.x,y:P.y,r:82,t:.55});burst(e.x,e.y+78,'#ff4d6d',46,480);burst(e.x,e.y+78,'#ffffff',24,360);
@@ -3425,12 +3435,14 @@ function drawEnemy(e){
       ctx.restore();}
   }
   }
-  if(e.type!=='boss'&&e.hp>0){ // full HP slots: filled = remaining, hollow = already dealt; hp 1 gets a finisher marker while counter-fire is live
+  if(e.type!=='boss'&&e.hp>0){ // loop476: pips only for a damaged enemy, fading 2.2s after the last hit (hp1 always, it is the finisher cue). Full-HP pips over every enemy covered the shots behind them; type already tells full HP (crow/bat2, owl/penguin3, snowman4)
     const maxHp=e.maxHp||(e.type==='snowman'?4:(e.type==='owl'||e.type==='penguin')?3:2);
-    for(let i=0;i<maxHp;i++){const px=(i-(maxHp-1)/2)*17;
-      ctx.beginPath();ctx.arc(px,e.type==='snowman'?-98:-74,6,0,TAU);
+    const showPips=e.hp<maxHp&&((e.hpT||0)>0||e.hp===1);
+    if(showPips){ctx.save();ctx.globalAlpha=e.hp===1?1:clamp((e.hpT||0)/.5,0,1);
+    for(let i=0;i<maxHp;i++){const px=(i-(maxHp-1)/2)*15;
+      ctx.beginPath();ctx.arc(px,e.type==='snowman'?-98:-74,5,0,TAU);
       if(i<e.hp){ctx.fillStyle=e.hp===1?'#ffd94d':'#ff5a5a';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.stroke();}
-      else{ctx.fillStyle='rgba(20,24,60,.55)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.stroke();}}
+      else{ctx.fillStyle='rgba(20,24,60,.55)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.stroke();}}ctx.restore();}
     /* finisher marker only inside candyTarget's own zone: candy flies up from
        the banana, so an hp-1 enemy already below it (or still off the top)
        cannot be finished, yet the ring + '마무리!' kept promising it could */
@@ -4079,7 +4091,7 @@ function draw(){
     const pw=Math.min(W-32,textW(label,size,800)+56);
     const cx=clamp(p.x,pw/2+12,W-pw/2-12);
     ctx.save();ctx.globalAlpha=Math.min(1,p.t*1.8)*.85;
-    infoBar(cx-pw/2,p.y-size*.72,pw,size*1.44,size*.72,'rgba(90,60,160,.86)');ctx.restore();
+    infoBar(cx-pw/2,p.y-size*.72,pw,size*1.44,size*.72,(p.rank||0)>=2?'rgba(90,60,160,.86)':'rgba(90,60,160,.52)');ctx.restore(); /* loop476: ordinary reward pills are translucent so shots behind them stay visible; achievement/mission pills stay solid */
     ctx.globalAlpha=Math.min(1,p.t*1.8);text(label,cx,p.y,size,p.col,'center',800,pw-36);});
   ctx.globalAlpha=1;
   if(flash>0){ctx.fillStyle='rgba(255,70,70,'+(flash*((settings.calm||REDUCED)?.08:.45))+')';ctx.fillRect(0,0,W,H);} // calm-flash: hit feedback stays, full-screen strobe goes
