@@ -1873,13 +1873,19 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      incoming enemy shot. Locked candy keeps its finisher priority, and a
      short global cooldown stops twin streams from erasing a whole pattern.
      Standing in the shot's lane to intercept is active defence, not a free
-     bullet clear — the candy and the enemy shot destroy each other. */
+     bullet clear — the candy and the enemy shot destroy each other. The
+     physical intercept still happens while invulnerable/airborne, but the
+     pay and chain escalation wait for a lane that could actually hit:
+     revive/return invuln (or a jump pad) used to farm intercept score and
+     chain from shots that would have flown through the banana anyway,
+     the same unpaid-cover rule as the crowd-control shield (loop 315). */
   if(interceptCd<=0)for(const b of bullets){if(b.dead||b.lock||b.pierce)continue;
     const s=shots.find(q=>!q.dead&&q.vy>0&&segDist((b.px==null?b.x:b.px)-q.x,(b.py==null?b.y:b.py)-q.y,b.x-q.x,b.y-q.y,0,0)<27);
-    if(s){b.dead=true;s.dead=true;interceptCd=.38;interceptChain=interceptChainT>0?interceptChain+1:1;interceptChainT=2.2;
-      const pts=35+Math.min(interceptChain-1,6)*15;score+=pts;addFever(3);
+    if(s){b.dead=true;s.dead=true;interceptCd=.38;
       waves.push({x:s.x,y:s.y,r:34,t:.45});burst(s.x,s.y,'#ff9de2',20,340);burst(s.x,s.y,'#bdefff',14,260);
-      popup(s.x,s.y-46,'🍬 요격'+(interceptChain>=2?' ×'+interceptChain:'')+'! +'+pts,'#ff9de2',interceptChain>=2);
+      if(invuln<=0&&jumpT<=0){interceptChain=interceptChainT>0?interceptChain+1:1;interceptChainT=2.2;
+        const pts=35+Math.min(interceptChain-1,6)*15;score+=pts;addFever(3);
+        popup(s.x,s.y-46,'🍬 요격'+(interceptChain>=2?' ×'+interceptChain:'')+'! +'+pts,'#ff9de2',interceptChain>=2);}
       beep(1320,.1,'triangle',.07,520);vibe(14);break;}}
   shots=shots.filter(q=>!q.dead);
   /* bullets vs enemies / obstacles */
