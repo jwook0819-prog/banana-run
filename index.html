@@ -90,7 +90,7 @@ let runNear=0,runItems=0,runMaxNear=0,runMaxCoin=0,runFever=0,runKills0=0,killCh
 let coinGroups={},coinGroupSeq=0,coinPerfectLv=0,emberTotal=0,emberGot=0,emberLv=0,dashCoinN=0,dashCoinLv=0,mixKinds=[],mixT=0,mixLv=0,baitLv=0,baitCd=0,baitFx=null; // aim bait: stand in a crow/bat telegraph, then vacate the locked spot before it fires // variety combo: 3 different help items within 9s
 let dashT=0,dashCd=0,dashSeq=0,dashTackleLv=0,bowlStrikeSeq=0,stunFinishLv=0,lastCallLv=0,grogLv=0,ccShieldLv=0,ccShieldT=0,dashReadyT=0,dashBufferT=0,dashBufferTap=null,recoverT=0,returnT=0,reviveT=0,earT=0,earSide=0,nearT=0,threadCd=0,threadFxT=0,threadPasses=[],themeIdx=0,lastTapInfo=null,tapRing=null,overAt=0,hurtT=0,dangerT=0,focusT=0; // focus HUD: non-essential readouts fade when bullets crowd the banana // double-tap dash guard: only a short, near-stationary first tap arms the dash
 let waves=[],wavePending=false,jumpT=0,twinT=0,cocoaT=0,helpDry=0,introStar=true;const twin={x:120,y:980}; // twin banana: mirror clone collects coins, absorbs one shot // jump pad: airborne invuln + landing shockwave // near-miss shockwave: every 5-chain clears nearby shots — risky dodging pays off
-let choosing=false,choices=[],nextUpgrade=45,upgradeWarned=false,magnetR=190,dashCdMax=2.4,scoreMult=1,upgradeLv=0,shareMsgT=0;
+let choosing=false,choices=[],nextUpgrade=45,upgradeWarned=false,magnetR=190,dashCdMax=2.4,scoreMult=1,upgradeLv=0,shareMsgT=0,titleMsg='',titleMsgT=0;
 let pressure=1,noHurtT=0,cleanLv=0,edgeT=0,edgeLv=0,edgeGrace=0,edgeSide=0,weaveSide=0,weaveChain=0,weaveT=0,weaveFxT=0,weaveDir=0,frontT=0,frontLv=0,frontGrace=0,noDashT=0,noDashLv=0,stillT=0,stillLv=0,stillGrace=0,flyLv=0,flyCd=0,flyFx=null; // close flyby: an enemy passing 55-125px away without touching pays escalating bonuses // stillness: holding position under nearby fire pays escalating bonuses // weave combo: crossing from one outer third to the other within 4s pays escalating bonuses // edge runner: hugging a wall is risky (less escape room) but pays escalating bonuses // adaptive director: ease off after hits / at 1 life, press a little after a clean streak — never punishes a struggling player
 let boss=null,nextBoss=90,bossLv=0,bossWarned=false,prints=[],printT=0,nextVolleyAt=-99; // volley spacing: enemy attacks take turns instead of landing in the same unreadable instant
 let profile=(()=>{const raw=store.get('bananaProfile',{}),o=plainObj(raw)?raw:{};
@@ -503,8 +503,8 @@ function tryDash(tap){if(state!=='play'||paused||choosing)return;
 cv.addEventListener('pointerdown',e=>{audio();const p=toGame(e);
   if(drag&&state==='play'&&!paused&&!choosing&&e.pointerId!==drag.id){ // second thumb = dash, primary drag keeps steering
     if(activePointers.size>=2)return; // palm / third contact must not spend another dash
-    if(p.x>W-92&&p.y<92){setMuted(!muted);return;}
-    if(p.x>246&&p.x<326&&p.y<104){paused=true;clearInput();return;}
+    if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){setMuted(!muted);return;}
+    if(p.x>=252&&p.x<=328&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
     rememberPointer(e,p,'second');
     const aim=Math.hypot(P.tx-P.x,P.ty-P.y)>24?{x:P.tx,y:P.ty}:{x:P.x+lastDir.x*210,y:P.y+lastDir.y*210}; // second finger only triggers — direction is exactly the previewed drag/last direction, never wherever the other thumb happened to land
     secondTapFx={x:p.x,y:p.y,t:.55,fail:dashCd>.38};tryDash(aim);
@@ -516,22 +516,31 @@ cv.addEventListener('pointerdown',e=>{audio();const p=toGame(e);
     if(Math.abs(p.x-W/2)<210&&Math.abs(p.y-695)<58){paused=false;resumeT=.75;last=performance.now();beginDrag(e,p,true);}
     else if(Math.abs(p.x-W/2)<210&&Math.abs(p.y-820)<58){paused=false;settleRun();start();beginDrag(e,p,true);}
     else if(Math.abs(p.x-W/2)<210&&Math.abs(p.y-945)<58){paused=false;settleRun();state='title';clearInput();}
-    else if(Math.abs(p.y-555)<30&&p.x>96&&p.x<286){settings.sens=settings.sens===0.95?1.28:settings.sens===1.28?1.6:0.95;saveSettings();}
-    else if(Math.abs(p.y-555)<30&&p.x>=286&&p.x<446){settings.shake=!settings.shake;saveSettings();}
-    else if(Math.abs(p.y-555)<30&&p.x>=446&&p.x<624){settings.haptics=!settings.haptics;saveSettings();if(settings.haptics)vibe(18);}
-    else if(Math.abs(p.y-612)<26&&p.x>=109&&p.x<273){settings.mode=(settings.mode+1)%3;saveSettings();vibe(18);}
-    else if(Math.abs(p.y-612)<26&&p.x>=284&&p.x<448){settings.cb=!settings.cb;saveSettings();vibe(18);}
-    else if(Math.abs(p.y-612)<26&&p.x>=453&&p.x<617){settings.calm=!settings.calm;saveSettings();vibe(18);}
-    else if(Math.abs(p.x-W/2)<210&&Math.abs(p.y-1065)<48){setMuted(!muted);}
+    else if(p.y>=528&&p.y<=582&&p.x>=109&&p.x<=273){settings.sens=settings.sens===0.95?1.28:settings.sens===1.28?1.6:0.95;saveSettings();}
+    else if(p.y>=528&&p.y<=582&&p.x>=284&&p.x<=448){settings.shake=!settings.shake;saveSettings();}
+    else if(p.y>=528&&p.y<=582&&p.x>=453&&p.x<=617){settings.haptics=!settings.haptics;saveSettings();if(settings.haptics)vibe(18);}
+    else if(p.y>=586&&p.y<=638&&p.x>=109&&p.x<=273){settings.mode=(settings.mode+1)%3;saveSettings();vibe(18);}
+    else if(p.y>=586&&p.y<=638&&p.x>=284&&p.x<=448){settings.cb=!settings.cb;saveSettings();vibe(18);}
+    else if(p.y>=586&&p.y<=638&&p.x>=453&&p.x<=617){settings.calm=!settings.calm;saveSettings();vibe(18);}
+    else if(p.x>=240&&p.x<=480&&p.y>=1038&&p.y<=1106){setMuted(!muted);}
     return;}
   if(state!=='play'){
-    if(state==='over'&&Math.abs(p.x-W/2)<170&&Math.abs(p.y-1092)<44&&performance.now()-overAt>800){const msg='🍌 한 판 더! 바나나런\n생존 '+fmtTime(survive)+' · 등급 '+grade()+' · 점수 '+Math.floor(score)+'\n아슬아슬 '+runNear+'회 · 최고 연속 ×'+runMaxNear+' · 코인 '+coins+'개\n너도 한 판 더 달려봐!';const done=()=>{shareMsgT=2.2;vibe(20);};if(navigator.share){navigator.share({title:'한 판 더! 바나나런',text:msg}).then(done).catch(()=>{});}else if(navigator.clipboard){navigator.clipboard.writeText(msg).then(done).catch(()=>{shareMsgT=2.2;});}else shareMsgT=2.2;return;}
-    if(state==='over'&&!revived&&Math.abs(p.x-W/2)<200&&Math.abs(p.y-878)<52&&performance.now()-overAt>800){revive();beginDrag(e,p,true);return;}
-    if(state==='title'&&p.x>140&&p.x<W-140&&p.y>1094&&p.y<1182){for(let i=1;i<=SKINS.length;i++){const ni=(profile.skin+i)%SKINS.length;if(skinUnlocked(ni)){profile.skin=ni;saveProfile();break;}}SFX.item();vibe(18);burst(W/2,1136,'#ffd94d',24,300);return;}
-    if(Math.abs(p.x-W/2)<200&&Math.abs(p.y-982)<70&&(state!=='over'||performance.now()-overAt>800)){start();beginDrag(e,p,true);} return;
+    if(state==='over'&&performance.now()-overAt>800&&p.x>=96&&p.x<=344&&p.y>=1048&&p.y<=1136){state='title';clearInput();return;}
+    if(state==='over'&&p.x>=376&&p.x<=624&&p.y>=1048&&p.y<=1136&&performance.now()-overAt>800){const msg='🍌 한 판 더! 바나나런\n생존 '+fmtTime(survive)+' · 등급 '+grade()+' · 점수 '+Math.floor(score)+'\n아슬아슬 '+runNear+'회 · 최고 연속 ×'+runMaxNear+' · 코인 '+coins+'개\n너도 한 판 더 달려봐!';const done=()=>{shareMsgT=2.2;vibe(20);};if(navigator.share){navigator.share({title:'한 판 더! 바나나런',text:msg}).then(done).catch(()=>{});}else if(navigator.clipboard){navigator.clipboard.writeText(msg).then(done).catch(()=>{shareMsgT=2.2;});}else shareMsgT=2.2;return;}
+    if(state==='over'&&!revived&&p.x>=160&&p.x<=560&&p.y>=830&&p.y<=918&&performance.now()-overAt>800){revive();beginDrag(e,p,true);return;}
+    if(state==='title'){
+      const note=m=>{titleMsg=m;titleMsgT=2.6;SFX.item();vibe(14);};
+      if(p.x>=24&&p.x<=356&&p.y>=232&&p.y<=276){const nx=ACH.find(a=>!achDone.includes(a.id));note(nx?'🏅 다음 업적 · '+nx.txt+' (+20코인)':'🏅 업적 전부 완료!');return;}
+      if(p.x>=364&&p.x<=696&&p.y>=232&&p.y<=276){note(dailyDone?'📅 오늘 도전 완료 · 내일 새 도전':'📅 '+dailyGoal.txt+' · 보상 30코인');return;}
+      if(p.x>=150&&p.x<=570&&p.y>=284&&p.y<=324){settings.mode=(settings.mode+1)%3;saveSettings();note('🎄 난이도 · '+mode().name);return;}
+      const chipMsgs=['👆 드래그로 이동 · 두 손가락 대시','⭐ 별은 실드 · 공격 상쇄','🍬 캔디는 반격 · 적 격추','⛄ 눈친구는 코인 수집 · 눈덩이'];
+      for(let i=0;i<4;i++){const cx0=16+i*174;if(p.x>=cx0&&p.x<=cx0+166&&p.y>=850&&p.y<=896){note(chipMsgs[i]);return;}}
+      if(p.x>=150&&p.x<=570&&p.y>=1102&&p.y<=1174){let changed=false;for(let i=1;i<=SKINS.length;i++){const ni=(profile.skin+i)%SKINS.length;if(skinUnlocked(ni)){profile.skin=ni;saveProfile();changed=true;break;}}
+        if(changed){SFX.item();vibe(18);burst(W/2,1136,'#ffd94d',24,300);}else{const nx=SKINS.find(sk=>profile.coins<sk.need);note(nx?'🍌 '+nx.name+' · 코인 '+nx.need+'개부터':'🍌 스킨 전부 해금!');}return;}}
+    if(p.x>=170&&p.x<=550&&p.y>=926&&p.y<=1038&&(state!=='over'||performance.now()-overAt>800)){start();beginDrag(e,p,true);} return;
   }
-  if(p.x>W-92&&p.y<92){setMuted(!muted);return;}
-  if(p.x>246&&p.x<326&&p.y<104){paused=true;clearInput();return;}
+  if(p.x>=648&&p.x<=704&&p.y>=24&&p.y<=80){setMuted(!muted);return;}
+  if(p.x>=252&&p.x<=328&&p.y>=24&&p.y<=80){paused=true;clearInput();return;}
   const now=performance.now();
   if(lastTapInfo&&now-lastTapInfo.at<340&&Math.hypot(p.x-lastTapInfo.x,p.y-lastTapInfo.y)<135){tryDash(p);lastTapInfo=null;tapRing=null;}
   else if(lastTapInfo&&now-lastTapInfo.at>=340){lastTapInfo=null;tapRing=null;}
@@ -2061,11 +2070,11 @@ function drawHUD(){
   const calmAlpha=1-.55*focusT;ctx.save();ctx.globalAlpha=calmAlpha;
   panel(18,18,228,86,20);
   {const _im=art('hud_star');if(_im){ctx.drawImage(_im,30,44,36,36);text(String(Math.floor(score)),74,62,36,'#fff','left',900,150);}else text('⭐ '+Math.floor(score),40,62,38,'#fff','left',900);}
-  panel(334,18,178,86,20);
-  {const _im=art('item_clock');if(_im){ctx.drawImage(_im,350,30,32,32);text(fmtTime(survive),434,47,30,'#ffd94d','center',900);}else text('⏱ '+fmtTime(survive),423,46,30,'#ffd94d','center',900);}
-  text(Math.floor(dist)+'m ×'+(gameSpeed()/300).toFixed(1),423,80,24,'#fff','center',700);
+  panel(334,18,168,86,20);
+  {const _im=art('item_clock');if(_im){ctx.drawImage(_im,346,30,32,32);text(fmtTime(survive),430,47,30,'#ffd94d','center',900);}else text('⏱ '+fmtTime(survive),418,46,30,'#ffd94d','center',900);}
+  text(Math.floor(dist)+'m ×'+(gameSpeed()/300).toFixed(1),418,80,24,'#fff','center',700);
   ctx.restore();
-  const hn=Math.max(3,lives),_hImg=art('hud_heart');for(let i=0;i<hn;i++){ctx.save();ctx.translate(600-(hn-1-i)*27,52);
+  const hn=Math.max(3,lives),_hImg=art('hud_heart');for(let i=0;i<hn;i++){ctx.save();ctx.translate(620-(hn-1-i)*24,52);
     if(_hImg){ctx.globalAlpha=i<lives?1:.25;ctx.drawImage(_hImg,-15,-15,30,30);ctx.globalAlpha=1;}
     else{ctx.scale(.5,.5);ctx.fillStyle=i<lives?'#ff4d6d':'rgba(255,255,255,.25)';
     ctx.beginPath();ctx.moveTo(0,26);ctx.bezierCurveTo(-38,0,-26,-30,-10,-30);
@@ -2081,8 +2090,8 @@ function drawHUD(){
   else{ctx.strokeStyle='#fff';ctx.lineWidth=3.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(8,-7);ctx.lineTo(19,7);ctx.moveTo(19,-7);ctx.lineTo(8,7);ctx.stroke();}
   ctx.restore();
   // pause button: two rounded bars; same hit box (246..326, y<104)
-  candyChip(258,24,56,56,28,'#38b6e8','#fff');
-  ctx.fillStyle='#fff';rr(275,39,9,26,4);ctx.fill();rr(289,39,9,26,4);ctx.fill();
+  candyChip(252,24,76,56,28,'#38b6e8','#fff');
+  ctx.fillStyle='#fff';rr(277,39,9,26,4);ctx.fill();rr(291,39,9,26,4);ctx.fill();
   // one merged status strip: only timers the player must act on
   const segs=[];
   if(shield>0)segs.push(['hud_shield','×'+shield]);
@@ -2183,7 +2192,7 @@ function drawTitle(){
    if(sk)ctx.drawImage(sk,166,1108,58,58);else text('🍌',194,1138,32,'#ffe9a8');
    text(curSkin().name+' · 탭해서 교체',394,1139,26,'#ffe9a8','center',800);}
   // summary block: missions / best record / profile
-  text('🎯 '+missions.map(m=>(m.k==='near'?'아슬':m.k==='item'?'아이템':'격추')+' '+Math.min(m.done,m.n)+'/'+m.n).join(' · '),W/2,1200,21,'#cfe2ff','center',700);
+  if(titleMsgT>0)text(titleMsg,W/2,1200,22,'#ffe9a8','center',800);else text('🎯 '+missions.map(m=>(m.k==='near'?'아슬':m.k==='item'?'아이템':'격추')+' '+Math.min(m.done,m.n)+'/'+m.n).join(' · '),W/2,1200,21,'#cfe2ff','center',700);
   if(best>0)text('최고 '+fmtTime(bestTime)+' · '+best+'점',W/2,1228,25,'#ffd94d','center',800);
   else text('아직 기록이 없어요 — 첫 도전!',W/2,1228,23,'#ffd94d','center',800);
   if(profile.runs>0){const _t1=profile.runs+'판 · ',_t2=' '+profile.coins+' · '+mode().name,_w1=textW(_t1,21,700),_w2=textW(_t2,21,700),_iw=24,_tot=_w1+_iw+_w2;let _x=W/2-_tot/2;
@@ -2455,8 +2464,6 @@ function drawTitle(){
     text(upgradeLv+'번째',W/2,324,24,'#bdefff','center',700);
     choices.forEach((u,i)=>{const y=470+i*170;
       panel(90,y-72,W-180,144,28,['#c94f8e','#7b4bb7','#2f8fc9'][i],'#ffd94d');
-      candyChip(128,y-46,92,92,46,['#ffb703','#38b6e8','#34c759'][i],'#fff');
-      candyBtn(552,y-54,54,38,19,['#ffe45c','#ffb703','#e8890c','#8a4d00']);
       text(String(i+1),579,y-34,24,'#5b3200','center',900);
       text(u.icon,174,y+2,52,'#fff');text(u.name,242,y-24,38,'#fff','left',900);text(u.desc,242,y+30,27,'#eaf6ff','left',700);});}
   if(paused){ctx.fillStyle='rgba(43,18,74,.66)';ctx.fillRect(0,0,W,H);
@@ -2468,7 +2475,7 @@ function drawTitle(){
      [['▶  계속',695,['#ff9e7a','#f43f35','#c81e1e','#7a0f0f']],['↻  처음부터',820,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']],['🏠  타이틀로',945,['#ffb3d9','#ff5c9e','#d6336c','#7a1440']]].forEach(b=>{
       candyBtn(W/2-210,b[1]-58,420,116,58,b[2]);
       text(b[0],W/2,b[1]+4,42,'#fff','center',900);});
-    text(muted?'🔇 소리':'🔊 소리',W/2,1072,32,'#ffe9a8','center',800);}
+    candyChip(240,1038,240,68,34,'rgba(44,28,96,.92)','#ffd94d');text(muted?'🔇 소리':'🔊 소리',W/2,1072,32,'#ffe9a8','center',800);}
   if(banner&&state==='play'&&!paused&&!choosing){const a=clamp(banner.t,0,1);
     const by=boss&&(windWarn>0||windT>0)?352:boss?284:(windWarn>0||windT>0)?292:284;
     ctx.globalAlpha=a*.88;panel(142,by,W-284,62,24,'rgba(150,80,200,.88)','rgba(255,217,77,.8)');ctx.globalAlpha=a;
@@ -2482,7 +2489,7 @@ function drawTitle(){
     ctx.fillStyle='rgba(64,28,96,.50)';ctx.fillRect(0,0,W,H);
     panel(150,196,420,96,30,'rgba(90,50,150,.85)','#ffd94d');
     text('게임 오버',W/2,246,72,'#fff','center',900);
-    ctx.save();ctx.translate(W/2,336);ctx.rotate(-.06);candyBtn(-92,-32,184,64,32,['#ffe45c','#ffb703','#e8890c','#8a4d00']);text(grade()+'등급',0,2,36,'#5b3200','center',900);ctx.restore();
+    ctx.save();ctx.translate(W/2,336);ctx.rotate(-.06);panel(-92,-32,184,64,32,'#ffb703','#fff3b0');text(grade()+'등급',0,2,36,'#5b3200','center',900);ctx.restore();
     if(newBest||newBestTime)labelChip('🏆 신기록!',W/2,398,24,'rgba(196,130,16,.95)','#fff');
     
     panel(96,424,W-192,400,30,'#7b4bb7','#ffd94d');
@@ -2495,23 +2502,25 @@ function drawTitle(){
     {const ng=nextGoal();text(ng.label,W/2,762,23,'#a7f3d0','center',900);
      ctx.fillStyle='rgba(255,255,255,.18)';rr(156,782,W-312,14,7);ctx.fill();
      ctx.fillStyle='#57e6a9';if(ng.frac>0){rr(156,782,Math.max(14,(W-312)*ng.frac),14,7);ctx.fill();}}
-    if(!revived){ctx.save();ctx.translate(W/2,878);const rp=1+Math.sin(t*5)*.03;ctx.scale(rp,rp);
-      candyBtn(-200,-46,400,92,46,['#ffe45c','#ffb703','#e8890c','#8a4d00']);
+    if(!revived){ctx.save();ctx.translate(W/2,874);const rp=1+Math.sin(t*5)*.02;ctx.scale(rp,rp);
+      candyBtn(-200,-44,400,88,44,['#ffe45c','#ffb703','#e8890c','#8a4d00']);
       text('🍌 부활',0,2,42,'#5b3200','center',900);ctx.restore();}
     const pulse=1+Math.sin(t*4)*.035;
     ctx.save();ctx.translate(W/2,982);ctx.scale(pulse,pulse);
     ctx.save();ctx.shadowColor='rgba(244,63,53,.55)';ctx.shadowBlur=30;ctx.shadowOffsetY=10;
     candyBtn(-190,-56,380,112,56,['#ff9e7a','#f43f35','#c81e1e','#7a0f0f']);ctx.restore();
     text('↻  다시',0,4,48,'#fff','center',900);ctx.restore();
-    candyBtn(W/2-170,1048,340,88,44,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']);
-    text(shareMsgT>0?'✓ 복사됨':'📣 공유',W/2,1094,34,'#fff','center',900);
+    candyBtn(96,1048,248,88,44,['#ffb3d9','#ff5c9e','#d6336c','#7a1440']);
+    text('🏠 타이틀',220,1094,34,'#fff','center',900);
+    candyBtn(376,1048,248,88,44,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']);
+    text(shareMsgT>0?'✓ 복사됨':'📣 공유',500,1094,34,'#fff','center',900);
   }
 }
 
 /* ---------- loop ---------- */
 let last=performance.now(),freezeDemo=false;
 function frame(now){
-  const rawMs=now-last;const baseDt=Math.min(.05,rawMs/1000);if(shareMsgT>0)shareMsgT-=baseDt;let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
+  const rawMs=now-last;const baseDt=Math.min(.05,rawMs/1000);if(shareMsgT>0)shareMsgT-=baseDt;if(titleMsgT>0)titleMsgT-=baseDt;let dt=baseDt,pdt=baseDt;last=now;refreshDaily();
   if(rawMs>0&&rawMs<=80)frameEMA=frameEMA*.95+rawMs*.05;else frameEMA=16.7; // a tab switch / long pause is not evidence the device is slow
   if(perfNoticeT>0)perfNoticeT-=baseDt;
   if(state==='play'&&!paused&&!choosing&&rawMs<=80){perfCheckT+=baseDt;
@@ -2840,7 +2849,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     banner={txt:'💎 코어 균열!',sub:'약점 4번이면 왕이 경직돼 발사가 멈춰요',t:9};freezeDemo=true;}
   if(demo==='over'||demo==='nextgoal'){lives=0;survive=132;score=5200;dist=1840;kills=23;runNear=41;runMaxNear=9;coins=86;runMaxCoin=12;runFever=3;revived=true;deathCause='고드름에 맞았어요';gameOver();}
   window.__demo={items:()=>items.map(i=>({kind:i.kind,x:Math.round(i.x),y:Math.round(i.y),safe:!!i.safe})),state:()=>state,score:()=>Math.floor(score),dash:()=>({dashCd,peelCharge,tapArmed:!!lastTapInfo}),
-    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData},ghost:ghostBest?ghostBest.length:null}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
+    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData},ghost:ghostBest?ghostBest.length:null}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,settings:{...settings},skin:profile.skin,titleMsg,lives,revived,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
 }
 </script>
 </body>
