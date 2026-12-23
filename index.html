@@ -288,7 +288,11 @@ let peels=[],peelCharge=1;
 let rings=[],nextRing=16,ringCombo=0;
 let ices=[],nextIce=28,onIce=false;let ornaments=0,treeSets=0;let sleigh=null,nextSleigh=24;let snowballs=[],nextSnowball=35;let gates=[],nextGate=20,gateCombo=0,lastEvent=-99;let strikes=[],nextStrike=42; // icicle strike zones: telegraphed ground targets // event director: special events never stack unfairly // candy-cane slalom gate: thread the gap, posts are hazards // giant rolling snowball lane hazard // santa sleigh flyby drops a coin trail + gift // collect 5 ornaments to light the tree // ice patches: optional slippery terrain, bonus while sliding // golden delivery ring: pass through for bonus, combo grows // banana-peel trap: dash drops a peel, enemies slip on it
 const buddy={x:W/2-105,y:1055,vx:0,vy:0,bob:0};let buddyCoins=0,buddyThrowT=12,buddyWind=0,buddyTarget=null,buddyShots=[]; // snow buddy: trails the banana, vacuums coins, periodically throws a stunning snowball
-function addFever(n){if(state!=='play')return;if(feverT>0){feverT=Math.min(8,feverT+n*.018);return;}fever=Math.min(100,fever+n);if(fever>=100){fever=0;feverT=6;runFever++;setBanner('🔥 바나나 피버!','6초간 점수 2배 · 아슬아슬/수집으로 연장 가능(최대 8초)',1.6,2);burst(P.x,P.y,'#ffd94d',42,420);beep(1047,.3,'triangle',.14,523);vibe(50);}}
+function addFever(n){if(state!=='play')return;
+  /* fever overflow conversion: gauge past 100 and extension past the 8s cap used to vanish (gift/upgrade +45 at near-full fever paid almost nothing); wasted fever converts to score like overcharge */
+  if(feverT>0){const room=(8-feverT)/.018;if(n>room)score+=(n-room)*2;feverT=Math.min(8,feverT+n*.018);return;}
+  if(fever+n>100)score+=(fever+n-100)*2;
+  fever=Math.min(100,fever+n);if(fever>=100){fever=0;feverT=6;runFever++;setBanner('🔥 바나나 피버!','6초간 점수 2배 · 아슬아슬/수집으로 연장 가능(최대 8초)',1.6,2);burst(P.x,P.y,'#ffd94d',42,420);beep(1047,.3,'triangle',.14,523);vibe(50);}}
 // overcharge: a pickup collected at its cap is converted instead of wasted — score, fever and an instant dash recharge
 function overcharge(x,y,label,pts,feverN){score+=pts;addFever(feverN);dashCd=0;dashReadyT=.55;waves.push({x:P.x,y:P.y,r:64,t:.5});
   popup(x,y-46,'⚡ '+label+' 과충전! +'+pts+' · 대시 충전','#ffd94d',true);burst(x,y,'#ffd94d',34,400);beep(1319,.24,'triangle',.13,659);vibe(36);return true;}
