@@ -1362,7 +1362,10 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(survive>=nextIce&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0){lastEvent=survive;nextIce=survive+rnd(19,27);ices.push({x:rnd(175,W-175),y:-130,rx:rnd(135,175),ry:rnd(62,78),ph:rnd(0,TAU)});popup(W/2,300,'🧊 빙판 구간!','#bdefff',true);beep(1568,.2,'sine',.07,-500);}
   ices=ices.filter(ic=>{ic.y+=speed*.92*dt;return ic.y<H+150;});
   const wasIce=onIce;
-  onIce=ices.some(ic=>{const dx=(P.x-ic.x)/ic.rx,dy=(P.y-ic.y)/ic.ry;return dx*dx+dy*dy<1;});
+  /* ice is ground contact: airborne time and hot-cocoa immunity used to
+     keep the slide bonus (and slippery steering) even though neither is
+     actually sliding. Landing / cocoa expiry on a patch starts it then. */
+  onIce=jumpT<=0&&cocoaT<=0&&ices.some(ic=>{const dx=(P.x-ic.x)/ic.rx,dy=(P.y-ic.y)/ic.ry;return dx*dx+dy*dy<1;});
   if(onIce){score+=55*dt*scoreMult*(feverT>0?2:1);addFever(2.2*dt);
     if(!wasIce){popup(P.x,P.y-140,'🧊 빙판 슬라이드! 보너스','#bdefff',true);beep(1175,.28,'sine',.09,-650);vibe(16);}
     if(Math.random()<.7*quality*pf)parts.push({x:P.x+rnd(-42,42),y:P.y+rnd(34,66),vx:-P.vx*rnd(.25,.5)+rnd(-70,70),vy:rnd(60,150),t:rnd(.3,.55),r:rnd(2,4.5),col:'rgba(189,239,255,.95)'});}
