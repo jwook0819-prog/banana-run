@@ -3302,7 +3302,8 @@ function drawEnemy(e){
       // chest gem weak point: gold ring + themed pulsing halo + crack marks by coreN (gem center differs per boss sprite).
       // A retreating boss is already settled and candy passes through it (loop 302),
       // so the pulsing weak-point ring must not keep promising a crit that cannot land.
-      const _bx=[2,2,1,1][_bth]||2,_by=[2,0,6,6][_bth]||2,_br=[18,20,19,20][_bth]||18;
+      // ring center/radius per boss tracks the core gem in its own 512px sprite: winter ruby mid-chest, spring blossom crystal high on the chest, summer sea pearl low on the shell front, autumn amber gem inside the carved mouth.
+      const _bx=[2,0,0,0][_bth]??2,_by=[2,-30,9,1][_bth]??2,_br=[18,17,16,18][_bth]??18;
       const cn=e.coreN||0;ctx.save();ctx.translate(_bx,_by);
       const _cp=settings.calm||REDUCED?1:1+Math.sin(t*6)*.08;ctx.scale(_cp,_cp);
       if(!e.retreat){ctx.strokeStyle='rgba(255,217,77,.92)';ctx.lineWidth=2.8;ctx.beginPath();ctx.arc(0,0,_br,0,TAU);ctx.stroke();
