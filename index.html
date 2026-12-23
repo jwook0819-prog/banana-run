@@ -1376,7 +1376,6 @@ function pointerDown(e){if(sideButton(e))return;
     vibe(12);return;}
   if(drag&&state==='play'&&!paused&&!choosing&&e.pointerId!==drag.id){ // second thumb = dash, primary drag keeps steering
     if(activePointers.size>=2)return; // palm / third contact must not spend another dash
-    if(!outside&&p.x>=624&&p.y>=100&&p.y<=196){rememberPointer(e,p,'second');setMuted(!muted);return;} // a held mute thumb stays eligible for steering promotion if the primary thumb lifts first
     if(!outside&&p.x>=624&&p.y<100){paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
     clearInput();return;}
     rememberPointer(e,p,'second');
@@ -1416,10 +1415,10 @@ function pointerDown(e){if(sideButton(e))return;
       if(saveRecovered&&p.x>=220&&p.x<=500&&p.y>=282&&p.y<=318){saveRecovered=false;if(titleChoice===7)titleChoice=5;SFX.item();vibe(14);burst(p.x,p.y,'#a7f3d0',18,280);return;}
       if(p.x>=24&&p.x<=230&&p.y>=18&&p.y<=74){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);return;} // coin bar = character popup
       if(p.x>=490&&p.x<=696&&p.y>=18&&p.y<=74){infoPopup='mission';SFX.item();vibe(14);return;} // best bar = missions
-      if(p.x>=24&&p.x<=116&&p.y>=340&&p.y<=432){infoPopup='ach';SFX.item();vibe(14);return;}
-      if(p.x>=24&&p.x<=116&&p.y>=448&&p.y<=540){infoPopup='daily';SFX.item();vibe(14);return;}
-      if(p.x>=604&&p.x<=696&&p.y>=340&&p.y<=432){settings.mode=(settings.mode+1)%3;saveSettings('mode');note(modeLabel());return;}
-      if(p.x>=604&&p.x<=696&&p.y>=448&&p.y<=540){setMuted(!muted);vibe(14);return;}
+      if(p.x>=16&&p.x<=100&&p.y>=340&&p.y<=424){infoPopup='ach';SFX.item();vibe(14);return;}
+      if(p.x>=16&&p.x<=100&&p.y>=440&&p.y<=524){infoPopup='daily';SFX.item();vibe(14);return;}
+      if(p.x>=620&&p.x<=704&&p.y>=340&&p.y<=424){settings.mode=(settings.mode+1)%3;saveSettings('mode');note(modeLabel());return;}
+      if(p.x>=620&&p.x<=704&&p.y>=440&&p.y<=524){setMuted(!muted);vibe(14);return;}
       if(p.x>=36&&p.x<=152&&p.y>=1008&&p.y<=1132){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);return;}
       if(p.x>=568&&p.x<=684&&p.y>=1008&&p.y<=1132){infoPopup='mission';SFX.item();vibe(14);return;}
     }
@@ -1429,7 +1428,6 @@ function pointerDown(e){if(sideButton(e))return;
     else if(state==='over'){shareMsgTxt='버튼을 눌러줘';shareMsgT=1.6;vibe(12);}
     return; // hit box = pulse-max face (380×112 ×1.035): the pulsing edge used to be visible but dead; clear of chips (896), revive (919), title/share (1048), skin (1102)
   }
-  if(!outside&&p.x>=624&&p.y>=100&&p.y<=196){rememberPointer(e,p,'second');setMuted(!muted);return;} // held mute finger can take over steering after the other thumb lifts
   if(!outside&&p.x>=624&&p.y<100){paused=true;pauseChoice=-1; // fresh pause starts touch-clean; ring appears only after a key/pad move
     clearInput();return;}
   const now=performance.now();
@@ -3212,11 +3210,14 @@ function drawEnemy(e){
        the real, steeper drop lane. Use enemyFire's own speed formula. */
     const shotSp=(293+202*diff())*(1+overdrive()*.035);
     const baseA=e.type==='owl'?Math.atan2(shotSp*1.05,e.vx*.25):Math.atan2(P.y-e.y,P.x-e.x),spread=e.type==='snowman'?.24:0;
-    /* boss telegraph must bound the real volley: one aimed shot plus a fan
-       centred straight down (5 shots, 7 under 35% hp, .30 rad apart). The
-       old ±.62 cone around the aim line hid the low-hp outer fan shots
-       (±.90) and shifted the fan toward the banana. Same three dashed
-       lines, now the aimed shot and the fan's two outer edges. The fan
+    /* boss telegraph must bound the real volley: aimed shot(s) plus a fan
+       centred straight down (.30 rad apart). The fan widened with the
+       loop-471 phases (5→7→9) but this preview still used the old hp rule
+       (5, or 7 under 35% hp), so phase 2's outer shots (±.90) landed
+       outside the shown ±.60 edge and phase 3's (±1.20) outside ±.90 —
+       stepping out of the shown cone stepped into the real outer shot,
+       and phase 3's second aimed shot had no line at all. Read the same
+       phase enemyFire reads. The fan
        also sways by sin(t*1.7)*.12 in enemyFire — sampling that sway at
        draw time instead of fire time rotated both edges by up to .07 rad
        (~74px at the banana's row) during the .38s telegraph, so stepping
@@ -3224,8 +3225,10 @@ function drawEnemy(e){
        it at t+fire, the moment the volley actually leaves: t and the
        fire timer advance by the same dt, so the predicted sway holds
        still through the telegraph and matches the fired fan. */
-    const angles=e.type==='boss'?(()=>{const n=e.hp<e.maxHp*.35?7:5,edge=(n-1)/2*.30,wob=Math.sin((t+Math.max(0,e.fire))*1.7)*.12;
-      return[baseA,Math.PI/2-edge+wob,Math.PI/2+edge+wob];})()
+    const angles=e.type==='boss'?(()=>{const ph=e.phase||1,n=ph>=3?9:ph===2?7:5,edge=(n-1)/2*.30,wob=Math.sin((t+Math.max(0,e.fire))*1.7)*.12;
+      const lines=[baseA,Math.PI/2-edge+wob,Math.PI/2+edge+wob];
+      if(ph>=3)lines.push(baseA+(P.x<e.x?.22:-.22)); // second aimed shot, same offset enemyFire uses
+      return lines;})()
       :(spread?[baseA-spread,baseA,baseA+spread]:[baseA]);
     /* same origin as the shot itself (boss +62, snowman/owl +34,
        crow/bat +26 in enemyFire): drawing every line from +30 shifted the
@@ -3683,15 +3686,23 @@ function drawHUD(){
      ONE merged status strip for active timers, one center warning row,
      and a slim fever bar. Combo/grade/chain pills no longer take screen. */
   const bossWarn=!!boss&&boss.hp>0, windWarnRow=windWarn>0||windT>0;
-  if(bossWarn){infoBar(110,222,W-220,46,23,'rgba(96,20,48,.88)');
-    ctx.fillStyle='rgba(255,255,255,.35)';rr(120,252,W-240,8,4);ctx.fill();ctx.fillStyle=BOSSES[boss.theme??themeIdx].bar;rr(120,252,(W-240)*clamp(boss.hp/boss.maxHp,0,1),8,4);ctx.fill();
-    text(boss.retreat?BOSSES[boss.theme??themeIdx].icon+' 물러남':BOSSES[boss.theme??themeIdx].icon+' HP'+Math.max(0,boss.hp)+' · '+Math.max(0,Math.ceil(19-boss.t))+'초 '+'◆'.repeat(boss.coreN||0)+'◇'.repeat(4-(boss.coreN||0)),W/2,240,25,'#ffd7e2','center',900);}
+  if(bossWarn){ /* boss HP used to be an opaque 500x46 panel at y222, dead centre
+       over the boss, its fan and incoming summons. Archero/Vampire
+       Survivors/Cookie Run all pin the boss/energy bar to the very top
+       edge as a slim full-width strip instead: same here (10px, phase
+       ticks at 1/3 and 2/3), and the numbers ride the time panel's
+       second line below so HP/seconds/core stay readable. */
+    ctx.fillStyle='rgba(20,10,40,.55)';ctx.fillRect(0,0,W,10);
+    ctx.fillStyle=BOSSES[boss.theme??themeIdx].bar;ctx.fillRect(0,0,W*clamp(boss.hp/boss.maxHp,0,1),10);
+    ctx.fillStyle='rgba(255,255,255,.85)';for(const f of[1/3,2/3])ctx.fillRect(W*f-1.5,0,3,10);}
   const calmAlpha=1-.55*focusT;ctx.save();ctx.globalAlpha=calmAlpha;
   infoBar(18,18,228,86,20,'rgba(44,28,96,.78)');
-  {const _im=art('hud_star');if(_im){ctx.drawImage(_im,30,44,36,36);text(String(Math.floor(score)),74,62,36,'#fff','left',900,150);}else text('⭐ '+Math.floor(score),40,62,38,'#fff','left',900);}
+  {const _im=art('hud_star');if(_im){ctx.drawImage(_im,30,34,36,36);text(String(Math.floor(score)),74,52,36,'#fff','left',900,150);}else text('⭐ '+Math.floor(score),40,52,38,'#fff','left',900);
+   text(feverT>0?'🔥 '+feverT.toFixed(1)+'초 ×2':'🔥 '+Math.floor(fever)+'%',40,88,20,feverT>0?'#ffb347':'#ffe9a8','left',800,180);} /* fever number rides the score panel; the bar itself is a bottom-edge strip (below) */
   infoBar(334,18,168,86,20,'rgba(44,28,96,.78)');
   {const _im=art('item_clock');if(_im){ctx.drawImage(_im,346,30,32,32);text(fmtTime(survive),430,47,30,'#ffd94d','center',900);}else text('⏱ '+fmtTime(survive),418,46,30,'#ffd94d','center',900);}
-  text(SEASONS[themeIdx].icon+stageAt(survive)+' · '+Math.floor(dist)+'m ×'+(gameSpeed()/300).toFixed(1),418,80,23,'#fff','center',700,156); // stage rides the existing time panel — no new HUD element
+  if(bossWarn)text(boss.retreat?BOSSES[boss.theme??themeIdx].icon+' 물러남':BOSSES[boss.theme??themeIdx].icon+' HP'+Math.max(0,boss.hp)+' · '+Math.max(0,Math.ceil(19-boss.t))+'초 '+'◆'.repeat(boss.coreN||0)+'◇'.repeat(4-(boss.coreN||0)),418,80,23,'#ffd7e2','center',900,156);
+  else text(SEASONS[themeIdx].icon+stageAt(survive)+' · '+Math.floor(dist)+'m ×'+(gameSpeed()/300).toFixed(1),418,80,23,'#fff','center',700,156); // stage rides the existing time panel — no new HUD element
   ctx.restore();
   const hn=Math.max(0,lives),_hImg=art('hud_heart');for(let i=0;i<hn;i++){ctx.save();ctx.translate(42+i*27,140); // lives under the score panel (Temple Run corner grammar), clear of the centre status strip
     if(_hImg){ctx.globalAlpha=i<lives?1:.25;ctx.drawImage(_hImg,-12.5,-12.5,25,25);ctx.globalAlpha=1;}
@@ -3702,14 +3713,12 @@ function drawHUD(){
     ctx.strokeStyle='rgba(110,18,40,.85)';ctx.lineWidth=4.4;ctx.lineJoin='round';ctx.stroke();
     if(i<lives){ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.ellipse(-13,-15,6,9,-.5,0,TAU);ctx.fill();}}
     ctx.restore();}
-  // mute button: speaker glyph drawn on canvas (no OS emoji); same hit box (x>W-92, y<92) as before
-  candyChip(W-72,116,56,56,28,'#ff8fab','#fff');
-  ctx.save();ctx.translate(W-44,144);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-12,-4);ctx.lineTo(-6,-4);ctx.lineTo(3,-13);ctx.lineTo(3,13);ctx.lineTo(-6,4);ctx.lineTo(-12,4);ctx.closePath();ctx.fill();
-  if(!muted){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.lineCap='round';for(const _r0 of[7,13]){ctx.beginPath();ctx.arc(5,0,_r0,-.95,.95);ctx.stroke();}}
-  else{ctx.strokeStyle='#fff';ctx.lineWidth=3.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(8,-7);ctx.lineTo(19,7);ctx.moveTo(19,-7);ctx.lineTo(8,7);ctx.stroke();}
-  ctx.restore();
+  /* no mute chip during play: Subway Surfers/Sky Force keep only the
+     pause button in the corner while running. Sound toggles in the
+     pause rows, on the title, and with M — the right edge stays clear
+     for enemies and bullets entering from that side. */
   // pause button: two rounded bars; same hit box (246..326, y<104)
-  candyChip(648,24,56,56,28,'#38b6e8','#fff');
+  candyChip(648,24,56,56,28,'rgba(56,182,232,.72)','#fff'); // translucent corner pause, VS-style low-opacity pause
   ctx.fillStyle='#fff';rr(664,39,9,26,4);ctx.fill();rr(678,39,9,26,4);ctx.fill();
   // one merged status strip: only timers the player must act on
   const segs=[];
@@ -3728,9 +3737,9 @@ function drawHUD(){
   if(cocoaT>0)extraTimers.push([cocoaT,'item_cocoa',Math.ceil(cocoaT)+'초','☕']);
   if(clockT>0)extraTimers.push([clockT,'item_clock',Math.ceil(clockT)+'초','⏰']);
   extraTimers.sort((a,b)=>a[0]-b[0]).forEach(x=>{if(segs.length<5)segs.push([x[1],x[2],x[3]]);});
-  /* The status strip has its own row (y116) above every warning row
-     (y222+), so boss/wind/countdown warnings must not hide the shield,
-     counter-fire, dash and peel timers exactly when they matter most. */
+  /* The status strip sits on the bottom-left edge, clear of the warning
+     row under the top band, so boss/wind/countdown warnings never hide
+     the shield, counter-fire, dash and peel timers. */
   if(segs.length){
     if(art('hud_shield')){ // icon strip: each timer reads as a sprite icon + value
       /* five segments at the normal metrics overflow the 380px strip and
@@ -3740,19 +3749,19 @@ function drawHUD(){
       const measure=()=>{let v=sep*(segs.length-1);segs.forEach(sg=>{v+=sz+gap+textW(sg[1],fs,900);});return v;};
       inner=measure();
       if(inner+44>380){sz=24;gap=4;sep=8;fs=21;inner=measure();}
-      const w=Math.min(380,inner+44),x0=W/2-w/2;
-      infoBar(x0,116,w,44,22,'rgba(90,60,160,.82)');
-      ctx.save();ctx.beginPath();ctx.rect(x0+8,116,w-16,44);ctx.clip();
+      const w=Math.min(380,inner+44),x0=18; /* bottom-left edge meter (Subway Surfers power-up gauge), not centre-top over spawning enemies */
+      infoBar(x0,H-108,w,40,20,'rgba(90,60,160,.72)');
+      ctx.save();ctx.beginPath();ctx.rect(x0+8,H-108,w-16,40);ctx.clip();
       let cx=x0+22;
       segs.forEach((sg,i)=>{const im=art(sg[0]);
-        if(im)ctx.drawImage(im,cx,138-sz/2,sz,sz);else text(sg[2],cx+sz/2,139,fs,'#fff','center',900);
-        const tw=textW(sg[1],fs,900);text(sg[1],cx+sz+gap,139,fs,'#fff','left',900,tw+30);cx+=sz+gap+tw;
-        if(i<segs.length-1){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(cx+sep/2,138,2.4,0,TAU);ctx.fill();cx+=sep;}});
+        if(im)ctx.drawImage(im,cx,H-88-sz/2,sz,sz);else text(sg[2],cx+sz/2,H-87,fs,'#fff','center',900);
+        const tw=textW(sg[1],fs,900);text(sg[1],cx+sz+gap,H-87,fs,'#fff','left',900,tw+30);cx+=sz+gap+tw;
+        if(i<segs.length-1){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(cx+sep/2,H-88,2.4,0,TAU);ctx.fill();cx+=sep;}});
       ctx.restore();
     }else{const label=segs.map(sg=>sg[2]+sg[1]).join('  ·  ');
-      const w=Math.min(380,textW(label,25,900)+64);infoBar(W/2-w/2,116,w,44,22,'rgba(90,60,160,.82)');text(label,W/2,139,25,'#fff','center',900,w-36);}
+      const w=Math.min(380,textW(label,25,900)+64);infoBar(18,H-108,w,40,20,'rgba(90,60,160,.72)');text(label,18+w/2,H-87,25,'#fff','center',900,w-36);}
   }
-  if(windWarnRow){const wy=bossWarn?276:222,bp=clamp(windBraceT/1.4,0,1);
+  if(windWarnRow){const wy=168,bp=clamp(windBraceT/1.4,0,1);
     infoBar(198,wy,324,windT>0?58:42,21,windWarn>0?'rgba(232,130,20,.90)':'rgba(28,150,205,.90)');
     text(windWarn>0?(windDir>0?'🌬 눈보라 →':'← 눈보라 🌬'):('역풍 '+Math.round(bp*100)+'%'),W/2,wy+22,24,'#fff','center',900);
     if(windT>0){ctx.fillStyle='rgba(255,255,255,.22)';rr(222,wy+40,276,7,3);ctx.fill();ctx.fillStyle='#7ee2ff';if(bp>.02){rr(222,wy+40,276*bp,7,3);ctx.fill();}}}
@@ -3762,20 +3771,20 @@ function drawHUD(){
      now reads '곧' until it actually lands; the boss row wins the slot so
      the two rows never overlap. */
   {const bl=nextBoss-survive;if(state==='play'&&!boss&&!windWarnRow&&bl<=10){
-    infoBar(198,222,324,42,21,'rgba(200,30,70,.90)');text(BOSSES[seasonAt(Math.max(nextBoss,survive))].icon+' 왕 '+(bl>0?Math.ceil(bl)+'초':'곧'),W/2,244,24,'#fff','center',900);}}
+    infoBar(198,168,324,42,21,'rgba(200,30,70,.90)');text(BOSSES[seasonAt(Math.max(nextBoss,survive))].icon+' 왕 '+(bl>0?Math.ceil(bl)+'초':'곧'),W/2,190,24,'#fff','center',900);}}
   {const ul=nextUpgrade-survive;if(state==='play'&&!choosing&&!boss&&!windWarnRow&&ul<=10&&nextBoss-survive>10){
-    infoBar(218,222,284,42,21,'rgba(196,130,16,.90)');text('⬆ 강화 '+(ul>0?Math.ceil(ul)+'초':'곧'),W/2,244,24,'#fff','center',900);}}
+    infoBar(218,168,284,42,21,'rgba(196,130,16,.90)');text('⬆ 강화 '+(ul>0?Math.ceil(ul)+'초':'곧'),W/2,190,24,'#fff','center',900);}}
   if(lives===1&&state==='play'&&!REDUCED){const a=.08+.07*Math.sin(t*6);const lg=ctx.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.72);
     lg.addColorStop(0,'rgba(255,0,0,0)');lg.addColorStop(1,'rgba(255,40,40,'+a+')');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);}
   // slim fever bar, icon + number only
-  {const fy=H-44;ctx.save();ctx.globalAlpha=feverT>0?1:calmAlpha;infoBar(90,fy,W-180,26,13,'rgba(90,60,160,.82)');
-   const fEnd=feverT>0&&feverT<1.5;ctx.fillStyle=fEnd?'#ff5a5a':feverT>0?'#ff9f1a':'#ffd94d';const fw=(W-192)*clamp(feverT>0?feverT/8:fever/100,0,1);
-   if(fw>4){rr(96,fy+4,fw,18,9);ctx.fill();}
-   text(feverT>0?'🔥 '+feverT.toFixed(1)+'초 ×2':'🔥 '+Math.floor(fever)+'%',W/2,fy+14,19,feverT>0?'#4a2a00':'#ffe9a8','center',900);ctx.restore();}
+  {const fy=H-14;ctx.save();ctx.globalAlpha=feverT>0?1:calmAlpha; /* bottom-edge strip like the VS XP bar: the old 540x26 centre panel sat in the banana's lowest lane */
+   ctx.fillStyle='rgba(20,10,40,.55)';ctx.fillRect(0,fy,W,14);
+   const fEnd=feverT>0&&feverT<1.5;ctx.fillStyle=fEnd?'#ff5a5a':feverT>0?'#ff9f1a':'#ffd94d';
+   ctx.fillRect(0,fy,W*clamp(feverT>0?feverT/8:fever/100,0,1),14);ctx.restore();}
   if(survive<11&&state==='play'){const hint=survive<4?'👆 드래그':survive<7.5?'🔫 총알은 자동 발사':'💨 두 손가락 대시';
     ctx.save();ctx.globalAlpha=clamp(Math.min(survive*2,11-survive),0,1);
-    infoBar(172,H-112,W-344,52,26,'rgba(90,60,160,.86)');
-    text(hint,W/2,H-85,27,'#fff');ctx.restore();}
+    infoBar(172,H-172,W-344,48,24,'rgba(90,60,160,.80)');
+    text(hint,W/2,H-147,27,'#fff');ctx.restore();}
 }
 function drawTitle(){
   /* runner-home grammar (Cookie Run / Subway Surfers / Temple Run):
@@ -3803,11 +3812,11 @@ function drawTitle(){
    ctx.fillStyle=lg;ctx.fillText('한 판 더! 바나나런',W/2,ly);ctx.restore();}
   if(saveRecovered){candyChip(220,282,280,36,18,'#2f9e57','#a7f3d0');text('🛟 저장 복구 완료',W/2,301,19,'#dcfce7','center',800);}
   // corner icon buttons: left achievements/daily, right difficulty/sound — centre art stays clear
-  const side=(x,y,icon,label,fill)=>{candyBtn(x,y,92,92,26,fill);text(icon,x+46,y+34,36,'#fff','center',900);text(label,x+46,y+70,20,'#fff','center',800,84);};
-  side(24,340,'🏅','업적 '+achDone.length+'/'+ACH.length,['#8b5cc9','#6d3fb8','#4c2a85','#2c1650']);
-  side(24,448,'📅',dailyDone?'도전 완료':'오늘 도전',dailyDone?['#57c785','#2f9e57','#1d7a44','#0f4d2a']:['#ffb26b','#e07b2a','#b85a14','#6e3408']);
-  side(604,340,'🎄',mode().name,['#3ec6b8','#1d9e8f','#127a6e','#0a4d45']);
-  side(604,448,muted?'🔇':'🔊','소리',['#ff9ec4','#e85d9e','#c23a78','#701c46']);
+  const side=(x,y,icon,label,fill)=>{candyBtn(x,y,84,84,24,fill);text(icon,x+42,y+31,34,'#fff','center',900);text(label,x+42,y+64,19,'#fff','center',800,76);}; /* 84px at the edges: still a 45px touch target on a 390px phone, less keyart covered */
+  side(16,340,'🏅','업적 '+achDone.length+'/'+ACH.length,['#8b5cc9','#6d3fb8','#4c2a85','#2c1650']);
+  side(16,440,'📅',dailyDone?'도전 완료':'오늘 도전',dailyDone?['#57c785','#2f9e57','#1d7a44','#0f4d2a']:['#ffb26b','#e07b2a','#b85a14','#6e3408']);
+  side(620,340,'🎄',mode().name,['#3ec6b8','#1d9e8f','#127a6e','#0a4d45']);
+  side(620,440,muted?'🔇':'🔊','소리',['#ff9ec4','#e85d9e','#c23a78','#701c46']);
   // toast line only when something happened, above the bottom row
   if(titleMsgT>0){const w=Math.min(560,textW(titleMsg,24,800)+64);infoBar(W/2-w/2,1152,w,48,24,'rgba(44,28,96,.90)');text(titleMsg,W/2,1177,24,'#ffe9a8','center',800,w-40);}
   // bottom row: character square · huge PLAY · mission square
@@ -3824,7 +3833,7 @@ function drawTitle(){
   candyBtn(568,1008,116,124,30,['#ffd94d','#f0a81e','#c97e0c','#7a4d00']);
   text('🎯',626,1050,44,'#fff','center',900);
   text('미션',626,1108,23,'#ffffff','center',900,104);
-  if(titleChoice>=0&&!skinPopup&&!infoPopup&&(titleChoice<7||saveRecovered)){const boxes=[[24,340,92,92],[24,448,92,92],[604,340,92,92],[604,448,92,92],[36,1008,116,124],[168,1008,384,124],[568,1008,116,124],[220,282,280,36]],b=boxes[titleChoice];
+  if(titleChoice>=0&&!skinPopup&&!infoPopup&&(titleChoice<7||saveRecovered)){const boxes=[[16,340,84,84],[16,440,84,84],[620,340,84,84],[620,440,84,84],[36,1008,116,124],[168,1008,384,124],[568,1008,116,124],[220,282,280,36]],b=boxes[titleChoice];
     ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=5;rr(b[0]+6,b[1]+6,b[2]-12,b[3]-12,24);ctx.stroke();ctx.restore();} // focus ring inset inside the button box: never overlaps neighbours or centre art
 }
 function drawSkinPopup(){
@@ -4113,16 +4122,16 @@ function draw(){
     if(pauseChoice>=0){const fb=pauseChoice<7?[110,430+pauseChoice*64,500,56]:pauseChoice===7?[150,894,420,92]:pauseChoice===8?[110,1002,240,88]:[370,1002,240,88];
       ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=5;rr(fb[0]+7,fb[1]+7,fb[2]-14,fb[3]-14,22);ctx.stroke();ctx.restore();}} // keyboard/pad focus, inset inside the box so nothing overlaps
   if(banner&&state==='play'&&!paused&&!choosing){if(banner.txt.startsWith('📅'))dailyReward=0;if(banner.txt.includes('일 연속!')||banner.txt.startsWith('🍌 오늘도'))streakReward=0; /* only the streak banner itself clears the pending pay — the fever banner shares the 🔥 prefix and must not clear it while the streak banner still queues behind */const a=clamp(banner.t,0,1);
-    const by=boss&&(windWarn>0||windT>0)?352:boss?284:(windWarn>0||windT>0)?292:284;
-    ctx.globalAlpha=a*.88;infoBar(142,by,W-284,62,24,'rgba(150,80,200,.84)');ctx.globalAlpha=a;
-    text(banner.txt,W/2,by+32,banner.txt.length>15?30:34,'#ffd94d','center',900);ctx.globalAlpha=1;
+    const by=(windWarn>0||windT>0)?224:216; /* under the top band, not over the boss/centre */
+    ctx.globalAlpha=a*.88;infoBar(142,by,W-284,56,24,'rgba(150,80,200,.80)');ctx.globalAlpha=a;
+    text(banner.txt,W/2,by+29,banner.txt.length>15?30:34,'#ffd94d','center',900);ctx.globalAlpha=1;
 }
-  if(seasonBanner&&seasonBanner.t>0&&state==='play'&&!paused&&!choosing){const _sa=clamp(Math.min(seasonBanner.t,2.8-seasonBanner.t)*3.2,0,1),sbY=356;
-    ctx.save();ctx.globalAlpha=_sa*.94;infoBar(64,sbY,W-128,88,28,'rgba(36,28,86,.88)');ctx.globalAlpha=_sa;
-    text(seasonBanner.txt,W/2,sbY+32,34,'#ffd94d','center',900,W-150);
-    text(seasonBanner.sub,W/2,sbY+68,22,'#eaf6ff','center',800,W-150);ctx.restore();}
+  if(seasonBanner&&seasonBanner.t>0&&state==='play'&&!paused&&!choosing){const _sa=clamp(Math.min(seasonBanner.t,2.8-seasonBanner.t)*3.2,0,1),sbY=banner?284:216;
+    ctx.save();ctx.globalAlpha=_sa*.92;infoBar(100,sbY,W-200,72,26,'rgba(36,28,86,.84)');ctx.globalAlpha=_sa;
+    text(seasonBanner.txt,W/2,sbY+26,32,'#ffd94d','center',900,W-230);
+    text(seasonBanner.sub,W/2,sbY+56,21,'#eaf6ff','center',800,W-230);ctx.restore();}
 
-  if(perfNoticeT>0&&state==='play'&&!paused&&!choosing){ctx.save();ctx.globalAlpha=clamp(perfNoticeT,0,1);infoBar(W/2-170,1114,340,42,21,'rgba(90,60,160,.86)');text('⚙ '+Math.round(perfScale*100)+'%',W/2,1136,21,'#bdefff','center',800);ctx.restore();}
+  if(perfNoticeT>0&&state==='play'&&!paused&&!choosing){ctx.save();ctx.globalAlpha=clamp(perfNoticeT,0,1);infoBar(W-168,H-108,150,40,20,'rgba(90,60,160,.80)');text('⚙ '+Math.round(perfScale*100)+'%',W-93,H-87,21,'#bdefff','center',800);ctx.restore();}
   if(resumeT>0&&state==='play'){ctx.fillStyle='rgba(43,18,74,.38)';ctx.fillRect(0,0,W,H);infoBar(210,548,300,104,30,'rgba(90,50,150,.90)');text('준비…',W/2,602,58,'#ffd94d','center',900);}
   if(state==='title'){drawTitle();if(skinPopup)drawSkinPopup();if(infoPopup)drawInfoPopup();}
   if(state==='over'){
