@@ -3103,10 +3103,12 @@ function draw(){
     ctx.fillStyle='rgba(255,77,109,.16)';ctx.beginPath();ctx.arc(0,0,34,0,TAU);ctx.fill();
     ctx.strokeStyle='#ff5a5a';ctx.lineWidth=4;ctx.setLineDash([10,8]);ctx.lineDashOffset=-t*70;
     ctx.beginPath();ctx.arc(0,0,34,0,TAU);ctx.stroke();ctx.setLineDash([]);
-    /* penguin is a diagonal body hazard (vx 250-330): a plain ▼ telegraph
-       hid which way it would slide, so the lane could not be planned.
-       ↘/↙ names the entry direction like the owl's ▶/◀ already does. */
-    text(p.type==='owl'?(p.fromLeft?'▶':'◀'):p.type==='penguin'?(p.fromLeft?'↘':'↙'):'▼',0,2,32,'#ff5a5a','center',900);
+    /* penguin is a diagonal body hazard (vx 250-330) and the crow's sine
+       sweep starts at ±390px/s sideways (ph 0 sweeps right, ph π left):
+       a plain ▼ telegraph hid which way either would move, so the lane
+       could not be planned. ↘/↙ names the entry direction like the
+       owl's ▶/◀ already does. */
+    text(p.type==='owl'?(p.fromLeft?'▶':'◀'):(p.type==='penguin'||p.type==='crow')?(p.fromLeft?'↘':'↙'):'▼',0,2,32,'#ff5a5a','center',900);
     text(p.type==='crow'?'🐦‍⬛':p.type==='bat'?'🦇':p.type==='owl'?'🦉':p.type==='penguin'?'🐧':'⛄',0,54,30,'#fff');
     ctx.restore();});
   enemies.forEach(drawEnemy);
