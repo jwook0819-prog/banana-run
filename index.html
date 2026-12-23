@@ -3398,7 +3398,12 @@ function drawInfoPopup(){
   else if(infoPopup==='daily'){text('📅 오늘의 도전',W/2,362,42,'#fff','center',900,420);
     text(dailyGoal.txt,W/2,470,44,'#ffd94d','center',900,540);
     text(dailyDone?'✓ 완료! 내일 새 도전':'보상 🪙 30개 · 점수 +1000',W/2,550,30,'#eaf6ff','center',800,540);
-    text('연속 출석 '+streak+'일',W/2,630,30,'#ffe9a8','center',800,540);
+    /* the streak line named only the day count: claimed-today and
+       yesterday-only both read '연속 출석 3일', hiding that starting today
+       pays 🪙+25 (claimStreak: min(50,5+streak*5)) and what tomorrow pays
+       once today is claimed. Same line, reward included, cap respected. */
+    {const claimed=streakData.day===dailyKey,nextN=claimed?streak+1:streakData.day===yestKey?streakData.n+1:1,rw=Math.min(50,5+nextN*5);
+     text(claimed?'연속 출석 '+streak+'일 · 내일 🪙+'+rw:'연속 출석 '+(nextN-1)+'일 → 오늘 '+nextN+'일 🪙+'+rw,W/2,630,30,'#ffe9a8','center',800,540);}
     /* the mission panel shows x/n progress but the daily panel never did:
        how close today's goal is (7/15 near-misses) was invisible until the
        completion banner landed. Same line, capped at the goal. */
@@ -3791,7 +3796,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
   if(demo==='face'){feverT=5;dangerT=1;banner={txt:'🍌 바나나 피버·위험 이펙트!',sub:'피버 별빛 오라 · 위험하면 땀방울',t:9};}
   if(demo==='skin'){profile.coins=Math.max(profile.coins,450);profile.skin=1;state='title';banner=null;enemies=[];items=[];shots=[];bullets=[];pops=[];shield=0;weapon=0;}
   if(demo==='ach'){achDone=['first','run10','surv60'];profile.runs=Math.max(profile.runs,12);state='title';banner=null;enemies=[];items=[];shots=[];bullets=[];pops=[];shield=0;weapon=0;}
-  if(demo==='streak'){streak=3;dailyDone=false;state='title';banner=null;enemies=[];items=[];shots=[];bullets=[];pops=[];shield=0;weapon=0;}
+  if(demo==='streak'){streak=3;streakData={day:dailyKey,n:3};dailyDone=false;state='title';banner=null;enemies=[];items=[];shots=[];bullets=[];pops=[];shield=0;weapon=0;}
   if(demo==='daily'){dailyDone=false;state='title';banner=null;enemies=[];items=[];shots=[];bullets=[];pops=[];shield=0;weapon=0;}
   if(demo==='ring'){nextWind=9999;rings.push({x:430,y:700,r:74,ph:0,passed:false});banner={txt:'✨ 황금 링!',sub:'링 중심을 통과하면 콤보 보너스',t:9};}
   if(demo==='owl'){nextWind=9999;enemies.push({type:'owl',pat:'cross',x:170,y:640,hp:3,vx:340,vy:55,ph:0,fire:9,t:1,flash:0,diving:0,homeX:0});banner={txt:'🦉 부엉이 등장!',sub:'옆으로 가로지르며 고드름을 떨어뜨려요',t:9};}
