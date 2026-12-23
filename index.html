@@ -1958,7 +1958,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
          to pay +150 and fever through invuln the banana was not risking
          anything in — same rule as the buddy stun (loop 319). The slip
          itself (the rescue) still applies either way. */
-      if(invuln<=0&&jumpT<=0){score+=150;addFever(10);popup(e.x,e.y-90,'🍌 미끄덩! +150','#ffe9a8',true);}
+      if(invuln<=0&&jumpT<=0){score+=150;addFever(10);popup(e.x,e.y-90,'🍌 미끄덩! 150점' /* '+150' tripped the small-bonus popup suppression (<180), so a peel the player deliberately dropped paid silently while the invulnerable no-pay slip and the +200 chain both announced themselves — 'N점' form like perfect dash / snowball dodge */,'#ffe9a8',true);}
       else popup(e.x,e.y-90,'🍌 미끄덩!','#ffe9a8',true);
       burst(e.x,e.y,'#ffd94d',24,320);beep(900,.28,'sine',.12,-650);vibe(28);}}
   /* wake-up grace: a stunned/slipping enemy is safe to pass through, so the
