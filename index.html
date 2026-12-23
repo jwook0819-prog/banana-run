@@ -936,7 +936,7 @@ function resultImageFile(type){try{
     return new File([bytes],'banana-run-result.'+(mime==='image/png'?'png':'jpg'),{type:mime});
   }catch(e){return null;}} // tainted canvas / no File: text sharing still works
 function shareResult(){if(shareBusy)return;shareBusy=true;
-  const msg='🍌 한 판 더! 바나나런\n생존 '+fmtTime(survive)+' · 등급 '+grade()+' · 점수 '+Math.floor(score)+'\n아슬아슬 '+runNear+'회 · 최고 연속 ×'+runMaxNear+' · 코인 '+coins+'개\n너도 한 판 더 달려봐!';
+  const msg='🍌 한 판 더! 바나나런\n생존 '+fmtTime(survive)+' · 등급 '+grade()+' · '+MODES[runMode].name+' · 점수 '+Math.floor(score)+'\n아슬아슬 '+runNear+'회 · 최고 연속 ×'+runMaxNear+' · 코인 '+coins+'개\n너도 한 판 더 달려봐!';
   const done=txt=>{shareBusy=false;shareMsgTxt=txt;shareMsgT=2.2;vibe(20);};
   const copy=()=>{const textOnly=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).then(()=>done('✓ 복사됨')).catch(()=>done('공유 실패'));else done('공유 실패');};
     if(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem){
@@ -3682,7 +3682,7 @@ function draw(){
     ctx.fillStyle='rgba(64,28,96,.50)';ctx.fillRect(0,0,W,H);
     infoBar(150,196,420,96,30,'rgba(90,50,150,.82)');
     text('게임 오버',W/2,246,72,'#fff','center',900);
-    ctx.save();ctx.translate(W/2,336);ctx.rotate(-.06);infoBar(-92,-32,184,64,32,'rgba(255,183,3,.94)');text(grade()+'등급',0,2,36,'#ffffff','center',900);ctx.restore();
+    ctx.save();ctx.translate(W/2,336);ctx.rotate(-.06);infoBar(-92,-32,184,64,32,'rgba(255,183,3,.94)');text(grade()+'등급 · '+MODES[runMode].name,0,2,36,'#ffffff','center',900); /* difficulty changes speed, spawn/fire tempo and score rate, but the result badge and share text named only grade/time/score — an easy survival record and a hard score record read as if they were the same run. Same badge box, runMode (not a later settings change) names the run actually played */ctx.restore();
     if(newBest||newBestTime)labelChip('🏆 신기록!',W/2,398,24,'rgba(196,130,16,.95)','#fff');
     
     // hero time, then a 2x3 stat-card grid (Subway/Cookie result grammar)
@@ -3733,7 +3733,7 @@ function syncSrStatus(){
   srStatus.textContent=
     state==='title'?(skinPopup?'캐릭터 선택 팝업. Tab이나 방향키, WASD로 고르고 엔터로 선택, Esc로 닫기':
       infoPopup?'정보 패널. 아무 키나 눌러 닫기':(saveRecovered?'저장 복구 완료. Tab이나 End로 칩에 이동해 엔터로 닫기. ':'')+'타이틀 화면. 엔터로 시작, W/A나 Tab으로 메뉴 이동, S로 캐릭터 선택'):
-    state==='over'?'게임 종료. 생존 '+fmtTime(survive)+', 등급 '+grade()+'. W/A/D나 Tab으로 버튼 이동, 엔터로 선택'+(revived?', R로 다시':', R로 부활'):
+    state==='over'?'게임 종료. 생존 '+fmtTime(survive)+', 등급 '+grade()+', 난이도 '+MODES[runMode].name+'. W/A/D나 Tab으로 버튼 이동, 엔터로 선택'+(revived?', R로 다시':', R로 부활'):
     choosing?'강화 선택. Tab이나 방향키, WASD로 고르고 엔터로 선택':
     paused?'일시정지. Tab이나 방향키, WASD로 설정 고르고 엔터로 변경, 스페이스로 계속':'플레이 중. 드래그 이동, 스페이스 대시, P 일시정지';
 }
@@ -4104,7 +4104,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     waves.push({x:360,y:508,r:150,t:.65},{x:P.x,y:P.y,r:82,t:.55});burst(360,508,'#ff4d6d',30,420);
     popup(360,645,'💎 코어 균열! +350 · 경직','#ff4d6d',true);
     banner={txt:'💎 코어 균열!',sub:'약점 4번이면 왕이 경직돼 발사가 멈춰요',t:9};freezeDemo=true;}
-  if(demo==='over'||demo==='nextgoal'){lives=0;survive=132;score=5200;dist=1840;kills=23;runNear=41;runMaxNear=9;coins=86;runMaxCoin=12;runFever=3;revived=true;deathCause='고드름에 맞았어요';gameOver();}
+  if(demo==='over'||demo==='nextgoal'){runMode=2;lives=0;survive=132;score=5200;dist=1840;kills=23;runNear=41;runMaxNear=9;coins=86;runMaxCoin=12;runFever=3;revived=true;deathCause='고드름에 맞았어요';gameOver();}
   window.__demo={items:()=>items.map(i=>({kind:i.kind,x:Math.round(i.x),y:Math.round(i.y),safe:!!i.safe})),state:()=>state,score:()=>Math.floor(score),dash:()=>({dashCd,peelCharge,tapArmed:!!lastTapInfo}),
     pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,frameErrors,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,infoPopup,overChoice,titleChoice,pauseChoice,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,wake:!!wakeLock,wakePending:wakeLockPending,canvasLost,lowBattery,quality,perfScale,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
 }
