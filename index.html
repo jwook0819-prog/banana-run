@@ -1673,7 +1673,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
      frame it wakes while still overlapping the banana must not be an instant
      contact hit. It gets 0.65s groggy (no contact, no fire), is nudged away,
      and a close wake pays a small escape bonus. */
-  const wakeEnemy=e=>{if(e.type==='boss'||e.wakeT>0)return;e.wakeT=.65;e.fire=Math.max(e.fire,.65);e.chainSlipped=false;
+  const wakeEnemy=e=>{if(e.type==='boss'||e.wakeT>0)return;e.wakeT=.65;e.fire=Math.max(e.fire,.65);e.chainSlipped=false;e.volleyWait=false; // waking resets the fire timer, so a volley queue slot from before the stun/slip no longer exists — the ⏳ ring must not claim it is still next to shoot
     const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);
     if(d<125){const dir=dx===0?(P.x<W/2?1:-1):Math.sign(dx);e.x=clamp(e.x+dir*52,50,W-50);if(e.homeX)e.homeX=clamp(e.x,90,W-90);
       /* wake-escape pay only when the waking enemy could actually have hit:
@@ -1715,7 +1715,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         if(Math.hypot(e.knockX,e.knockY)<40){e.knockX=0;e.knockY=0;}}
       return e.pat==='cross'?(e.x>-130&&e.x<W+130&&e.y<H+110):e.y<H+110;} // stunned: drifts slowly, cannot move or fire
     if(e.pat==='boss'){
-      if(!e.retreat&&e.t>36){e.retreat=true;e.fire=999;shots=[];score+=600;setBanner('👑 눈사람 왕이 물러났어요! +600','버텨낸 보상 · 다음엔 격추해 보세요',2.2,2);dropCore('heart',e.x,e.y+90,0);beep(523,.35,'triangle',.12,262);vibe(40);}
+      if(!e.retreat&&e.t>36){e.retreat=true;e.fire=999;e.volleyWait=false;shots=[];score+=600;setBanner('👑 눈사람 왕이 물러났어요! +600','버텨낸 보상 · 다음엔 격추해 보세요',2.2,2);dropCore('heart',e.x,e.y+90,0);beep(523,.35,'triangle',.12,262);vibe(40);}
       if(e.retreat){e.y-=260*dt;e.x+=Math.sin(e.t*2.2)*90*dt;}
       else{e.y=Math.min(240,e.y+e.vy*dt);e.x+=Math.sin(e.t*.85)*210*dt;e.x=clamp(e.x,110,W-110);
         e.candyT-=dt;if(e.candyT<=0){e.candyT=11;if(weapon<=0&&!items.some(i=>i.kind==='candy')){dropCore('candy',P.x,-40,0);popup(W/2,330,'🍬 반격 캔디 보급!','#ffb7d9',true);}}}}
@@ -2456,7 +2456,12 @@ function drawEnemy(e){
       ctx.lineTo(e.x+Math.cos(a)*330,e.y+30+Math.sin(a)*330);ctx.stroke();}
     ctx.setLineDash([]);
     ctx.globalAlpha=1;text('!',e.x,e.y-78,42,'#ff5a5a','center',900);ctx.restore();}
-  if(state==='play'&&e.volleyWait&&e.y>40&&e.y<P.y-120){ctx.save();ctx.globalAlpha=settings.calm?.95:.72+.28*Math.sin(t*10);
+  /* volley-wait ring, same false-telegraph guard as the aim lines (loop 293):
+     an enemy queued for its volley turn and then stunned/slipped kept the ⏳
+     ring through the whole crowd control and groggy wake, claiming a shot
+     was imminent from an enemy that cannot fire. Wake/retreat clear the flag
+     in update; this keeps the ring off while CC is still running. */
+  if(state==='play'&&e.volleyWait&&e.y>40&&e.y<P.y-120&&!(e.stunT>0)&&!(e.slipT>0)&&!(e.wakeT>0)&&!e.retreat){ctx.save();ctx.globalAlpha=settings.calm?.95:.72+.28*Math.sin(t*10);
     ctx.strokeStyle='#ffb454';ctx.lineWidth=4;ctx.setLineDash([9,8]);ctx.lineDashOffset=-t*65;
     ctx.beginPath();ctx.arc(e.x,e.y-4,58,0,TAU);ctx.stroke();ctx.setLineDash([]);
     text('⏳',e.x,e.y-92,24,'#8a4b00','center',900);ctx.restore();}
