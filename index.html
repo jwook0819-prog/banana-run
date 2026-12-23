@@ -233,6 +233,11 @@ const DAILY_GOALS=[{k:'survive',n:75,txt:'75초 생존'},{k:'near',n:15,txt:'아
 const _goalFor=key=>DAILY_GOALS[[...key].reduce((a,c)=>a+c.charCodeAt(0),0)%DAILY_GOALS.length];
 let dailyGoal=_goalFor(dailyKey);
 let dailyDone=store.get('bananaDailyDone','')===dailyKey;
+let dailyBest=(()=>{const raw=store.get('bananaDailyBest',null),o=plainObj(raw)?raw:{};
+  if(raw!==null&&!plainObj(raw))saveRecovered=true;
+  const day=typeof o.day==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(o.day)?o.day:'';
+  if(o.day!==undefined&&day!==o.day)saveRecovered=true;
+  return dailyDone?dailyGoal.n:day===dailyKey?Math.min(dailyGoal.n,safeInt(o.n,0,0,100000)):0;})();
 /* daily streak: playing on consecutive days grows a flame and pays coins once a day */
 const _yestKey=()=>{const d=new Date();d.setDate(d.getDate()-1);return _dayKey(d);};
 let yestKey=_yestKey();
@@ -258,6 +263,8 @@ function refreshDaily(force){const now=performance.now();if(!force&&now-_dailyCh
   dailyKey=key;yestKey=_yestKey();dailyGoal=_goalFor(key);
   dailyBase=_dailyCounters();
   dailyDone=store.get('bananaDailyDone','')===key;
+  {const raw=store.get('bananaDailyBest',null),o=plainObj(raw)?raw:{};
+   dailyBest=dailyDone?dailyGoal.n:o.day===key?Math.min(dailyGoal.n,safeInt(o.n,0,0,100000)):0;}
   streak=streakData.day===dailyKey||streakData.day===yestKey?streakData.n:0;
   /* a run that crosses midnight is playing on the new day: claim today's
      streak at rollover instead of only at the next start, or dying and
@@ -276,10 +283,17 @@ function claimStreakBanner(){const rw=claimStreak();if(!rw)return 0;streakReward
   else setBanner('🍌 오늘도 달려요! 🪙+'+rw,'출석 보상 코인 +'+rw+' · 내일 오면 연속 보너스',2.4,2);
   return rw;}
 const dailyProgress=()=>Math.max(0,_dailyCounters()[dailyGoal.k]-dailyBase[dailyGoal.k]);
+/* the daily goal is earned inside one run (reset() zeroes the counters),
+   but the title panel read the finished run's leftover counters as
+   '진행 14/15' — as if the next run needed one more. Keep today's best
+   attempt instead and label it as such; it survives reloads and only
+   ever merges upward across tabs. */
+function recordDailyBest(){if(state!=='play')return;const p=Math.min(dailyProgress(),dailyGoal.n);
+  if(p>dailyBest){dailyBest=p;store.set('bananaDailyBest',{day:dailyKey,n:dailyBest});}}
 /* payout re-checks the date unthrottled: inside refreshDaily's 1s throttle
    window just after midnight, yesterday's met goal must not pay out and
    then leave today's challenge earnable on top of it. */
-function checkDaily(){if(dailyDone||state!=='play'||dailyProgress()<dailyGoal.n)return;refreshDaily(true);if(dailyDone||dailyProgress()<dailyGoal.n)return;dailyDone=true;dailyReward=30;store.set('bananaDailyDone',dailyKey);score+=1000;profile.coins+=30; /* remember the pay until its banner actually draws: completing the goal on the death frame (or behind a hazard banner) queued the banner, then the result frame cleared the queue and the +1000/🪙30 paid silently — the result line names it instead, like the streak reward */saveProfile();setBanner('📅 도전 완료! +1000 🪙+30','보상 코인 30개 · 내일 새 도전이 와요',2.4,2);burst(P.x,P.y,'#57e6a9',46,430);SFX.item();vibe(60);}
+function checkDaily(){if(state!=='play')return;recordDailyBest();if(dailyDone||dailyProgress()<dailyGoal.n)return;refreshDaily(true);recordDailyBest();if(dailyDone||dailyProgress()<dailyGoal.n)return;dailyDone=true;dailyReward=30;store.set('bananaDailyDone',dailyKey);score+=1000;profile.coins+=30; /* remember the pay until its banner actually draws: completing the goal on the death frame (or behind a hazard banner) queued the banner, then the result frame cleared the queue and the +1000/🪙30 paid silently — the result line names it instead, like the streak reward */saveProfile();setBanner('📅 도전 완료! +1000 🪙+30','보상 코인 30개 · 내일 새 도전이 와요',2.4,2);burst(P.x,P.y,'#57e6a9',46,430);SFX.item();vibe(60);}
 /* achievements: persistent milestones, +20 coins each — long-term goals beyond one run */
 /* prog mirrors ok()'s counting (unsettled slice included) so the panel can
    show how close each locked achievement is, like the mission/daily panels */
@@ -408,7 +422,9 @@ addEventListener('storage',e=>{if(!e.key||e.newValue==null)return;let v;try{v=JS
       const n=safeInt(v.n,0,0,36500);
       if(!streakData.day||dn(day)>dn(streakData.day)||(day===streakData.day&&n>streakData.n)){
         streakData={day,n};streak=day===dailyKey||day===yestKey?n:0;}}}
-  else if(e.key==='bananaDailyDone'){refreshDaily(true);if(v===dailyKey)dailyDone=true;}
+  else if(e.key==='bananaDailyDone'){refreshDaily(true);if(v===dailyKey){dailyDone=true;dailyBest=dailyGoal.n;}}
+  else if(e.key==='bananaDailyBest'&&plainObj(v)){refreshDaily(true);
+    if(v.day===dailyKey)dailyBest=Math.max(dailyBest,Math.min(dailyGoal.n,safeInt(v.n,0,0,100000)));}
   else if(e.key==='bananaMuted'){const mv=safeBool(v,muted);
     if(state==='play')pendingSync.muted=mv;else muted=mv;}
   else if(e.key==='bananaSettings'&&plainObj(v)){
@@ -3430,10 +3446,10 @@ function drawInfoPopup(){
        once today is claimed. Same line, reward included, cap respected. */
     {const claimed=streakData.day===dailyKey,nextN=claimed?streak+1:streakData.day===yestKey?streakData.n+1:1,rw=Math.min(50,5+nextN*5);
      text(claimed?'연속 출석 '+streak+'일 · 내일 🪙+'+rw:'연속 출석 '+(nextN-1)+'일 → 오늘 '+nextN+'일 🪙+'+rw,W/2,630,30,'#ffe9a8','center',800,540);}
-    /* the mission panel shows x/n progress but the daily panel never did:
-       how close today's goal is (7/15 near-misses) was invisible until the
-       completion banner landed. Same line, capped at the goal. */
-    text(dailyDone?'잘했어!':'진행 '+Math.min(dailyProgress(),dailyGoal.n)+'/'+dailyGoal.n+' · 한 판 달려서 달성해봐',W/2,710,28,'#bdefff','center',700,540);}
+    /* the goal is earned inside one run, so leftover counters from the
+       finished run must not read as cumulative progress ('진행 14/15'
+       implied one more near-miss next run). Show today's best attempt. */
+    text(dailyDone?'잘했어!':'오늘 최고 '+dailyBest+'/'+dailyGoal.n+' · 한 판에서 달성',W/2,710,28,'#bdefff','center',700,540);}
   else{text('🎯 미션',W/2,362,42,'#fff','center',900,420);
     missions.forEach((m,i)=>{text(missionTxt(m)+'  '+Math.min(m.done,m.n)+'/'+m.n,W/2,470+i*80,32,m.done>=m.n?'#a7f3d0':'#eaf6ff','center',800,540);});
     text('각 완료 +300 · 전부 +500 · 새 미션',W/2,740,27,'#ffe9a8','center',800,540); /* each mission pays +300 on completion (missionAdd) — the panel only named the +500 set bonus, hiding 900 of the 1400 a full set pays */
@@ -3823,7 +3839,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
   if(demo==='skin'){profile.coins=Math.max(profile.coins,450);profile.skin=1;state='title';banner=null;enemies=[];items=[];shots=[];bullets=[];pops=[];shield=0;weapon=0;}
   if(demo==='ach'){achDone=['first','run10','surv60'];profile.runs=Math.max(profile.runs,12);state='title';banner=null;enemies=[];items=[];shots=[];bullets=[];pops=[];shield=0;weapon=0;}
   if(demo==='streak'){streak=3;streakData={day:dailyKey,n:3};dailyDone=false;state='title';banner=null;enemies=[];items=[];shots=[];bullets=[];pops=[];shield=0;weapon=0;}
-  if(demo==='daily'){dailyDone=false;state='title';banner=null;enemies=[];items=[];shots=[];bullets=[];pops=[];shield=0;weapon=0;}
+  if(demo==='daily'){dailyDone=false;dailyBest=Math.max(0,dailyGoal.n-1);state='title';banner=null;enemies=[];items=[];shots=[];bullets=[];pops=[];shield=0;weapon=0;}
   if(demo==='ring'){nextWind=9999;rings.push({x:430,y:700,r:74,ph:0,passed:false});banner={txt:'✨ 황금 링!',sub:'링 중심을 통과하면 콤보 보너스',t:9};}
   if(demo==='owl'){nextWind=9999;enemies.push({type:'owl',pat:'cross',x:170,y:640,hp:3,vx:340,vy:55,ph:0,fire:9,t:1,flash:0,diving:0,homeX:0});banner={txt:'🦉 부엉이 등장!',sub:'옆으로 가로지르며 고드름을 떨어뜨려요',t:9};}
   if(demo==='ice'){nextWind=9999;nextIce=9999;ices.push({x:360,y:920,rx:175,ry:78,ph:1.2},{x:205,y:560,rx:145,ry:68,ph:3.4});onIce=true;banner={txt:'🧊 빙판 슬라이드!',sub:'미끄러지지만 점수·피버 보너스',t:9};}
@@ -4106,7 +4122,7 @@ if(demo==='play'||demo==='shield'||demo==='over'||demo==='upgrade'||demo==='boss
     banner={txt:'💎 코어 균열!',sub:'약점 4번이면 왕이 경직돼 발사가 멈춰요',t:9};freezeDemo=true;}
   if(demo==='over'||demo==='nextgoal'){runMode=2;lives=0;survive=132;score=5200;dist=1840;kills=23;runNear=41;runMaxNear=9;coins=86;runMaxCoin=12;runFever=3;revived=true;deathCause='고드름에 맞았어요';gameOver();}
   window.__demo={items:()=>items.map(i=>({kind:i.kind,x:Math.round(i.x),y:Math.round(i.y),safe:!!i.safe})),state:()=>state,score:()=>Math.floor(score),dash:()=>({dashCd,peelCharge,tapArmed:!!lastTapInfo}),
-    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,frameErrors,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,infoPopup,overChoice,titleChoice,pauseChoice,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,wake:!!wakeLock,wakePending:wakeLockPending,canvasLost,lowBattery,quality,perfScale,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
+    pressure:()=>pressure,overdrive:()=>({lv:overdrive(),speed:Math.round(gameSpeed())}),save:()=>({best,bestTime,profile:{...profile},missions:missions.map(m=>({...m})),settings:{...settings},muted,saveRecovered,achDone:[...achDone],streakData:{...streakData},dailyDone,dailyBest,dailyGoal:{...dailyGoal}}),input:()=>({dragId:drag?drag.id:null,active:[...activePointers.keys()],tx:P.tx,ty:P.ty,paused,choosing}),ui:()=>({state,paused,choosing,muted,frameErrors,pauseMsgT,chooseMsgT,menuPointerId,settings:{...settings},skin:profile.skin,skinView,skinPopup,skinPopupMsg,infoPopup,overChoice,titleChoice,pauseChoice,flap:P.flap,speed:Math.round(gameSpeed()),titleMsg,lives,revived,saveRecovered,shareBusy,shareMsgTxt,wake:!!wakeLock,wakePending:wakeLockPending,canvasLost,lowBattery,quality,perfScale,choices:choices.map(u=>u.id)}),testAdvance:(sec,k)=>{survive+=sec;kills+=k;return{survive,kills};},testSettle:()=>{settleRun();return{runs:profile.runs,time:profile.time,kills:profile.kills,settledTime,settledKills,best,bestTime};},testRevive:()=>{revive();return{state,lives,shield,revived};},testShowRevive:()=>{revived=false;overAt=0;return{state,revived};},testHurt:()=>{const before=lives;hurt(P.x,P.y);return{before,after:lives,shots:shots.length,shield};},upgrade:()=>({choosing,choices:choices.map(u=>u.id),lives,shield,peelCharge,fever,coins:profile.coins}),testOpenUpgrade:()=>{openUpgrade();return choices.map(u=>u.id);},testPickUpgrade:i=>{pickUpgrade(i);return{choosing,lives,shield,peelCharge,fever,coins:profile.coins};}};
 }
 </script>
 </body>
