@@ -285,7 +285,7 @@ function buyStartShield(){if(profile.startShield){skinPopupMsg='🛡 시작 실�
 /* daily challenge: one date-seeded goal per day, reward once — a reason to come back tomorrow */
 const _dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 let dailyKey=_dayKey(new Date());
-const DAILY_GOALS=[{k:'survive',n:75,txt:'75초 생존'},{k:'near',n:15,txt:'아슬 15회'},{k:'coin',n:40,txt:'코인 40개'},{k:'kill',n:12,txt:'격추 12기'},{k:'survive',n:90,txt:'90초 생존'},{k:'near',n:20,txt:'아슬 20회'}];
+const DAILY_GOALS=[{k:'survive',n:75,txt:'75초 생존',pay:40,pts:1200},{k:'near',n:15,txt:'아슬 15회',pay:30,pts:1000},{k:'coin',n:40,txt:'코인 40개',pay:25,pts:800},{k:'kill',n:12,txt:'격추 12기',pay:40,pts:1200},{k:'survive',n:90,txt:'90초 생존',pay:50,pts:1500},{k:'near',n:20,txt:'아슬 20회',pay:40,pts:1200}]; /* pay follows the goal, not a flat 30: 90s survival (a full paid revive, 50) and 20 near-misses used to pay the same as collecting 40 coins, so the harder days read as a worse deal */
 const _goalFor=key=>DAILY_GOALS[[...key].reduce((a,c)=>a+c.charCodeAt(0),0)%DAILY_GOALS.length];
 let dailyGoal=_goalFor(dailyKey);
 let dailyDone=store.get('bananaDailyDone','')===dailyKey;
@@ -358,7 +358,7 @@ function recordDailyBest(){if(state!=='play')return;const p=Math.min(dailyProgre
 /* payout re-checks the date unthrottled: inside refreshDaily's 1s throttle
    window just after midnight, yesterday's met goal must not pay out and
    then leave today's challenge earnable on top of it. */
-function checkDaily(){if(state!=='play')return;recordDailyBest();if(dailyDone||dailyProgress()<dailyGoal.n)return;refreshDaily(true);recordDailyBest();if(dailyDone||dailyProgress()<dailyGoal.n)return;dailyDone=true;dailyReward=30;store.set('bananaDailyDone',dailyKey);score+=1000;earnCoins(30); /* remember the pay until its banner actually draws: completing the goal on the death frame (or behind a hazard banner) queued the banner, then the result frame cleared the queue and the +1000/🪙30 paid silently — the result line names it instead, like the streak reward */saveProfile();setBanner('📅 도전 완료! +1000 🪙+30','보상 코인 30개 · 내일 새 도전이 와요',2.4,2);burst(P.x,P.y,'#57e6a9',46,430);SFX.item();vibe(60);}
+function checkDaily(){if(state!=='play')return;recordDailyBest();if(dailyDone||dailyProgress()<dailyGoal.n)return;refreshDaily(true);recordDailyBest();if(dailyDone||dailyProgress()<dailyGoal.n)return;dailyDone=true;dailyReward=dailyGoal.pay;store.set('bananaDailyDone',dailyKey);score+=dailyGoal.pts;earnCoins(dailyGoal.pay); /* remember the pay until its banner actually draws: completing the goal on the death frame (or behind a hazard banner) queued the banner, then the result frame cleared the queue and the score/coins paid silently — the result line names it instead, like the streak reward */saveProfile();setBanner('📅 도전 완료! +'+dailyGoal.pts+' 🪙+'+dailyGoal.pay,'보상 코인 '+dailyGoal.pay+'개 · 내일 새 도전이 와요',2.4,2);burst(P.x,P.y,'#57e6a9',46,430);SFX.item();vibe(60);}
 /* achievements: persistent milestones, +20 coins each — long-term goals beyond one run */
 /* prog mirrors ok()'s counting (unsettled slice included) so the panel can
    show how close each locked achievement is, like the mission/daily panels */
@@ -419,8 +419,15 @@ let missions=(()=>{const raw=store.get('bananaMissions',null);
     const lv=safeInt(o.lv,1,1,999),n=safeInt(o.n,b.n,1,100000);
     return{k:b.k,n,done:safeInt(o.done,0,0,n),lv};});})();
 const missionTxt=m=>m.k==='near'?'아슬아슬 '+m.n+'회':m.k==='item'?'아이템 '+m.n+'개':'적 격추 '+m.n+'기';
-function missionAdd(k){let paid=false;missions.forEach(m=>{if(m.k===k&&m.done<m.n){m.done++;if(m.done>=m.n){score+=300;earnCoins(10);paid=true;popup(W/2,430,'🎯 미션 완료! +300 🪙+10','#ffd94d',true,true);SFX.item();}}}); /* score alone was a dead reward: it vanished with the run and bought nothing. Missions now also pay coins, which spend on the paid revive and count toward skin unlocks — the panel and popup name both halves */
- if(missions.every(m=>m.done>=m.n)){const lv=(missions[0].lv||1)+1;missions=[{k:'near',n:20+lv*10,done:0,lv},{k:'item',n:15+lv*8,done:0,lv},{k:'kill',n:10+lv*6,done:0,lv}];score+=500;earnCoins(30);paid=true;popup(W/2,500,'🏆 미션 세트! +500 🪙+30','#ffd94d',true,true);}
+/* set level raised every target (45 actions at Lv1, 93 at Lv2, +24 a level)
+   while the pay stayed +300/🪙10 and +500/🪙30, so levelling up was a pure
+   penalty. Pay now grows with the level it was earned at: a full set pays
+   🪙60 at Lv1, 🪙90 at Lv2, 🪙120 at Lv3 — roughly a coin per action at
+   every level, and the panel/popup name the current level's numbers. */
+const missionLv=()=>(missions[0]&&missions[0].lv)||1;
+const missionPay=lv=>({eachPts:300+(lv-1)*100,eachCoin:10+(lv-1)*5,setPts:500+(lv-1)*250,setCoin:30+(lv-1)*15});
+function missionAdd(k){let paid=false;const lv=missionLv(),pay=missionPay(lv);missions.forEach(m=>{if(m.k===k&&m.done<m.n){m.done++;if(m.done>=m.n){score+=pay.eachPts;earnCoins(pay.eachCoin);paid=true;const mt='🎯 미션 Lv'+lv+' +'+pay.eachPts+' 🪙'+pay.eachCoin;popup(W/2,430,mt.length>22?'🎯 미션 +'+pay.eachPts+' 🪙'+pay.eachCoin:mt,'#ffd94d',true,true); /* at very high levels the Lv label would push the coin pay past shortTxt's 22-char cut */SFX.item();}}}); /* score alone was a dead reward: it vanished with the run and bought nothing. Missions now also pay coins, which spend on the paid revive and count toward skin unlocks — the panel and popup name both halves */
+ if(missions.every(m=>m.done>=m.n)){const nl=lv+1;missions=[{k:'near',n:20+nl*10,done:0,lv:nl},{k:'item',n:15+nl*8,done:0,lv:nl},{k:'kill',n:10+nl*6,done:0,lv:nl}];score+=pay.setPts;earnCoins(pay.setCoin);paid=true;const st='🏆 Lv'+lv+' 완료 +'+pay.setPts+' 🪙'+pay.setCoin;popup(W/2,500,st.length>22?'🏆 세트 +'+pay.setPts+' 🪙'+pay.setCoin:st,'#ffd94d',true,true);}
  if(paid)saveProfile();
  store.set('bananaMissions',missions);}
 const starsBg=Array.from({length:110},()=>({x:Math.random()*720,y:Math.random()*300,r:.8+Math.random()*2,ph:Math.random()*6.28}));
@@ -3761,7 +3768,7 @@ function drawInfoPopup(){
       text((done?'✓ ':'· ')+a.txt+(done?'':' '+pr[0]+'/'+pr[1]+' · +'+(a.pay||20)+'코인'),W/2,420+i*38,26,done?'#a7f3d0':'#eaf6ff','center',800,540);});} /* 12 rows now (tier 2 added): tighter pitch keeps the last row clear of the close line */
   else if(infoPopup==='daily'){text('📅 오늘의 도전',W/2,362,42,'#fff','center',900,420);
     text(dailyGoal.txt,W/2,470,44,'#ffd94d','center',900,540);
-    text(dailyDone?'✓ 완료! 내일 새 도전':'보상 🪙 30개 · 점수 +1000',W/2,550,30,'#eaf6ff','center',800,540);
+    text(dailyDone?'✓ 완료! 내일 새 도전':'보상 🪙 '+dailyGoal.pay+'개 · 점수 +'+dailyGoal.pts,W/2,550,30,'#eaf6ff','center',800,540); /* the reward line reads the goal's own pay, so a hard day visibly pays more before the run starts */
     /* the streak line named only the day count: claimed-today and
        yesterday-only both read '연속 출석 3일', hiding that starting today
        pays 🪙+25 (claimStreak: min(50,5+streak*5)) and what tomorrow pays
@@ -3772,9 +3779,9 @@ function drawInfoPopup(){
        finished run must not read as cumulative progress ('진행 14/15'
        implied one more near-miss next run). Show today's best attempt. */
     text(dailyDone?'잘했어!':'오늘 최고 '+dailyBest+'/'+dailyGoal.n+' · 한 판에서 달성',W/2,710,28,'#bdefff','center',700,540);}
-  else{text('🎯 미션',W/2,362,42,'#fff','center',900,420);
+  else{const mlv=missionLv(),mpay=missionPay(mlv);text('🎯 미션 Lv'+mlv,W/2,362,42,'#fff','center',900,420);
     missions.forEach((m,i)=>{text(missionTxt(m)+'  '+Math.min(m.done,m.n)+'/'+m.n,W/2,470+i*80,32,m.done>=m.n?'#a7f3d0':'#eaf6ff','center',800,540);});
-    text('각 +300 🪙10 · 전부 +500 🪙30 · 새 미션',W/2,740,27,'#ffe9a8','center',800,540); /* each mission pays +300 on completion (missionAdd) — the panel only named the +500 set bonus, hiding 900 of the 1400 a full set pays */
+    text('각 +'+mpay.eachPts+' 🪙'+mpay.eachCoin+' · 전부 +'+mpay.setPts+' 🪙'+mpay.setCoin+' · Lv↑ 보상↑',W/2,740,27,'#ffe9a8','center',800,540); /* the panel names this level's pay and that the next level pays more — levelling used to raise only the targets */
     text('최고 '+(best>0?fmtTime(bestTime)+' · '+best+'점':'아직 없음'),W/2,810,27,'#bdefff','center',700,540);}
   text('닫으려면 눌러줘',W/2,872,24,'#eaf6ff','center',700,540);
 }
