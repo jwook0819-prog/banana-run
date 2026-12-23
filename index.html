@@ -523,17 +523,18 @@ cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType
     try{cv.setPointerCapture(e.pointerId);}catch(err){}} // capture the menu finger: releasing outside the canvas (mouse) must still free ownership, or every button stays dead
   if(choosing){let picked=false;for(let i=0;i<choices.length;i++){const y=470+i*170;if(p.x>90&&p.x<W-90&&p.y>y-72&&p.y<y+72){pickUpgrade(i);beginDrag(e,p,true);picked=true;break;}}if(!picked){chooseMsgT=1.6;vibe(12);}return;} // tap outside the cards answers instead of sitting dead // the choosing finger becomes the steering finger, no lift-and-regrab gap
   if(paused){
-    if(p.x>=150&&p.x<=570&&p.y>=632&&p.y<=748){paused=false;resumeT=.75;last=performance.now();beginDrag(e,p,true);}
-    else if(p.x>=110&&p.x<=350&&p.y>=772&&p.y<=880){paused=false;settleRun();start();beginDrag(e,p,true);}
-    else if(p.x>=370&&p.x<=610&&p.y>=772&&p.y<=880){paused=false;settleRun();state='title';clearInput();}
-    else if(p.y>=484&&p.y<554&&p.x>=101&&p.x<284){settings.sens=settings.sens===0.95?1.28:settings.sens===1.28?1.6:0.95;saveSettings();}
-    else if(p.y>=484&&p.y<554&&p.x>=284&&p.x<453){settings.shake=!settings.shake;saveSettings();}
-    else if(p.y>=484&&p.y<554&&p.x>=453&&p.x<=625){settings.haptics=!settings.haptics;saveSettings();if(settings.haptics)vibe(18);}
-    else if(p.y>=554&&p.y<=620&&p.x>=101&&p.x<284){settings.mode=(settings.mode+1)%3;saveSettings();vibe(18);}
-    else if(p.y>=554&&p.y<=620&&p.x>=284&&p.x<453){settings.cb=!settings.cb;saveSettings();vibe(18);}
-    else if(p.y>=554&&p.y<=620&&p.x>=453&&p.x<=625){settings.calm=!settings.calm;saveSettings();vibe(18);}
-    else if(p.x>=232&&p.x<=488&&p.y>=908&&p.y<=992){setMuted(!muted);}
-    else{pauseMsgT=1.6;vibe(12);} // dead-zone tap answers on the score line, same box
+    const rowY=i=>430+i*64;
+    if(p.x>=150&&p.x<=570&&p.y>=894&&p.y<=986){paused=false;resumeT=.75;last=performance.now();beginDrag(e,p,true);}
+    else if(p.x>=110&&p.x<=350&&p.y>=1002&&p.y<=1090){paused=false;settleRun();start();beginDrag(e,p,true);}
+    else if(p.x>=370&&p.x<=610&&p.y>=1002&&p.y<=1090){paused=false;settleRun();state='title';clearInput();}
+    else if(p.x>=110&&p.x<=610&&p.y>=rowY(0)&&p.y<rowY(0)+56){settings.sens=settings.sens===0.95?1.28:settings.sens===1.28?1.6:0.95;saveSettings();vibe(14);}
+    else if(p.x>=110&&p.x<=610&&p.y>=rowY(1)&&p.y<rowY(1)+56){settings.shake=!settings.shake;saveSettings();vibe(14);}
+    else if(p.x>=110&&p.x<=610&&p.y>=rowY(2)&&p.y<rowY(2)+56){settings.haptics=!settings.haptics;saveSettings();if(settings.haptics)vibe(18);}
+    else if(p.x>=110&&p.x<=610&&p.y>=rowY(3)&&p.y<rowY(3)+56){settings.mode=(settings.mode+1)%3;saveSettings();vibe(18);}
+    else if(p.x>=110&&p.x<=610&&p.y>=rowY(4)&&p.y<rowY(4)+56){settings.cb=!settings.cb;saveSettings();vibe(18);}
+    else if(p.x>=110&&p.x<=610&&p.y>=rowY(5)&&p.y<rowY(5)+56){settings.calm=!settings.calm;saveSettings();vibe(18);}
+    else if(p.x>=110&&p.x<=610&&p.y>=rowY(6)&&p.y<rowY(6)+56){setMuted(!muted);vibe(14);}
+    else{pauseMsgT=1.6;vibe(12);}
     return;}
   if(state!=='play'){
     if(state==='title'&&infoPopup){ // info panel owns taps: X or anywhere closes, nothing leaks behind
@@ -549,17 +550,19 @@ cv.addEventListener('pointerdown',e=>{if((e.pointerType==='mouse'||e.pointerType
     if(state==='over'&&p.x>=376&&p.x<=624&&p.y>=1048&&p.y<=1136&&performance.now()-overAt>800){shareResult();return;}
     if(state==='over'&&!revived&&p.x>=156&&p.x<=564&&p.y>=829&&p.y<=919&&performance.now()-overAt>800){revive();beginDrag(e,p,true);return;} // hit box = pulse-max face (400×88 ×1.02), still clear of stats panel (ends 824) and 다시 (starts 924)
     if(state==='title'){
-      const note=m=>{titleMsg=m;titleMsgT=2.6;SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);}; // feedback at the pressed spot too: the message line sits far below the chips, so a chip could look dead
-      if(saveRecovered&&p.x>=190&&p.x<=530&&p.y>=334&&p.y<=366){saveRecovered=false;SFX.item();vibe(14);burst(p.x,p.y,'#a7f3d0',18,280);return;} // recovered chip dismisses instead of sitting dead
-      if(p.x>=70&&p.x<=650&&p.y>=1048&&p.y<=1244){infoPopup='mission';SFX.item();vibe(14);return;} // summary panel opens the mission panel
-      if(p.x<360&&p.y>=216&&p.y<284){infoPopup='ach';SFX.item();vibe(14);return;}
-      if(p.x>=360&&p.y>=216&&p.y<284){infoPopup='daily';SFX.item();vibe(14);return;}
-      if(p.x>=140&&p.x<=580&&p.y>=284&&p.y<=340){settings.mode=(settings.mode+1)%3;saveSettings();note('🎄 난이도 · '+mode().name);return;}
-      if(p.x>=220&&p.x<=500&&p.y>=360&&p.y<=700){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);return;} // the character itself is tappable too
-      if(p.x>=180&&p.x<=540&&p.y>=856&&p.y<=952){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);return;} // the one character button under start opens the popup; main art itself is not a button
+      const note=m=>{titleMsg=m;titleMsgT=2.6;SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);};
+      if(saveRecovered&&p.x>=220&&p.x<=500&&p.y>=282&&p.y<=318){saveRecovered=false;SFX.item();vibe(14);burst(p.x,p.y,'#a7f3d0',18,280);return;}
+      if(p.x>=24&&p.x<=230&&p.y>=18&&p.y<=74){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);return;} // coin bar = character popup
+      if(p.x>=490&&p.x<=696&&p.y>=18&&p.y<=74){infoPopup='mission';SFX.item();vibe(14);return;} // best bar = missions
+      if(p.x>=24&&p.x<=116&&p.y>=340&&p.y<=432){infoPopup='ach';SFX.item();vibe(14);return;}
+      if(p.x>=24&&p.x<=116&&p.y>=448&&p.y<=540){infoPopup='daily';SFX.item();vibe(14);return;}
+      if(p.x>=604&&p.x<=696&&p.y>=340&&p.y<=432){settings.mode=(settings.mode+1)%3;saveSettings();note('🎄 난이도 · '+mode().name);return;}
+      if(p.x>=604&&p.x<=696&&p.y>=448&&p.y<=540){setMuted(!muted);vibe(14);return;}
+      if(p.x>=36&&p.x<=152&&p.y>=972&&p.y<=1096){skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);burst(p.x,p.y,'#ffd94d',18,280);return;}
+      if(p.x>=568&&p.x<=684&&p.y>=972&&p.y<=1096){infoPopup='mission';SFX.item();vibe(14);return;}
     }
     if(state==='over'&&p.x>=163&&p.x<=557&&p.y>=924&&p.y<=1040&&performance.now()-overAt>800){start();beginDrag(e,p,true);return;} // 다시 pulse-max face (centre 982): top edge was visible but dead, bottom overlapped title/share row
-    if(state==='title'&&p.x>=163&&p.x<=557&&p.y>=712&&p.y<=828){start();beginDrag(e,p,true);return;}
+    if(state==='title'&&p.x>=161&&p.x<=559&&p.y>=970&&p.y<=1098){start();beginDrag(e,p,true);return;} // pulse-max face of the huge bottom PLAY, clear of character (152) and mission (568) squares
     if(state==='title'){titleMsg='▶ 시작하기를 눌러줘';titleMsgT=1.6;vibe(12);}
     else if(state==='over'){shareMsgTxt='버튼을 눌러줘';shareMsgT=1.6;vibe(12);}
     return; // hit box = pulse-max face (380×112 ×1.035): the pulsing edge used to be visible but dead; clear of chips (896), revive (919), title/share (1048), skin (1102)
@@ -606,7 +609,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // brow
       else if(k==='enter'||k===' ')pickSkin(skinView);}
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();return;}
   if(k==='shift'&&!e.repeat)tryDash();
-  if(!e.repeat&&k==='m'&&(state==='play'||paused)){audio();setMuted(!muted);return;}
+  if(!e.repeat&&k==='m'&&(state==='play'||paused||state==='title')){audio();setMuted(!muted);return;}
   if(!e.repeat&&state==='title'&&k==='d'){audio();settings.mode=(settings.mode+1)%3;saveSettings();titleMsg='🎄 난이도 · '+mode().name;titleMsgT=2.6;return;}
   if(!e.repeat&&state==='title'&&(k==='s'||k==='c')){audio();skinView=profile.skin;skinPopup=true;skinPopupMsg='';SFX.item();vibe(14);return;}
   if(!e.repeat&&state==='over'&&performance.now()-overAt>800){audio();
@@ -2220,61 +2223,52 @@ function drawHUD(){
     text(hint,W/2,H-85,27,'#fff');ctx.restore();}
 }
 function drawTitle(){
+  /* runner-home grammar (Cookie Run / Subway Surfers / Temple Run):
+     top resource bar, corner icon buttons, central keyart left clear,
+     one huge bottom-centre PLAY flanked by character / mission squares. */
   const em=art('title_emblem');
-  if(!art('title_keyart')){ctx.fillStyle='rgba(64,28,96,.22)';ctx.fillRect(0,0,W,H);} // Canvas background already drawn in draw()
-  // legibility scrims: top behind emblem/logo, bottom behind controls — the keyart stays clear in the middle
-  let tg=ctx.createLinearGradient(0,0,0,470);tg.addColorStop(0,'rgba(6,10,34,.96)');tg.addColorStop(.42,'rgba(6,10,34,.88)');tg.addColorStop(.72,'rgba(6,10,34,.46)');tg.addColorStop(1,'rgba(6,10,34,0)');ctx.fillStyle=tg;ctx.fillRect(0,0,W,470);
-  let bg0=ctx.createLinearGradient(0,790,0,H);bg0.addColorStop(0,'rgba(6,10,34,0)');bg0.addColorStop(.28,'rgba(6,10,34,.72)');bg0.addColorStop(.58,'rgba(6,10,34,.93)');bg0.addColorStop(1,'rgba(4,8,28,.98)');ctx.fillStyle=bg0;ctx.fillRect(0,790,W,H-790);
-  // gentle drifting snow over the keyart
+  if(!art('title_keyart')){ctx.fillStyle='rgba(64,28,96,.22)';ctx.fillRect(0,0,W,H);}
+  let tg=ctx.createLinearGradient(0,0,0,300);tg.addColorStop(0,'rgba(6,10,34,.92)');tg.addColorStop(.6,'rgba(6,10,34,.55)');tg.addColorStop(1,'rgba(6,10,34,0)');ctx.fillStyle=tg;ctx.fillRect(0,0,W,300);
+  let bg0=ctx.createLinearGradient(0,930,0,H);bg0.addColorStop(0,'rgba(6,10,34,0)');bg0.addColorStop(.3,'rgba(6,10,34,.82)');bg0.addColorStop(1,'rgba(4,8,28,.98)');ctx.fillStyle=bg0;ctx.fillRect(0,930,W,H-930);
   if(!REDUCED)for(let i=0;i<16;i++){const x=(i*197+t*22*(.4+(i%3)*.3))%W,y=((i*263+t*44*(.5+(i%4)*.25))%(H+80))-40;ctx.globalAlpha=.14+.26*Math.abs(Math.sin(t*2+i));ctx.fillStyle='#eef6ff';ctx.beginPath();ctx.arc(x,y,1.6+(i%3),0,TAU);ctx.fill();}
   ctx.globalAlpha=1;
-  if(saveRecovered){candyChip(190,334,W-380,32,16,'#2f9e57','#a7f3d0');text('🛟 저장 복구 완료',W/2,351,18,'#dcfce7','center',800);} // below the difficulty chip (ends 324): at y=6 it sat on top of the emblem box
-  // emblem banner + crisp Jua logo (fitted to the ribbon)
-  if(em)ctx.drawImage(em,72,12,576,208);
-  {const ly=em?124:150,mw=em?400:640;let ls=em?50:84;while(ls>24&&textW('한 판 더! 바나나런',ls,900)>mw)ls--;
+  // top resource bar: coins (tap = character popup) · best (tap = missions)
+  candyChip(24,18,206,56,28,'rgba(44,28,96,.88)','#ffd94d');
+  {const _im=art('hud_coin');if(_im)ctx.drawImage(_im,38,30,32,32);else text('🪙',54,47,28,'#ffe9a8');
+   text(String(profile.coins),82,47,30,'#ffd94d','left',900,130);}
+  candyChip(490,18,206,56,28,'rgba(44,28,96,.88)','#ffd94d');
+  text(best>0?'🏆 '+fmtTime(bestTime):'🏆 —',593,47,28,'#ffe9a8','center',900,180);
+  // emblem + logo under the resource bar
+  if(em)ctx.drawImage(em,96,82,528,190);
+  {const ly=em?180:150,mw=em?380:640;let ls=em?48:84;while(ls>24&&textW('한 판 더! 바나나런',ls,900)>mw)ls--;
    const lg=ctx.createLinearGradient(0,ly-ls*.55,0,ly+ls*.55);lg.addColorStop(0,'#fffdf0');lg.addColorStop(.45,'#ffe98c');lg.addColorStop(.56,'#ffc93c');lg.addColorStop(1,'#ffdf5e');
    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 '+ls+'px "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
    ctx.lineJoin='round';ctx.lineWidth=ls*.20;ctx.strokeStyle='rgba(70,14,24,.95)';ctx.strokeText('한 판 더! 바나나런',W/2,ly);
    ctx.lineWidth=ls*.07;ctx.strokeStyle='rgba(255,240,180,.92)';ctx.strokeText('한 판 더! 바나나런',W/2,ly);
    ctx.fillStyle=lg;ctx.fillText('한 판 더! 바나나런',W/2,ly);ctx.restore();}
-  // compact status row: achievements + daily challenge, then theme/mode
-  candyChip(24,232,332,44,22,'rgba(44,28,96,.86)','#ffd94d');
-  text('🏅 업적 '+achDone.length+'/'+ACH.length,190,254,23,'#ffe9a8','center',800);
-  candyChip(364,232,332,44,22,dailyDone?'rgba(38,140,86,.92)':'rgba(196,92,30,.92)','#fff3b0');
-  text((dailyDone?'📅 도전 완료!':'📅 도전 · '+dailyGoal.txt)+(streak>=2?' 🔥'+streak+'일':''),530,254,22,'#fff','center',800);
-  candyChip(W/2-210,284,420,40,20,'rgba(24,72,84,.88)','#a7f3d0');
-  text('🎄 크리스마스 눈길 · '+mode().name,W/2,304,23,'#dcfce7','center',800);
-  // character stage: front view only, no arrows/dots/name-plate buttons covering the middle
-  {const names=['player_santa_front','player_rudolph_front','player_mint_front','player_gold_front'];
-   const bobY=Math.sin(t*2.6)*7,im=art(names[skinView])||art(names[skinView].replace('_front','')),locked=!skinUnlocked(skinView);
-   ctx.save();if(locked&&ctx.filter!==undefined)ctx.filter='grayscale(85%)';
-   if(im)ctx.drawImage(im,W/2-130,372+bobY,260,260);else text('🍌',W/2,505+bobY,140,'#ffe9a8');
-   ctx.restore();
-   if(locked)text('🔒',W/2+98,420+bobY,46,'#fff');
-   text(locked?'🔒 '+SKINS[skinView].name+' · 🪙'+SKINS[skinView].need:SKINS[skinView].name+' ✓',W/2,656,29,'#ffe9a8','center',900);
-   text('👆 드래그 이동 · 두 손가락 대시',W/2,692,23,'#eaf6ff','center',800);}
-  // start button above character selection (pulse-max hit box 712..828)
-  const pulse=1+Math.sin(t*4)*.035;
-  ctx.save();ctx.translate(W/2,770);ctx.scale(pulse,pulse);
+  if(saveRecovered){candyChip(220,282,280,36,18,'#2f9e57','#a7f3d0');text('🛟 저장 복구 완료',W/2,301,19,'#dcfce7','center',800);}
+  // corner icon buttons: left achievements/daily, right difficulty/sound — centre art stays clear
+  const side=(x,y,icon,label,fill)=>{candyBtn(x,y,92,92,26,fill);text(icon,x+46,y+34,36,'#fff','center',900);text(label,x+46,y+70,20,'#fff','center',800,84);};
+  side(24,340,'🏅','업적 '+achDone.length+'/'+ACH.length,['#8b5cc9','#6d3fb8','#4c2a85','#2c1650']);
+  side(24,448,'📅',dailyDone?'도전 완료':'오늘 도전',dailyDone?['#57c785','#2f9e57','#1d7a44','#0f4d2a']:['#ffb26b','#e07b2a','#b85a14','#6e3408']);
+  side(604,340,'🎄',mode().name,['#3ec6b8','#1d9e8f','#127a6e','#0a4d45']);
+  side(604,448,muted?'🔇':'🔊','소리',['#ff9ec4','#e85d9e','#c23a78','#701c46']);
+  // toast line only when something happened, above the bottom row
+  if(titleMsgT>0){const w=Math.min(560,textW(titleMsg,24,800)+64);infoBar(W/2-w/2,900,w,48,24,'rgba(44,28,96,.90)');text(titleMsg,W/2,925,24,'#ffe9a8','center',800,w-40);}
+  // bottom row: character square · huge PLAY · mission square
+  const names=['player_santa_front','player_rudolph_front','player_mint_front','player_gold_front'];
+  candyBtn(36,972,116,124,30,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']);
+  {const im=art(names[profile.skin])||art(names[profile.skin].replace('_front',''));
+   if(im)ctx.drawImage(im,62,980,64,64);else text('🍌',94,1014,48,'#ffe9a8');}
+  text('캐릭터',94,1072,23,'#fff','center',900,104);
+  const pulse=1+Math.sin(t*4)*.03;
+  ctx.save();ctx.translate(360,1034);ctx.scale(pulse,pulse);
   ctx.save();ctx.shadowColor='rgba(244,63,53,.6)';ctx.shadowBlur=30;ctx.shadowOffsetY=10;
-  candyBtn(-190,-56,380,112,56,['#ff9e7a','#f43f35','#c81e1e','#7a0f0f']);ctx.restore();
-  text('▶  시작하기',0,4,52,'#fff','center',900);ctx.restore();
-  // one character button under start: the selection row covered the main art, so choices live in the popup only
-  {const names=['player_santa_front','player_rudolph_front','player_mint_front','player_gold_front'];
-   candyBtn(180,856,360,96,48,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']);
-   const im=art(names[profile.skin])||art(names[profile.skin].replace('_front',''));
-   if(im)ctx.drawImage(im,204,868,72,72);else text('🍌',240,906,52,'#ffe9a8');
-   text('캐릭터',392,906,40,'#fff','center',900,220);}
-  // summary panel: missions / best / profile (tap answers with mission targets)
-  panel(70,1048,580,196,24,'rgba(44,28,96,.88)','#ffd94d');
-  if(titleMsgT>0)text(titleMsg,W/2,1092,23,'#ffe9a8','center',800,540);else text('🎯 '+missions.map(m=>(m.k==='near'?'아슬':m.k==='item'?'아이템':'격추')+' '+Math.min(m.done,m.n)+'/'+m.n).join(' · '),W/2,1092,22,'#cfe2ff','center',700);
-  if(best>0)text('최고 '+fmtTime(bestTime)+' · '+best+'점',W/2,1142,27,'#ffd94d','center',800);
-  else text('아직 기록이 없어요 — 첫 도전!',W/2,1142,24,'#ffd94d','center',800);
-  if(profile.runs>0){const _t1=profile.runs+'판 · ',_t2=' '+profile.coins+' · '+mode().name,_w1=textW(_t1,22,700),_w2=textW(_t2,22,700),_iw=24,_tot=_w1+_iw+_w2;let _x=W/2-_tot/2;
-    text(_t1,_x,1192,22,'#bdefff','left',700,_w1+30);_x+=_w1;
-    {const _im=art('hud_coin');if(_im)ctx.drawImage(_im,_x,1180,24,24);else text('🪙',_x+12,1192,20,'#ffe9a8');}
-    _x+=_iw;text(_t2,_x,1192,22,'#bdefff','left',700,_w2+30);}
-  else text('🪙 '+profile.coins+' · '+mode().name,W/2,1192,22,'#bdefff','center',700);
+  candyBtn(-192,-62,384,124,62,['#ff9e7a','#f43f35','#c81e1e','#7a0f0f']);ctx.restore();
+  text('▶  시작하기',0,4,54,'#fff','center',900);ctx.restore();
+  candyBtn(568,972,116,124,30,['#ffd94d','#f0a81e','#c97e0c','#7a4d00']);
+  text('🎯',626,1014,44,'#fff','center',900);
+  text('미션',626,1072,23,'#ffffff','center',900,104);
 }
 function drawSkinPopup(){
   ctx.fillStyle='rgba(20,10,44,.72)';ctx.fillRect(0,0,W,H); // dim: title behind is inert while popup is open
@@ -2485,21 +2479,24 @@ function draw(){
     text(chooseMsgT>0?'카드를 골라줘':upgradeLv+'번째',W/2,324,24,'#bdefff','center',700);
     choices.forEach((u,i)=>{const y=470+i*170;
       panel(90,y-72,W-180,144,28,['#c94f8e','#7b4bb7','#2f8fc9'][i],'#ffd94d');
-      text(String(i+1),579,y-34,24,'#5b3200','center',900);
+      text(String(i+1),579,y-34,24,'#ffffff','center',900);
       text(u.icon,174,y+2,52,'#fff');text(u.name,242,y-24,38,'#fff','left',900);text(u.desc,242,y+30,27,'#eaf6ff','left',700);});}
   if(paused){ctx.fillStyle='rgba(43,18,74,.66)';ctx.fillRect(0,0,W,H);
-    panel(90,290,W-180,800,36,'#8b5cc9','#ffd94d');
-    text('⏸ 일시정지',W/2,392,64,'#fff','center',900);
-    text(pauseMsgT>0?'버튼을 눌러줘':fmtTime(survive)+' · '+Math.floor(score)+'점',W/2,458,30,'#bdefff','center',700);
-    [['감도 '+(settings.sens===0.95?'낮음':settings.sens===1.28?'보통':'높음'),191],['흔들림 '+(settings.shake?'켬':'끔'),366],['진동 '+(settings.haptics?'켬':'끔'),535]].forEach((c,i)=>{candyChip(c[1]-82,492,164,54,27,['#38b6e8','#ff8fab','#34c759'][i],'#fff');text(c[0],c[1],520,25,'#fff','center',800);});
-    [['난이도 '+mode().name,191],['색약 '+(settings.cb?'켬':'끔'),366],['번쩍임 '+(settings.calm?'끔':'켬'),535]].forEach((c,i)=>{candyChip(c[1]-82,554,164,50,25,['#ffb703','#a06cd5','#ff7a6b'][i],'#fff');text(c[0],c[1],580,22,'#fff','center',800);});
-    candyBtn(150,632,420,116,58,['#ff9e7a','#f43f35','#c81e1e','#7a0f0f']);
-    text('▶  계속',W/2,694,46,'#fff','center',900);
-    candyBtn(110,772,240,108,54,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']);
-    text('↻ 처음부터',230,830,34,'#fff','center',900);
-    candyBtn(370,772,240,108,54,['#ffb3d9','#ff5c9e','#d6336c','#7a1440']);
-    text('🏠 타이틀로',490,830,34,'#fff','center',900);
-    candyChip(240,916,240,68,34,'rgba(44,28,96,.92)','#ffd94d');text(muted?'🔇 소리':'🔊 소리',W/2,951,32,'#ffe9a8','center',800);}
+    panel(70,230,580,900,36,'#8b5cc9','#ffd94d');
+    text('⏸ 일시정지',W/2,318,62,'#fff','center',900);
+    text(pauseMsgT>0?'버튼을 눌러줘':fmtTime(survive)+' · '+Math.floor(score)+'점',W/2,384,30,'#bdefff','center',700);
+    [['감도',settings.sens===0.95?'낮음':settings.sens===1.28?'보통':'높음'],['흔들림',settings.shake?'켬':'끔'],['진동',settings.haptics?'켬':'끔'],['난이도',mode().name],['색약 표시',settings.cb?'켬':'끔'],['번쩍임',settings.calm?'끔':'켬'],['소리',muted?'끔':'켬']].forEach((r,i)=>{
+      const y=430+i*64;
+      candyChip(110,y,500,56,28,'rgba(44,28,96,.85)','rgba(255,255,255,.35)');
+      text(r[0],140,y+29,27,'#eaf6ff','left',800,300);
+      candyChip(452,y+8,140,40,20,'#ffd94d','#fff');
+      text(r[1],522,y+29,25,'#ffffff','center',900,124);});
+    candyBtn(150,894,420,92,46,['#ff9e7a','#f43f35','#c81e1e','#7a0f0f']);
+    text('▶  계속',W/2,942,46,'#fff','center',900);
+    candyBtn(110,1002,240,88,44,['#6ec6ff','#2f7fe0','#1d4fb8','#12306e']);
+    text('↻ 처음부터',230,1048,34,'#fff','center',900);
+    candyBtn(370,1002,240,88,44,['#ffb3d9','#ff5c9e','#d6336c','#7a1440']);
+    text('🏠 타이틀로',490,1048,34,'#fff','center',900);}
   if(banner&&state==='play'&&!paused&&!choosing){const a=clamp(banner.t,0,1);
     const by=boss&&(windWarn>0||windT>0)?352:boss?284:(windWarn>0||windT>0)?292:284;
     ctx.globalAlpha=a*.88;infoBar(142,by,W-284,62,24,'rgba(150,80,200,.84)');ctx.globalAlpha=a;
@@ -2513,23 +2510,22 @@ function draw(){
     ctx.fillStyle='rgba(64,28,96,.50)';ctx.fillRect(0,0,W,H);
     infoBar(150,196,420,96,30,'rgba(90,50,150,.82)');
     text('게임 오버',W/2,246,72,'#fff','center',900);
-    ctx.save();ctx.translate(W/2,336);ctx.rotate(-.06);infoBar(-92,-32,184,64,32,'rgba(255,183,3,.94)');text(grade()+'등급',0,2,36,'#5b3200','center',900);ctx.restore();
+    ctx.save();ctx.translate(W/2,336);ctx.rotate(-.06);infoBar(-92,-32,184,64,32,'rgba(255,183,3,.94)');text(grade()+'등급',0,2,36,'#ffffff','center',900);ctx.restore();
     if(newBest||newBestTime)labelChip('🏆 신기록!',W/2,398,24,'rgba(196,130,16,.95)','#fff');
     
-    infoBar(96,424,W-192,400,30,'rgba(90,50,150,.88)');
-    text('⏱ '+fmtTime(survive),W/2,516,76,'#ffd94d','center',900);
-    text('점수 '+Math.floor(score),212,580,27,'#fff','center',800);text('거리 '+Math.floor(dist)+'m',508,580,27,'#fff','center',800);
-    text('격추 '+kills,212,620,25,'#eaf6ff','center',700);text('아슬 ×'+runMaxNear,508,620,25,'#eaf6ff','center',700);
-    text('🪙 ×'+runMaxCoin,212,658,25,'#ffe9a8','center',700);text('🔥 피버 '+runFever,508,658,25,'#ffe9a8','center',700);
-    text(newBestTime?'🏆 최고 기록!':'최고까지 '+Math.max(1,Math.ceil(bestTime-survive))+'초',W/2,700,26,'#ffe9a8','center',800);
-    if(deathCause)text('💥 '+deathCause,W/2,736,23,'#ffb3ab','center',800);
-    else text(deathTip(),W/2,736,22,'#bdefff','center',700);
-    {const ng=nextGoal();text(ng.label,W/2,762,23,'#a7f3d0','center',900);
-     ctx.fillStyle='rgba(255,255,255,.18)';rr(156,782,W-312,14,7);ctx.fill();
-     ctx.fillStyle='#57e6a9';if(ng.frac>0){rr(156,782,Math.max(14,(W-312)*ng.frac),14,7);ctx.fill();}}
+    // hero time, then a 2x3 stat-card grid (Subway/Cookie result grammar)
+    text('⏱ '+fmtTime(survive),W/2,472,84,'#ffd94d','center',900);
+    [['점수',String(Math.floor(score))],['거리',Math.floor(dist)+'m'],['격추',String(kills)],['아슬','×'+runMaxNear],['코인','🪙 ×'+runMaxCoin],['피버','🔥 '+runFever]].forEach((c,i)=>{
+      const cx=96+(i%2)*268,cy=522+Math.floor(i/2)*74;
+      infoBar(cx,cy,252,64,20,'rgba(90,50,150,.88)');
+      text(c[0],cx+126,cy+20,20,'#bdefff','center',700,220);
+      text(c[1],cx+126,cy+46,28,'#ffffff','center',900,220);});
+    text(newBestTime?'🏆 최고 기록!':'최고까지 '+Math.max(1,Math.ceil(bestTime-survive))+'초',W/2,772,25,'#ffe9a8','center',800);
+    if(deathCause)text('💥 '+deathCause,W/2,802,22,'#ffb3ab','center',800);
+    else text(deathTip(),W/2,802,21,'#bdefff','center',700);
     if(!revived){ctx.save();ctx.translate(W/2,874);const rp=1+Math.sin(t*5)*.02;ctx.scale(rp,rp);
       candyBtn(-200,-44,400,88,44,['#ffe45c','#ffb703','#e8890c','#8a4d00']);
-      text('🍌 부활',0,2,42,'#5b3200','center',900);ctx.restore();}
+      text('🍌 부활',0,2,44,'#ffffff','center',900);ctx.restore();} // white + dark stroke: brown on amber read muddy
     const pulse=1+Math.sin(t*4)*.035;
     ctx.save();ctx.translate(W/2,982);ctx.scale(pulse,pulse);
     ctx.save();ctx.shadowColor='rgba(244,63,53,.55)';ctx.shadowBlur=30;ctx.shadowOffsetY=10;
