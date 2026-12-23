@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="cv" width="720" height="1280" tabindex="0" role="application" aria-label="한 판 더! 바나나런. 드래그로 이동, 두 번 탭이나 스페이스로 대시, P로 일시정지, F로 전체화면"></canvas><div id="srStatus" class="sr-only" aria-live="polite"></div></div>
+<div id="wrap"><canvas id="cv" width="720" height="1280" tabindex="0" role="application" aria-label="한 판 더! 바나나런. 드래그로 이동, 두 번 탭이나 스페이스로 대시, P로 일시정지, F로 전체화면, Tab으로 메뉴 이동"></canvas><div id="srStatus" class="sr-only" aria-live="polite"></div></div>
 <script>
 "use strict";
 const W=720,H=1280,cv=document.getElementById('cv'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true}),wrap=document.getElementById('wrap');
@@ -668,6 +668,19 @@ function moveOverFocus(dir){ // spatial rows: [revive] [again] [title,share]; re
 function cycleTitleFocus(d){titleChoice=titleChoice<0?5:(titleChoice+d+7)%7;}
 function cycleOverFocus(d){const order=revived?[1,2,3]:[0,1,2,3],i=order.indexOf(overChoice);
   overChoice=i<0?1:order[(i+d+order.length)%order.length];}
+/* Tab / Shift+Tab is the standard keyboard menu traversal, but it used to
+   move browser focus out of the canvas and strand every menu button.
+   Cycle the same focus the arrows and pad shoulders use; live play is
+   left alone so Tab can still leave the game (blur pauses the run). */
+function cycleMenuFocus(d){
+  if(state==='title'&&infoPopup){infoPopup=null;}
+  else if(state==='title'&&skinPopup){skinView=(skinView+d+SKINS.length)%SKINS.length;skinPopupMsg='';}
+  else if(choosing){padChoice=(padChoice+d+choices.length)%choices.length;}
+  else if(state==='play'&&paused){pauseChoice=pauseChoice<0?(d>0?0:9):(pauseChoice+d+10)%10;}
+  else if(state==='title'){cycleTitleFocus(d);}
+  else if(state==='over'){if(performance.now()-overAt<=800)return false;cycleOverFocus(d);}
+  else return false;
+  padUsed=true;SFX.item();vibe(10);return true;}
 /* one pause-menu activation path for touch, keyboard and gamepad: the 7
    setting rows used to be dead for keyboard/pad users (only resume worked).
    Touch passes its event so continue/restart keep the steering finger. */
@@ -775,6 +788,7 @@ const keyName=e=>{const c=e.code||''; // physical position, not the typed charac
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return; // browser/OS shortcuts (Ctrl+R, Ctrl+S, Alt+Arrow…) must never revive, share, change difficulty or steer
   const k=keyName(e);keys[k]=true;
   if(k==='f'&&!e.repeat){toggleFullscreen();return;}
+  if(k==='tab'&&!(state==='play'&&!paused&&!choosing)){e.preventDefault();if(!e.repeat){audio();cycleMenuFocus(e.shiftKey?-1:1);}return;}
   if(state==='title'&&infoPopup){if(!e.repeat){audio();infoPopup=null;SFX.item();vibe(12);}e.preventDefault();return;}
   if(state==='title'&&skinPopup){ // modal: keys act on the popup only, never on title buttons behind it
     if(!e.repeat){audio();
@@ -2854,11 +2868,11 @@ function syncSrStatus(){
   const sig=state+'|'+(paused?1:0)+'|'+(choosing?1:0)+'|'+(skinPopup?1:0)+'|'+(infoPopup||'');
   if(sig===srSig)return;srSig=sig;
   srStatus.textContent=
-    state==='title'?(skinPopup?'캐릭터 선택 팝업. 방향키로 고르고 엔터로 선택, Esc로 닫기':
-      infoPopup?'정보 패널. 아무 키나 눌러 닫기':'타이틀 화면. 엔터로 시작, S로 캐릭터 선택'):
-    state==='over'?'게임 종료. 생존 '+fmtTime(survive)+', 등급 '+grade()+'. 엔터로 다시 시작'+(revived?'':', R로 부활'):
-    choosing?'강화 선택. 방향키로 고르고 엔터로 선택':
-    paused?'일시정지. 방향키로 설정 고르고 엔터로 변경, 스페이스로 계속':'플레이 중. 드래그 이동, 스페이스 대시, P 일시정지';
+    state==='title'?(skinPopup?'캐릭터 선택 팝업. Tab이나 방향키로 고르고 엔터로 선택, Esc로 닫기':
+      infoPopup?'정보 패널. 아무 키나 눌러 닫기':'타이틀 화면. 엔터로 시작, Tab으로 메뉴 이동, S로 캐릭터 선택'):
+    state==='over'?'게임 종료. 생존 '+fmtTime(survive)+', 등급 '+grade()+'. Tab으로 버튼 이동, 엔터로 선택'+(revived?'':', R로 부활'):
+    choosing?'강화 선택. Tab이나 방향키로 고르고 엔터로 선택':
+    paused?'일시정지. Tab이나 방향키로 설정 고르고 엔터로 변경, 스페이스로 계속':'플레이 중. 드래그 이동, 스페이스 대시, P 일시정지';
 }
 function frame(now){
   syncSrStatus();
