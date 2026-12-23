@@ -23,7 +23,7 @@
 const W=720,H=1280,cv=document.getElementById('cv'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true}),wrap=document.getElementById('wrap');
 let drag=null,secondTapFx=null,menuPointerId=null,menuGuardUntil=0; // one menu finger owns the buttons: a second simultaneous thumb must not double-toggle, re-cycle, or spend a dash on the transition frame
 const keys={},activePointers=new Map();let lastDir={x:0,y:-1}; // pointer ownership: a held second thumb can take over steering without a dead input gap
-let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false; // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons
+let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false,padStickDir='',padStickNext=0; // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons
 let renderScale=1,baseRenderScale=1,perfScale=1,perfCheckT=0,perfStableT=0,perfNoticeT=0; // dynamic resolution: sustained frame drops lower only the backing-store resolution, never game speed or hitboxes
 function applyRenderScale(){const rs=Math.max(.72,Math.min(1.6,baseRenderScale*perfScale));if(Math.abs(rs-renderScale)>.01){renderScale=rs;cv.width=Math.round(W*rs);cv.height=Math.round(H*rs);}}
 function fit(){const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
@@ -716,18 +716,27 @@ function pollPad(){
   if(btn(12))sy=-1;else if(btn(13))sy=1;
   const mag=Math.hypot(sx,sy);if(mag>1){sx/=mag;sy/=mag;}
   padX=sx;padY=sy;
+  // analog stick also navigates menus (skin popup / upgrade cards), not just the dpad:
+  // flick = one step, hold = repeat after a pause, like every console menu
+  const rx=ax[0]||0,ry=ax[1]||0,nowP=performance.now();
+  const sdir=Math.max(Math.abs(rx),Math.abs(ry))<.55?'':(Math.abs(rx)>=Math.abs(ry)?(rx<0?'l':'r'):(ry<0?'u':'d'));
+  let sFire=false;
+  if(sdir!==padStickDir){padStickDir=sdir;if(sdir){sFire=true;padStickNext=nowP+380;}}
+  else if(sdir&&nowP>=padStickNext){sFire=true;padStickNext=nowP+170;}
+  const sL=sFire&&sdir==='l',sR=sFire&&sdir==='r',sU=sFire&&sdir==='u',sD=sFire&&sdir==='d';
+  if(sFire){padUsed=true;audio();}
   const edge=i=>btn(i)&&!padPrev[i];
   const anyEdge=[0,1,2,3,8,9,12,13,14,15].some(edge);
   if(anyEdge){padUsed=true;audio();}
   if(state==='title'&&infoPopup){if(edge(0)||edge(1)||edge(9)){infoPopup=null;SFX.item();vibe(12);}}
   else if(state==='title'&&skinPopup){
-    if(edge(14)||edge(15)){skinView=(skinView+(edge(14)?-1:1)+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
-    else if(edge(12)||edge(13)){skinView=(skinView+2)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
+    if(edge(14)||edge(15)||sL||sR){skinView=(skinView+((edge(14)||sL)?-1:1)+SKINS.length)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
+    else if(edge(12)||edge(13)||sU||sD){skinView=(skinView+2)%SKINS.length;skinPopupMsg='';SFX.item();vibe(10);}
     else if(edge(0))pickSkin(skinView);
     else if(edge(1)||edge(9)){skinPopup=false;skinView=profile.skin;SFX.item();vibe(12);}}
   else if(choosing){
-    if(edge(12)||edge(14)){padChoice=(padChoice-1+choices.length)%choices.length;SFX.item();vibe(10);}
-    else if(edge(13)||edge(15)){padChoice=(padChoice+1)%choices.length;SFX.item();vibe(10);}
+    if(edge(12)||edge(14)||sU||sL){padChoice=(padChoice-1+choices.length)%choices.length;SFX.item();vibe(10);}
+    else if(edge(13)||edge(15)||sD||sR){padChoice=(padChoice+1)%choices.length;SFX.item();vibe(10);}
     else if(edge(0))pickUpgrade(padChoice);
     else if(edge(2))pickUpgrade(0);
     else if(edge(3))pickUpgrade(1);
