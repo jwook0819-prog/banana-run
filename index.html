@@ -210,8 +210,13 @@ const ART={};let ensureArt=()=>{};
      An explicit pick (ensureArt above) still loads at once: that one the
      player did ask for. A slow recheck covers browsers whose connection
      object never fires change. */
-  const conn=navigator.connection||null;
-  const constrained=()=>!!(conn&&(conn.saveData||conn.effectiveType==='slow-2g'||conn.effectiveType==='2g'));
+  /* the connection/idle APIs are optional hints, but they are read at load,
+     before the frame loop and global error recovery exist: a throwing
+     getter or bridge (permission policy, half-implemented WebView) killed
+     the whole script and the game never drew (loops 450/453 class). Fail
+     open — sprites just load on the plain timer path. */
+  let conn=null;try{conn=navigator.connection||null;}catch(e){}
+  const constrained=()=>{try{return!!(conn&&(conn.saveData||conn.effectiveType==='slow-2g'||conn.effectiveType==='2g'));}catch(e){return false;}};
   let i=0,batchQueued=false,batchTimer=null,batchIdle=null;
   const batch=()=>{batchQueued=false;batchTimer=null;batchIdle=null;
     if(constrained()){if(i<rest.length)schedule();return;}
@@ -219,12 +224,12 @@ const ART={};let ensureArt=()=>{};
     if(i<rest.length)schedule();};
   const schedule=()=>{if(batchQueued||i>=rest.length)return;batchQueued=true;
     if(constrained()){batchTimer=setTimeout(batch,20000);return;}
-    if(window.requestIdleCallback)batchIdle=requestIdleCallback(batch,{timeout:1200});
+    if(window.requestIdleCallback){try{batchIdle=requestIdleCallback(batch,{timeout:1200});}catch(e){batchTimer=setTimeout(batch,120);}}
     else batchTimer=setTimeout(batch,120);};
-  if(conn&&conn.addEventListener)conn.addEventListener('change',()=>{if(constrained()||i>=rest.length)return;
+  try{if(conn&&conn.addEventListener)conn.addEventListener('change',()=>{if(constrained()||i>=rest.length)return;
     if(batchTimer)clearTimeout(batchTimer); // connection just improved: do not sit out the slow recheck
-    if(batchIdle&&window.cancelIdleCallback)cancelIdleCallback(batchIdle);
-    batchQueued=false;batchTimer=null;batchIdle=null;schedule();});
+    if(batchIdle&&window.cancelIdleCallback){try{cancelIdleCallback(batchIdle);}catch(e){}}
+    batchQueued=false;batchTimer=null;batchIdle=null;schedule();});}catch(e){}
   schedule();})();
 function art(n){const im=ART[n];return im&&im.complete&&im.naturalWidth>0?im:null;}
 let fever=0,feverT=0,revived=false,newBest=false,newBestTime=false;
