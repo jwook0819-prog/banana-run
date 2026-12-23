@@ -268,7 +268,7 @@ function claimStreak(){refreshDaily(true);if(streakData.day===dailyKey)return 0;
   streak=streakData.day===yestKey?streakData.n+1:1;
   streakData={day:dailyKey,n:streak};store.set('bananaStreak',streakData);
   const reward=Math.min(50,5+streak*5);profile.coins+=reward;saveProfile();return reward;}
-function claimStreakBanner(){const rw=claimStreak();if(!rw)return 0;
+function claimStreakBanner(){const rw=claimStreak();if(!rw)return 0;streakReward=rw; /* remember the pay until its banner actually draws (like dailyReward, loop 375): a midnight rollover claim queued behind a hazard banner, then death, cleared the queue and the coins paid silently — the result line names it instead */
   /* banner subtitles are dropped by the loop-159 density rule, so a coin
      reward named only in the sub was paid silently: the streak/daily coin
      amounts now ride in the banner title itself, shortened to fit */
@@ -473,7 +473,7 @@ function reset(){
 function start(){applyPendingSync(true);audio();reset();state='play';SFX.start(); // a new run takes deferred cross-tab settings (difficulty included) before reset locks runMode
   if(!(isLocalDemo()))claimStreakBanner();}
 const isLocalDemo=()=>(location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname))&&new URLSearchParams(location.search).has('demo');
-function revive(){if(state!=='over'||revived)return;revived=true;dailyReward=0; /* the result line already named an unseen daily reward (loop 375): keeping it queued announced the same 🪙30 again on the post-revive result, as if it had paid twice */lives=1;pressure=.75;noHurtT=0;shield=Math.max(shield,1);invuln=2.5;reviveT=2.5;hurtT=0;dashCd=0;dashReadyT=.55;peelCharge=Math.max(peelCharge,1);
+function revive(){if(state!=='over'||revived)return;revived=true;dailyReward=0;streakReward=0; /* the result line already named an unseen daily/streak reward (loops 375/377): keeping either queued announced the same coins again on the post-revive result, as if they had paid twice */lives=1;pressure=.75;noHurtT=0;shield=Math.max(shield,1);invuln=2.5;reviveT=2.5;hurtT=0;dashCd=0;dashReadyT=.55;peelCharge=Math.max(peelCharge,1);
   /* revive safe zone: shots/enemies were cleared, but icicle strike zones, a rolling snowball,
      a candy gate, blizzard wind, pending spawns and a close boss could still kill the 1-life
      banana the frame invincibility ended. Clear/delay everything that can reach the revive spot. */
@@ -544,7 +544,7 @@ function settleRun(){if(!Number.isFinite(survive))return;
 function gameOver(){clearInput();const prevBest=best,prevBestTime=bestTime;
   /* paused across midnight then resumed and died: rollover did not claim
      (not playing yet), so claim here and name it on the result line */
-  streakReward=isLocalDemo()?0:claimStreak();
+  const claimedStreak=isLocalDemo()?0:claimStreak();if(claimedStreak)streakReward=claimedStreak; /* an already-claimed streak whose banner never drew stays queued for the result line instead of being overwritten with 0 */
   settleRun();
   state='over';overAt=performance.now();overChoice=-1;SFX.over();score=Math.floor(score);
   newBest=newBest||score>prevBest;newBestTime=newBestTime||survive>prevBestTime;}
@@ -3636,7 +3636,7 @@ function draw(){
     text('🏠 타이틀로',490,1048,34,'#fff','center',900);
     if(pauseChoice>=0){const fb=pauseChoice<7?[110,430+pauseChoice*64,500,56]:pauseChoice===7?[150,894,420,92]:pauseChoice===8?[110,1002,240,88]:[370,1002,240,88];
       ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=5;rr(fb[0]+7,fb[1]+7,fb[2]-14,fb[3]-14,22);ctx.stroke();ctx.restore();}} // keyboard/pad focus, inset inside the box so nothing overlaps
-  if(banner&&state==='play'&&!paused&&!choosing){if(banner.txt.startsWith('📅'))dailyReward=0;const a=clamp(banner.t,0,1);
+  if(banner&&state==='play'&&!paused&&!choosing){if(banner.txt.startsWith('📅'))dailyReward=0;if(banner.txt.includes('일 연속!')||banner.txt.startsWith('🍌 오늘도'))streakReward=0; /* only the streak banner itself clears the pending pay — the fever banner shares the 🔥 prefix and must not clear it while the streak banner still queues behind */const a=clamp(banner.t,0,1);
     const by=boss&&(windWarn>0||windT>0)?352:boss?284:(windWarn>0||windT>0)?292:284;
     ctx.globalAlpha=a*.88;infoBar(142,by,W-284,62,24,'rgba(150,80,200,.84)');ctx.globalAlpha=a;
     text(banner.txt,W/2,by+32,banner.txt.length>15?30:34,'#ffd94d','center',900);ctx.globalAlpha=1;
