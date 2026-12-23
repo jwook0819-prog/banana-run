@@ -1621,7 +1621,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
    if(gl>gradeLv){gradeLv=gl;gradeFxT=2.2;const g=['','C','B','A','S'][gl],pts=[0,300,500,800,1500][gl],nx=[40,75,120,180,null][gl];
     score+=pts;addFever(10+gl*4);const gradeDash=refundDash(); /* the last refund sites that ignored the label: with dash already ready the +60 conversion landed silently and the popup understated the reward (loop 343 fixed the claiming sites) */
     setBanner('🏅 '+g+'등급 달성!','',2.1,1);
-    popup(P.x,P.y-178,'🏅 '+g+'등급! +'+pts+' · '+gradeDash,'#ffd94d',true);
+    popup(P.x,P.y-178,'🏅 '+g+'등급! +'+(pts+(gradeDash==='대시 +60'?60:0))+(gradeDash==='대시 +60'?' ':' 대시 충전')+(nx?'다음'+nx+'초':'최고 등급') /* nx was computed but never shown: the banner subtitle is empty (subtitles never render) and the old HUD grade chip is gone, so the next grade target the comment promises appeared nowhere in-run. Fold a converted refund into the total and drop the separator so pts+dash+next fits the 22-char cap (A refund is exactly 22 after compression) */,'#ffd94d',true);
     waves.push({x:P.x,y:P.y,r:70,t:.65},{x:P.x,y:P.y,r:30,t:.55});
     burst(P.x,P.y-70,'#ffd94d',34,430);burst(P.x-80,P.y-30,'#7ee2ff',20,340);burst(P.x+80,P.y-30,'#ff9ad5',20,340);
     beep(784+gl*98,.22,'triangle',.13,392);setTimeout(()=>beep(1047+gl*98,.26,'triangle',.12,523),120);vibe(45);}} // grade-up moment: result grades were invisible during the run, so crossing C/B/A/S now pays out live and names the next target
