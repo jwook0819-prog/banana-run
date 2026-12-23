@@ -555,7 +555,13 @@ function setBanner(txt,sub,t,prio){prio=prio||1;
   if(!banner||(banner.t<=.3&&(!bannerQ.length||prio>=bannerQ[0].prio))){banner=b;return;}
   if(prio>(banner.prio||0)){bannerQ.unshift(banner);banner=b;}
   else{const at=bannerQ.findIndex(q=>prio>q.prio);if(at<0)bannerQ.push(b);else bannerQ.splice(at,0,b);}
-  bannerQ=bannerQ.slice(0,2);}
+  /* no fixed queue cap: slice(0,2) still silently dropped the tail banner
+     whenever the queue was already full — reward A on screen with B and C
+     queued lost C the moment a hazard preempted A, and a second hazard
+     arriving behind a hazard + two rewards lost C the same way. Queued
+     banners instead expire by freshness in update() (hazard warnings go
+     stale fast, rewards keep longer), so a real burst all shows, one at a
+     time, and only a banner that waited too long to still be true drops. */}
 function burst(x,y,col,n,sp){if(parts.length>80)return;n=Math.max(2,Math.round((n||14)*quality*.36));for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(40,sp||260);
   parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:rnd(.3,.62),r:rnd(1.6,4.2),col});}}
 
@@ -1460,6 +1466,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   if(shake>0)shake=Math.max(0,shake-46*dt);
   if(flash>0)flash=Math.max(0,flash-dt*1.6);
   if(hitDirT>0)hitDirT=Math.max(0,hitDirT-dt);
+  if(Array.isArray(bannerQ)&&bannerQ.length){for(const q of bannerQ)q.wait=(q.wait||0)+dt;bannerQ=bannerQ.filter(q=>q.wait<(q.prio>=3?2.5:6));if(!bannerQ.length)bannerQ=null;} // queued banners age only in live play (update returns early while paused/choosing/resuming): a hazard warning held past 2.5s describes an event already on screen, a reward held past 6s is stale news
   if(banner){banner.t-=dt;if(banner.t<=0){banner=Array.isArray(bannerQ)&&bannerQ.length?bannerQ.shift():null;if(Array.isArray(bannerQ)&&!bannerQ.length)bannerQ=null;}}
   if(tapRing){tapRing.t-=dt;if(tapRing.t<=0){tapRing=null;lastTapInfo=null;}}
   if(secondTapFx){secondTapFx.t-=dt;if(secondTapFx.t<=0)secondTapFx=null;}
