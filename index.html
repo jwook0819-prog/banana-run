@@ -1387,7 +1387,7 @@ function drawBackground(){
 }
 function drawPlayer(){
   if(invuln>0&&state==='play'&&Math.floor(t*14)%2===0&&shield===0)ctx.globalAlpha=.35;
-  const air=jumpT>0?Math.sin((1.15-jumpT)/1.15*Math.PI):0;ctx.save();ctx.translate(P.x,P.y-air*95);ctx.rotate(P.tilt-.06);const sq=clamp(Math.abs(P.vx)/2600,0,.16),asc=1.10*(1+air*.38);ctx.scale(asc*1.10*(1+sq),asc*.99*(1-sq*.7));ctx.transform(1,0,-.05,1,3,0);
+  const air=jumpT>0?Math.sin((1.15-jumpT)/1.15*Math.PI):0;ctx.save();ctx.translate(P.x,P.y-air*95);ctx.rotate(P.tilt-.06);const sq=clamp(Math.abs(P.vx)/2600,0,.16),asc=1.10*(1+air*.38);ctx.scale(asc*1.17*(1+sq),asc*.95*(1-sq*.7));ctx.transform(1,0,-.05,1,3,0);
   const bob=Math.sin(P.flap*1.15)*3.2, run=Math.sin(P.flap*1.5);
   ctx.fillStyle='rgba(16,26,74,'+(.40-air*.20)+')';ctx.beginPath();ctx.ellipse(0,64+air*76,44-air*15,13-air*4,0,0,TAU);ctx.fill();
   // running legs + chunky shoes (sole, toe cap, highlight) — read at phone size
@@ -1414,19 +1414,19 @@ function drawPlayer(){
   for(const sd of[-1,1])for(let k=0;k<2;k++){
     const sway=Math.sin(P.flap*1.5+sd+k)*4.2;
     const rootX=sd*(22+k*7), rootY=38-k*16;
-    const tipX=sd*(48-k*8)+sway, tipY=66-k*22+sway*.5;
+    const tipX=sd*(57-k*8)+sway, tipY=62-k*22+sway*.5;
     const pg=ctx.createLinearGradient(rootX,rootY,tipX,tipY);
-    pg.addColorStop(0,'#fff7b2');pg.addColorStop(.45,'#ffe45e');pg.addColorStop(1,'#ffb703');
+    pg.addColorStop(0,'#ffe45e');pg.addColorStop(.45,'#ffc21c');pg.addColorStop(1,'#f08c00');
     ctx.fillStyle=pg;ctx.beginPath();
     ctx.moveTo(rootX,rootY-10);
-    ctx.quadraticCurveTo(sd*(50-k*7),rootY+2-k*8,tipX,tipY-16);      // upper edge sweeping out-down
+    ctx.quadraticCurveTo(sd*(58-k*7),rootY+2-k*8,tipX,tipY-16);      // upper edge sweeping out-down
     ctx.quadraticCurveTo(tipX+sd*10,tipY-4,tipX-sd*4,tipY+8);        // curled tip
-    ctx.quadraticCurveTo(sd*(52-k*8),rootY+22-k*6,rootX+sd*4,rootY+12); // lower edge back to waist
+    ctx.quadraticCurveTo(sd*(59-k*8),rootY+22-k*6,rootX+sd*4,rootY+12); // lower edge back to waist
     ctx.quadraticCurveTo(rootX-sd*2,rootY,rootX,rootY-10);
     ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(146,84,8,.85)';ctx.lineWidth=3.8;ctx.lineJoin='round';ctx.stroke();
     // pale inner peel face along the ribbon
-    ctx.fillStyle='rgba(255,248,214,.66)';ctx.beginPath();
+    ctx.fillStyle='rgba(255,248,214,.45)';ctx.beginPath();
     ctx.moveTo(sd*(30+k*6),rootY-4);
     ctx.quadraticCurveTo(sd*(54-k*8),rootY+4-k*8,tipX-sd*12,tipY-8);
     ctx.quadraticCurveTo(sd*(50-k*8),rootY+14-k*6,sd*(32+k*5),rootY+7);
@@ -1438,11 +1438,11 @@ function drawPlayer(){
   bg.addColorStop(0,'#fffbe0');bg.addColorStop(.30,'#ffe98a');bg.addColorStop(.66,'#ffcf3d');bg.addColorStop(1,'#f39c12');
   ctx.fillStyle=bg;
   ctx.beginPath();
-  ctx.moveTo(34,-102);                                 // top tip kicked right like a real banana
-  ctx.bezierCurveTo(60,-62,58,6,43,46);                // plump right outer curve (chibi roundness)
-  ctx.bezierCurveTo(34,74,10,88,-18,81);               // bottom sweeping left, rounded — no pizza point
-  ctx.bezierCurveTo(-31,60,-30,20,-28,-16);            // deep concave inner curve = crescent, not potato
-  ctx.bezierCurveTo(-24,-58,-2,-94,34,-102);           // inner upper sweeping to the kicked tip
+  ctx.moveTo(31,-97);                                  // top tip kicked right like a real banana
+  ctx.bezierCurveTo(63,-56,62,8,46,48);                // plump right outer curve (chibi roundness)
+  ctx.bezierCurveTo(36,75,10,88,-19,80);               // bottom sweeping left, rounded — no pizza point
+  ctx.bezierCurveTo(-34,58,-33,18,-31,-18);            // deep concave inner curve = crescent, not potato
+  ctx.bezierCurveTo(-27,-56,-3,-90,31,-97);            // inner upper sweeping to the kicked tip
   ctx.closePath();ctx.fill();
   ctx.strokeStyle='#5b3200';ctx.lineWidth=7;ctx.lineJoin='round';ctx.stroke();
   // warm shade on the right flank + cool rim light on the left
@@ -1466,7 +1466,7 @@ function drawPlayer(){
   ctx.beginPath();ctx.arc(-19,-62,4,0,TAU);ctx.fill();
   // brown stem + bottom tip
   ctx.fillStyle='#7a4a16';
-  ctx.save();ctx.translate(22,-94);ctx.rotate(.52);rr(-7,-18,15,23,6);ctx.fill();
+  ctx.save();ctx.translate(20,-89);ctx.rotate(.52);rr(-7,-18,15,23,6);ctx.fill();
   ctx.fillStyle='#9a6a24';rr(-7,-18,15,7,3);ctx.fill();ctx.restore();
   ctx.fillStyle='rgba(138,90,30,.75)';ctx.beginPath();ctx.ellipse(-4,74,7,4.6,0,0,TAU);ctx.fill();
   ctx.fillStyle='rgba(146,96,10,.35)';
@@ -1474,7 +1474,7 @@ function drawPlayer(){
   // small Christmas bow at the neck: festive accent that does not
   // swallow the body or turn the peel into a dress
   if(profile.skin!==2){const sway=Math.sin(P.flap*1.5)*4;
-    ctx.save();ctx.translate(0,38);ctx.rotate(sway*.01);ctx.scale(.98,.98);
+    ctx.save();ctx.translate(0,40);ctx.rotate(sway*.01);ctx.scale(.78,.78);
     for(const sd of[-1,1]){const bg2=ctx.createLinearGradient(0,-12,sd*30,12);
       bg2.addColorStop(0,'#ff7a6b');bg2.addColorStop(1,'#b91c1c');ctx.fillStyle=bg2;
       ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(sd*24,-15,sd*31,-4);
@@ -1488,46 +1488,46 @@ function drawPlayer(){
     ctx.restore();}
   // waving arms: tapered sleeves ending in red mittens with thumbs
   for(const sd of[-1,1]){
-    const hx=sd*50, hy=14+(sd<0?-run:run)*11;
+    const hx=sd*52, hy=18+(sd<0?-run:run)*11;
     ctx.strokeStyle='#5b3200';ctx.lineWidth=17;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(sd*38,8);ctx.quadraticCurveTo(sd*54,12,hx,hy);ctx.stroke();
     ctx.strokeStyle='#f5c542';ctx.lineWidth=11;
     ctx.beginPath();ctx.moveTo(sd*38,7);ctx.quadraticCurveTo(sd*53,11,hx-sd*3,hy);ctx.stroke();
     ctx.save();ctx.translate(hx,hy);ctx.rotate(sd*.35+(sd<0?-run:run)*.18);
     const mg=ctx.createRadialGradient(-4,-5,2,0,0,15);mg.addColorStop(0,'#ff8a7a');mg.addColorStop(1,'#c62828');
-    ctx.fillStyle=mg;ctx.beginPath();ctx.ellipse(0,0,12.5,14.5,0,0,TAU);ctx.fill();
+    ctx.fillStyle=mg;ctx.beginPath();ctx.ellipse(0,0,11,13,0,0,TAU);ctx.fill();
     ctx.beginPath();ctx.ellipse(-sd*10,4,6,8,sd*.5,0,TAU);ctx.fill();
     ctx.strokeStyle='rgba(110,18,18,.92)';ctx.lineWidth=4;
-    ctx.beginPath();ctx.ellipse(0,0,12.5,14.5,0,0,TAU);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(0,0,11,13,0,0,TAU);ctx.stroke();
     ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.ellipse(-4,-7,4.2,6,-.4,0,TAU);ctx.fill();
     ctx.fillStyle='#fff';rr(-11,9.5,22,6.5,3.2);ctx.fill();ctx.restore();
   }
   // face: expression reacts to danger / hurt / dash
   const scared=state==='play'&&dangerT>.25&&hurtT<=0, hurtFace=hurtT>0, feverFace=feverT>0&&!hurtFace;
   for(const sd of[-1,1]){
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sd*16,-30,scared?10.4:9.4,scared?13.4:12.4,0,0,TAU);ctx.fill();
-    ctx.strokeStyle='rgba(91,50,0,.5)';ctx.lineWidth=2.6;ctx.stroke();
+    if(scared){ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sd*16,-30,10.4,13.4,0,0,TAU);ctx.fill();
+      ctx.strokeStyle='rgba(91,50,0,.5)';ctx.lineWidth=2.6;ctx.stroke();}
     ctx.fillStyle='#332211';
     if(hurtFace){ctx.strokeStyle='#332211';ctx.lineWidth=4;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(sd*16-5,-33);ctx.lineTo(sd*16+5,-23);ctx.moveTo(sd*16+5,-33);ctx.lineTo(sd*16-5,-23);ctx.stroke();}
     else if(feverFace){ctx.fillStyle='#ff9f1a';ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?3.4:8.2,x=sd*16+Math.cos(a)*r,y=-27+Math.sin(a)*r;k?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();}
-    else{ctx.beginPath();ctx.ellipse(sd*16+(scared?clamp(P.vx/900,-3,3):0),-27-(scared?3:0),scared?5.0:7.0,scared?6.8:9.8,0,0,TAU);ctx.fill();
-      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sd*16-2.2,-31,3.0,0,TAU);ctx.fill();
+    else{ctx.beginPath();ctx.ellipse(sd*16+(scared?clamp(P.vx/900,-3,3):0),-28-(scared?2:0),scared?5.0:7.6,scared?6.8:11.2,0,0,TAU);ctx.fill();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sd*16-2.4,-33,3.2,0,TAU);ctx.fill();
       ctx.beginPath();ctx.arc(sd*16+2.2,-22,1.8,0,TAU);ctx.fill();}
   }
   // brows sell the expression before the mouth does
-  ctx.strokeStyle='#5b3200';ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.strokeStyle='#5b3200';ctx.lineWidth=3.4;ctx.lineCap='round';
   for(const sd of[-1,1]){ctx.beginPath();
     if(hurtFace){ctx.moveTo(sd*9,-49);ctx.lineTo(sd*24,-43);}
     else if(scared){ctx.moveTo(sd*9,-45);ctx.lineTo(sd*24,-53);}
-    else{ctx.moveTo(sd*9,-48);ctx.quadraticCurveTo(sd*16,-52,sd*24,-48);}
+    else{ctx.moveTo(sd*10,-50);ctx.quadraticCurveTo(sd*16,-54,sd*23,-50);}
     ctx.stroke();}
   ctx.strokeStyle='#7a3b12';ctx.lineWidth=4.5;ctx.lineCap='round';
   if(hurtFace){ctx.beginPath();ctx.arc(0,6,7,1.15*Math.PI,1.85*Math.PI);ctx.stroke();}
   else if(scared){ctx.fillStyle='#7a3b12';ctx.beginPath();ctx.ellipse(0,-1,5.4,7.2,0,0,TAU);ctx.fill();
     ctx.fillStyle='#ff8fab';ctx.beginPath();ctx.ellipse(0,3,3.6,3,0,0,TAU);ctx.fill();}
   else{ // open smile with tongue
-    ctx.fillStyle='#7a2d10';ctx.beginPath();ctx.arc(0,-6,dashT>0?14:12.6,.08*Math.PI,.92*Math.PI);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#7a2d10';ctx.beginPath();ctx.arc(0,-7,dashT>0?12.5:11.2,.08*Math.PI,.92*Math.PI);ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(91,50,0,.8)';ctx.lineWidth=3;ctx.stroke();
     ctx.fillStyle='#ff8fab';ctx.beginPath();ctx.ellipse(0,2.6,8,4.8,0,0,TAU);ctx.fill();
     ctx.fillStyle='#fff';rr(-10,-6,20,5.4,2.4);ctx.fill();}
@@ -1545,7 +1545,7 @@ function drawPlayer(){
     ctx.fillStyle='#0d9488';rr(14,48,20,42,8);ctx.fill();ctx.fillStyle='#99f6e4';rr(-34,40,68,5,2);ctx.fill();}
   else if(profile.skin===3){ctx.fillStyle='rgba(255,217,77,.35)';ctx.beginPath();ctx.arc(0,-6,66+Math.sin(t*4)*4,0,TAU);ctx.fill();}
   // santa hat perched on stem
-  ctx.save();ctx.translate(8,-104);ctx.rotate(.24);ctx.scale(.76,.76);
+  ctx.save();ctx.translate(6,-99);ctx.rotate(.24);ctx.scale(.70,.70);
   ctx.fillStyle='rgba(90,50,0,.28)';ctx.beginPath();ctx.ellipse(2,9,30,8,0,0,TAU);ctx.fill();
   const hg=ctx.createLinearGradient(-28,-42,46,8);hg.addColorStop(0,'#ff7a6b');hg.addColorStop(.55,curSkin().hat);hg.addColorStop(1,'#a11d18');
   ctx.fillStyle=hg;ctx.beginPath();ctx.moveTo(-28,5);
