@@ -286,7 +286,7 @@ let achDone=(()=>{const raw=store.get('bananaAch',[]);if(!Array.isArray(raw)){sa
   const known=new Set(ACH.map(a=>a.id)),out=[...new Set(raw.filter(id=>known.has(id)))];
   if(out.length!==raw.length)saveRecovered=true;return out;})();
 function checkAch(){let n=0;ACH.forEach(a=>{if(achDone.includes(a.id)||!a.ok())return;achDone.push(a.id);profile.coins+=20;
-  if(state==='play'){popup(W/2,520+n*44,'🏅 업적 달성! '+a.txt+' · 코인 +20','#ffd94d',false,true);burst(P.x,P.y-60,'#ffd94d',26,340);SFX.item();vibe(45);}n++;});
+  if(state==='play'){popup(W/2,520+n*44,'🏅 업적! '+a.txt+' 🪙+20','#ffd94d',false,true);burst(P.x,P.y-60,'#ffd94d',26,340);SFX.item();vibe(45);}n++;}); /* '업적 달성! … · 코인 +20' ran past shortTxt's 22-char cut for 7 of 8 achievements: the +20 coin pay was truncated away (and the cut split the coin emoji's surrogate pair on the two longest, rendering a broken glyph). Short label keeps name and pay inside the cap for all eight */
  if(n){store.set('bananaAch',achDone);saveProfile();}}
 let nextWind=32,windWarn=0,windT=0,windDir=1,windBraceT=0,windBraceLv=0; // headwind brace: actively pushing against a blizzard gust pays a bonus
 let peels=[],peelCharge=1;
@@ -609,7 +609,7 @@ function shortTxt(t){if(!t)return t;let r=String(t)
   .replace(/대시 충전/g,'대시↑').replace(/피버 충전/g,'피버↑').replace(/안전권/g,'안전')
   .replace(/점수 ×/g,'×').replace(/ · 코인/g,' 🪙').replace(/코인 \+/g,'🪙+')
   .replace(/막판 마무리/g,'막판').replace(/대시 \+60/g,'대시+60').replace(/ · 대시↑/g,'').replace(/!{2,}/g,'!').replace(/\s+/g,' ').trim();
-  if(r.length>22)r=r.slice(0,21)+'…';
+  if(r.length>22){let cut=21;const c=r.charCodeAt(cut-1);if(c>=0xD800&&c<=0xDBFF)cut--;r=r.slice(0,cut)+'…';} /* never split an emoji surrogate pair at the cut: a lone high surrogate renders as a broken glyph */
   return r;}
 function shortSub(t){if(!t)return t;let r=shortTxt(t);if(r.length>18)r=r.split('·')[0].trim();if(r.length>20)r=r.slice(0,19)+'…';return r;}
 function popup(x,y,txt,col,big,force){txt=shortTxt(txt);if(!txt)return;
