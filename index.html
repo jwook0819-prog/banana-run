@@ -24,7 +24,7 @@
 const W=720,H=1280,cv=document.getElementById('cv'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true}),wrap=document.getElementById('wrap');
 let drag=null,secondTapFx=null,menuPointerId=null,menuGuardUntil=0; // one menu finger owns the buttons: a second simultaneous thumb must not double-toggle, re-cycle, or spend a dash on the transition frame
 const keys={},activePointers=new Map();let lastDir={x:0,y:-1}; // pointer ownership: a held second thumb can take over steering without a dead input gap
-let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false,padStickDir='',padStickNext=0,padRef=null,pauseChoice=-1,titleChoice=-1,overChoice=-1; // titleChoice: keyboard/pad focus over ach/daily/difficulty/sound/character/play/mission (-1 = touch, no ring) // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons; pauseChoice: keyboard/pad focus over the 7 setting rows + continue/restart/title (-1 = touch, no ring)
+let padX=0,padY=0,padPrev=[],padChoice=1,padUsed=false,padStickDir='',padStickNext=0,padRef=null,padIndex=-1,pauseChoice=-1,titleChoice=-1,overChoice=-1;const padPrevMap={}; // titleChoice: keyboard/pad focus over ach/daily/difficulty/sound/character/play/mission (-1 = touch, no ring) // gamepad: stick/dpad steer, face buttons act in every state — no dead pad buttons; pauseChoice: keyboard/pad focus over the 7 setting rows + continue/restart/title (-1 = touch, no ring)
 let renderScale=1,baseRenderScale=1,perfScale=1,perfCheckT=0,perfStableT=0,perfNoticeT=0,canvasLost=false; // dynamic resolution: sustained frame drops lower only the backing-store resolution, never game speed or hitboxes
 function applyRenderScale(){const rs=Math.max(.72,Math.min(1.6,baseRenderScale*perfScale));if(Math.abs(rs-renderScale)>.01){renderScale=rs;cv.width=Math.round(W*rs);cv.height=Math.round(H*rs);}}
 function fit(){const vv=window.visualViewport,vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
@@ -960,9 +960,31 @@ addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)return; // pinch-zoom gestu
    (title/play/pause/choice/result/popup); the stick and dpad steer through
    the same target the drag and keys use. */
 function pollPad(){
-  let gp=null;try{const gps=navigator.getGamepads?navigator.getGamepads():[];for(const g of gps)if(g&&g.connected){gp=g;break;}}catch(e){}
-  padRef=gp;
-  if(!gp){padX=padY=0;padPrev=[];padStickDir='';return;} // disconnect must not strand menu-stick direction: reconnecting while holding the same tilt fires a fresh step
+  /* two pads plugged in (a wired pad plus a Bluetooth one, say) used to
+     mean the second was dead: polling always took the first connected pad.
+     Follow whichever pad is actually being used — a fresh button press
+     wins at once, otherwise a tilted stick/dpad takes over from an idle
+     pad, and an idle current pad is kept so nothing flaps between them.
+     Button history is kept per pad index, so switching never invents a
+     phantom press from a button that was already held, and vibration
+     (padRef) follows the pad in the player's hands. */
+  let pads=[];try{pads=(navigator.getGamepads?navigator.getGamepads():[]).filter(g=>g&&g.connected);}catch(e){}
+  for(const k of Object.keys(padPrevMap))if(!pads.some(g=>g.index===+k))delete padPrevMap[k];
+  if(!pads.length){padRef=null;padIndex=-1;padX=padY=0;padPrev=[];padStickDir='';return;} // disconnect must not strand menu-stick direction: reconnecting while holding the same tilt fires a fresh step
+  const pressed=(g,i)=>!!(g.buttons&&g.buttons[i]&&g.buttons[i].pressed);
+  const freshPress=g=>{const prev=padPrevMap[g.index]||[];
+    for(let i=0;i<17;i++)if(pressed(g,i)&&!prev[i])return true;return false;};
+  const steering=g=>{const a=g.axes||[],std=g.mapping==='standard';
+    return Math.hypot(a[0]||0,a[1]||0)>.18||(std&&Math.hypot(a[2]||0,a[3]||0)>.18)||
+      pressed(g,12)||pressed(g,13)||pressed(g,14)||pressed(g,15);};
+  let gp=pads.find(g=>g.index===padIndex)||null;
+  if(!gp||!freshPress(gp)){
+    const fresh=pads.find(g=>g!==gp&&freshPress(g));
+    if(fresh){gp=fresh;padStickDir='';}
+    else if(!gp){gp=pads[0];padStickDir='';}
+    else if(!steering(gp)){const active=pads.find(g=>g!==gp&&steering(g));
+      if(active){gp=active;padStickDir='';}}}
+  padIndex=gp.index;padRef=gp;padPrev=padPrevMap[gp.index]||[];
   const ax=gp.axes||[],dz=v=>Math.abs(v||0)<.18?0:clamp(v,-1,1);
   /* the right stick used to be dead. On a standard-mapping pad it steers
      and navigates exactly like the left one; whichever stick is tilted
@@ -1061,6 +1083,7 @@ function pollPad(){
     else if(edge(2))shareResult();
     else if(edge(1)){state='title';clearInput();}}
   padPrev=Array.from({length:17},(_,i)=>btn(i));
+  for(const g of pads)padPrevMap[g.index]=g===gp?padPrev:Array.from({length:17},(_,i)=>pressed(g,i));
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptPause();});
 addEventListener('blur',interruptPause);
