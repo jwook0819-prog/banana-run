@@ -2662,8 +2662,15 @@ function drawEnemy(e){
        centred straight down (5 shots, 7 under 35% hp, .30 rad apart). The
        old ±.62 cone around the aim line hid the low-hp outer fan shots
        (±.90) and shifted the fan toward the banana. Same three dashed
-       lines, now the aimed shot and the fan's two outer edges. */
-    const angles=e.type==='boss'?(()=>{const n=e.hp<e.maxHp*.35?7:5,edge=(n-1)/2*.30,wob=Math.sin(t*1.7)*.12;
+       lines, now the aimed shot and the fan's two outer edges. The fan
+       also sways by sin(t*1.7)*.12 in enemyFire — sampling that sway at
+       draw time instead of fire time rotated both edges by up to .07 rad
+       (~74px at the banana's row) during the .38s telegraph, so stepping
+       outside the shown edge could step into the real outer shot. Sample
+       it at t+fire, the moment the volley actually leaves: t and the
+       fire timer advance by the same dt, so the predicted sway holds
+       still through the telegraph and matches the fired fan. */
+    const angles=e.type==='boss'?(()=>{const n=e.hp<e.maxHp*.35?7:5,edge=(n-1)/2*.30,wob=Math.sin((t+Math.max(0,e.fire))*1.7)*.12;
       return[baseA,Math.PI/2-edge+wob,Math.PI/2+edge+wob];})()
       :(spread?[baseA-spread,baseA,baseA+spread]:[baseA]);
     /* same origin as the shot itself (boss +62, snowman/owl +34,
