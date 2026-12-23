@@ -1402,8 +1402,14 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
     const d=segDist(sb.x-P.x,sbPrevY-P.y,sb.x-P.x,sb.y-P.y,0,0); // swept: a fast roll/dash cannot skip the smash-or-hurt circle between frames
     if(d<sb.r+26){if(dashT>0){score+=250;addFever(16);hitstop=Math.max(hitstop,.06);shake=Math.max(shake,7);
         popup(sb.x,sb.y-90,'💥 눈덩이 박살! +250','#bdefff',true);burst(sb.x,sb.y,'#ffffff',44,430);SFX.boom();vibe(45);return false;}
-      hurt(sb.x,sb.y,'굴러오는 눈덩이에 깔렸어요');burst(sb.x,sb.y,'#ffffff',30,360);return false;}
-    if(!sb.passed&&sb.y>P.y+90){sb.passed=true;score+=100;addFever(8);popup(sb.x,P.y-120,'☃️ 눈덩이 회피 +100','#bdefff',true);}
+      /* invulnerable pass-through: hurt() no-ops while invuln, but the hazard
+         was still consumed — body-blocking a snowball during revive/return
+         invuln deleted it for free. It now rolls through (marked ghosted so
+         the avoidance bonus does not pay for a lane never actually dodged);
+         if invuln ends while it still overlaps, the next frame hurts. */
+      if(invuln>0)sb.ghosted=true;
+      else{hurt(sb.x,sb.y,'굴러오는 눈덩이에 깔렸어요');burst(sb.x,sb.y,'#ffffff',30,360);return false;}}
+    if(!sb.passed&&sb.y>P.y+90){sb.passed=true;if(!sb.ghosted){score+=100;addFever(8);popup(sb.x,P.y-120,'☃️ 눈덩이 회피 +100','#bdefff',true);}}
     return sb.y<H+150;});
   /* candy-cane slalom gate: a precision line — thread the green gap, clipping a post hurts */
   if(survive>=nextGate&&survive-lastEvent>=6&&!boss&&windT<=0&&windWarn<=0&&gates.length<1){lastEvent=survive;nextGate=survive+rnd(21,29);
@@ -1412,8 +1418,13 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
   gates=gates.filter(gt=>{if(state!=='play')return true;const prevY=gt.y;gt.y+=speed*.94*dt;
     const lx=gt.x-gt.gap/2,rx=gt.x+gt.gap/2;
     if(!gt.passed&&prevY<P.y+42&&gt.y>P.y-42&&(Math.abs(P.x-lx)<38||Math.abs(P.x-rx)<38)){ // swept band: the post line cannot jump over the banana between frames
-      gt.passed=true;gateCombo=0;hurt(P.x,P.y,'캔디 지팡이에 부딪혔어요');burst(P.x,P.y,'#ff5a8a',26,340);return false;}
-    if(!gt.passed&&prevY<P.y&&gt.y>=P.y){gt.passed=true;const dx=Math.abs(P.x-gt.x);
+      /* clipping a post while invulnerable used to consume the gate AND reset
+         the combo even though hurt() no-opped — punished for a hit that never
+         landed. Ghost through instead: no combo reset, no pass bonus either;
+         if invuln ends while still clipping, the post hurts then. */
+      if(invuln>0)gt.ghosted=true;
+      else{gt.passed=true;gateCombo=0;hurt(P.x,P.y,'캔디 지팡이에 부딪혔어요');burst(P.x,P.y,'#ff5a8a',26,340);return false;}}
+    if(!gt.passed&&prevY<P.y&&gt.y>=P.y){gt.passed=true;if(gt.ghosted)return gt.y<H+140;const dx=Math.abs(P.x-gt.x);
       if(dx<gt.gap/2-24){gateCombo++;const perfect=dx<34,pts=(200+Math.min(gateCombo,5)*60)*(perfect?2:1)*(feverT>0?2:1);
         score+=pts;addFever(perfect?20:12);
         popup(gt.x,P.y-150,(perfect?'🎯 게이트 퍼펙트! ':'🍭 게이트 통과! ')+'+'+pts+(gateCombo>1?' ×'+gateCombo+'콤보':''),'#ff9ad5',true);
@@ -1734,7 +1745,7 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
         popup(e.x,e.y-150,'💤 재기절 ×'+grogLv+'! +'+gpts+'','#c4b5fd',true);
         beep(880+grogLv*110,.2,'triangle',.12,440);}
       beep(392,.18,'triangle',.13,392);vibe(34);return e.y<H+110;}
-    if(!e.retreat&&!(e.wakeT>0)&&segDist(P.px-e.px,P.py-e.py,P.x-e.x,P.y-e.y,0,0)<(e.type==='boss'?78:47)){hurt(e.x,e.y,e.type==='boss'?'눈사람 왕에게 부딪혔어요':e.type==='snowman'?'눈사람에게 부딪혔어요':e.type==='bat'?'박쥐에게 부딪혔어요':e.type==='owl'?'부엉이에게 부딪혔어요':e.type==='penguin'?'펭귄 레이서에게 부딪혔어요':'까마귀에게 부딪혔어요');burst(e.x,e.y,'#ffd94d',18,300);return e.type==='boss';} // boss survives contact (else boss ref leaks and spawns stall forever)
+    if(!e.retreat&&!(e.wakeT>0)&&invuln<=0&&segDist(P.px-e.px,P.py-e.py,P.x-e.x,P.y-e.y,0,0)<(e.type==='boss'?78:47)){hurt(e.x,e.y,e.type==='boss'?'눈사람 왕에게 부딪혔어요':e.type==='snowman'?'눈사람에게 부딪혔어요':e.type==='bat'?'박쥐에게 부딪혔어요':e.type==='owl'?'부엉이에게 부딪혔어요':e.type==='penguin'?'펭귄 레이서에게 부딪혔어요':'까마귀에게 부딪혔어요');burst(e.x,e.y,'#ffd94d',18,300);return e.type==='boss';} // boss survives contact (else boss ref leaks and spawns stall forever)
     if(e.type==='boss'&&e.retreat&&e.y<-150){boss=null;nextUpgrade=Math.max(nextUpgrade,survive+12);nextWind=Math.max(nextWind,survive+10);deferEventsAfterBoss();return false;}
     return e.type==='boss'?true:e.pat==='cross'?(e.x>-130&&e.x<W+130&&e.y<H+110):e.y<H+110;
   });
@@ -1830,7 +1841,9 @@ function update(dt,pdt){pdt=pdt==null?dt:pdt; // pdt: player-time — bullet tim
       const mr=(useBuddy?170:magnetR)+(feverT>0?150:0)+(jumpT>0&&!useBuddy?170:0);if(md<mr&&md>1){const pull=(mr-md)*4.2*dt;it.x+=(tx-it.x)/md*pull;it.y+=(ty-it.y)/md*pull;}}
     const d=Math.min(segDist(P.px-prevItX,P.py-prevItY,P.x-it.x,P.y-it.y,0,0),it.kind==='coin'?Math.min(Math.hypot(it.x-buddy.x,it.y-buddy.y)+18,twinT>0?Math.hypot(it.x-twin.x,it.y-twin.y)+10:1e9):1e9);
     if(it.kind==='tree'){
-      if(d<50){hurt(it.x,it.y,'크리스마스 트리에 부딪혔어요');burst(it.x,it.y,'#57c785',20,300);return false;}
+      /* invulnerable pass-through, same as snowball/gate/enemy contact: the
+         tree used to be deleted by a body-block that hurt() had ignored */
+      if(d<50&&invuln<=0){hurt(it.x,it.y,'크리스마스 트리에 부딪혔어요');burst(it.x,it.y,'#57c785',20,300);return false;}
     }else if(d<64){
       if(it.kind!=='coin'){addFever(6);SFX.item();vibe(18);runItems++;missionAdd('item');}burst(it.x,it.y,'#ffd94d',20,300);
       if(it.kind==='coin'){coins++;profile.coins++;if(profile.coins%10===0)saveProfile();coinChain++;coinChainT=5;runMaxCoin=Math.max(runMaxCoin,coinChain);addFever(4);const mult=(coinChain>=8?3:coinChain>=5?2:1)*(feverT>0?2:1),pts=15*mult;score+=pts;
