@@ -17,15 +17,16 @@
     for (const k in BR.SHOP) shop[k] = int(sh[k], 0, 0, BR.SHOP[k].max);
     const own = BR.CHARS.map((c, i) => i === 0 || !!(Array.isArray(o.own) && o.own[i]));
     let ch = int(o.char, 0, 0, BR.CHARS.length - 1); if (!own[ch]) ch = 0;
+    const clearLv = int(o.clearLv, stats.hardClears ? 3 : stats.clears ? 2 : 0, 0, 3), want = BR.DIFFS.indexOf(se.diff);
     const vol = (v, d) => typeof v === 'number' && isFinite(v) ? BR.clamp(v, 0, 1) : d;
     return {
       v: 2, coins: int(o.coins, 0, 0, BIG), best: int(o.best, 0, 0, BIG), bestTime: int(o.bestTime, 0, 0, 86400), bestCh: int(o.bestCh, 0, 0, 9999),
-      own, char: ch, bond: bonds(o, own, ch), shop, stats, nick: typeof o.nick === 'string' ? o.nick.slice(0, 12) : '', dud: int(o.dud, 0, 0, 99), evos: Array.isArray(o.evos) ? Object.keys(BR.EVOS).filter(k => o.evos.includes(k)) : [],
+      own, char: ch, clearLv, story: int(o.story, 0, 0, 1), bond: bonds(o, own, ch), shop, stats, nick: typeof o.nick === 'string' ? o.nick.slice(0, 12) : '', dud: int(o.dud, 0, 0, 99), evos: Array.isArray(o.evos) ? Object.keys(BR.EVOS).filter(k => o.evos.includes(k)) : [],
       daily: { day: typeof obj(o.daily).day === 'string' ? o.daily.day : '', best: int(obj(o.daily).best, 0, 0, BIG) }, ach: Array.isArray(o.ach) ? o.ach.filter(id => BR.ACH.some(a => a.id === id)) : [],
       cal: { n: int(cal.n, 0, 0, BIG), day: typeof cal.day === 'string' ? cal.day : '' },
       mis: validMissions(o.mis), misLv: int(o.misLv, 0, 0, 999), learned: int(o.learned, 0, 0, 1),
       set: {
-        diff: BR.MODES[se.diff] ? se.diff : 'normal', music: vol(se.music, .7), sfx: vol(se.sfx, .9), amb: vol(se.amb, .7), mute: se.mute === true,
+        diff: want >= 0 && want <= clearLv ? se.diff : BR.DIFFS[Math.min(2, clearLv)], music: vol(se.music, .7), sfx: vol(se.sfx, .9), amb: vol(se.amb, .7), mute: se.mute === true,
         sens: [1, 1.3, 1.7].includes(se.sens) ? se.sens : 1.3, haptic: se.haptic !== false, shake: se.shake !== false, clear: se.clear === true,
         lang: se.lang === 'en' || se.lang === 'ko' ? se.lang : null
       }
@@ -42,7 +43,7 @@
   }
   function validMissions(a) {
     if (!Array.isArray(a) || a.length !== 3) return null;
-    return a.every(m => m && BR.MISSIONS.some(x => x.k === m.k) && m.n > 0 && m.done >= 0) ? a.map(m => ({ k: m.k, n: int(m.n, 1, 1, 99999), done: int(m.done, 0, 0, m.n), pay: int(m.pay, 20, 0, 9999) })) : null;
+    return a.every(m => m && BR.MISSIONS.some(x => x.k === m.k) && m.n > 0 && m.done >= 0) ? a.map(m => ({ k: m.k, n: int(m.n, 1, 1, 99999), done: int(m.done, 0, 0, m.n), pay: int(m.pay, 20, 0, 9999), got: m.got == null ? m.done >= m.n : m.got === true })) : null;
   }
   function migrate() {
     const p = obj(parse(raw('bananaProfile')));
@@ -58,7 +59,7 @@
     const pool = BR.MISSIONS.slice(), out = [];
     while (out.length < 3) {
       const m = pool.splice(Math.floor(rand() * pool.length), 1)[0], step = Math.min(lv, 12);
-      out.push({ k: m.k, n: m.base + m.add * step, done: 0, pay: 25 + step * 10 });
+      out.push({ k: m.k, n: m.base + m.add * step, done: 0, pay: 60 + step * 15, got: false });
     }
     return out;
   }
@@ -98,11 +99,15 @@
       const done = [];
       for (const m of this.d.mis) if (m.k === k && m.done < m.n) {
         m.done = Math.min(m.n, peak ? Math.max(m.done, v) : m.done + v);
-        if (m.done >= m.n) { this.earn(m.pay); done.push(m); }
+        if (m.done >= m.n) done.push(m);   // 보상은 미션 화면에서 직접 받는다
       }
       return done;
     },
-    rollMissions() { if (this.d.mis.every(m => m.done >= m.n)) { this.d.misLv++; this.d.mis = makeMissions(this.d.misLv, Math.random); this.write(); return true; } return false; },
+    claimMission(i) { const m = this.d.mis[i]; if (!m || m.got || m.done < m.n) return 0; m.got = true; this.earn(m.pay); this.write(); return m.pay; },
+    canChest() { return this.d.mis.every(m => m.got); },
+    /* 셋을 다 받으면 보물 상자를 열고 다음 단계 미션으로 */
+    claimChest() { if (!this.canChest()) return 0; const v = BR.CHEST(this.d.misLv); this.earn(v); this.d.misLv++; this.d.mis = makeMissions(this.d.misLv, Math.random); this.write(); return v; },
+    misReady() { return this.canChest() || this.d.mis.some(m => !m.got && m.done >= m.n); },
     checkAch() {
       const got = [];
       for (const a of BR.ACH) if (!this.d.ach.includes(a.id) && this.d.stats[a.k] >= a.n) { this.d.ach.push(a.id); this.earn(a.pay); got.push(a); }

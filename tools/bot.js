@@ -7,7 +7,7 @@ require('../js/i18n.js');
 require('../js/game.js');
 const BR = globalThis.BR, W = BR.W;
 const rng = BR.rng;
-const SKILL = { novice: { react: .3, miss: .38, dash: .25, look: .55 }, normal: { react: .17, miss: .16, dash: .6, look: .8 }, expert: { react: .08, miss: .04, dash: .95, look: 1.05 } };
+const SKILL = { novice: { react: .3, miss: .38, ult: .15, look: .55 }, normal: { react: .17, miss: .16, ult: .4, look: .8 }, expert: { react: .08, miss: .04, ult: .9, look: 1.05 } };
 
 function risk(R, x, y, look, seen) {
   let s = 0;
@@ -15,6 +15,7 @@ function risk(R, x, y, look, seen) {
   for (const e of R.mobs) { const d = Math.hypot(e.x - x, e.y - y), m = e.r + 75; if (d < m) s += (m - d) / 18; if (e.type === 'dive' && e.st >= 1 && e.y < y) { const a = e.ang, dx = x - e.x, dy = y - e.y, off = Math.abs(dx * Math.sin(a) - dy * Math.cos(a)); if (off < 85) s += (85 - off) / 14; } }
   for (const o of R.obs) { const t = (y - o.y) / BR.RUN; if (t > -.2 && t < 1.2 && Math.abs(o.x - x) < 85) s += (85 - Math.abs(o.x - x)) / 14 * (1.3 - t); }
   for (const b of R.balls) if (b.y < y + 60 && Math.abs(b.x - x) < 100) s += (100 - Math.abs(b.x - x)) / 12;
+  for (const q of R.beams) if (Math.abs(q.x - x) < 90) s += (90 - Math.abs(q.x - x)) / 9;
   return s;
 }
 function play(skill, opt, maxT) {
@@ -22,7 +23,7 @@ function play(skill, opt, maxT) {
   const blind = new WeakMap(), seen = b => { if (!blind.has(b)) blind.set(b, rand() < S.miss); return !blind.get(b) && b.t > S.react; };
   while (!R.dead && R.t < maxT) {
     if (R.lucky) { R.closeLucky(); continue; }
-    if (R.choosing) { const pref = ['multi', 'dmg', 'rate', 'buddy', 'heart', 'guard', 'bell', 'pierce', 'homing', 'dash', 'fever', 'magnet', 'purse']; const i = skill === 'novice' ? Math.floor(rand() * R.choosing.length) : R.choosing.map((k, i) => [k.startsWith('evo_') ? -1 : pref.indexOf(k), i]).sort((a, b) => a[0] - b[0])[0][1]; picks.push(R.choosing[i]); R.choose(i); continue; }
+    if (R.choosing) { const pref = ['multi', 'dmg', 'rate', 'buddy', 'heart', 'guard', 'bell', 'pierce', 'homing', 'pop', 'fever', 'magnet', 'purse']; const i = skill === 'novice' ? Math.floor(rand() * R.choosing.length) : R.choosing.map((k, i) => [k.startsWith('evo_') ? -1 : pref.indexOf(k), i]).sort((a, b) => a[0] - b[0])[0][1]; picks.push(R.choosing[i]); R.choose(i); continue; }
     if (R.won && !opt.endless) break;
     if (R.won && !R.endless) R.goEndless();
     think -= 1 / 60;
@@ -36,7 +37,7 @@ function play(skill, opt, maxT) {
         if (s < best) { best = s; bx = x; by = y; }
       }
       R.moveTo(bx, by);
-      if (risk(R, p.x, p.y, .3, seen) > 5 && rand() < S.dash) R.dash(bx - p.x, by - p.y);
+      if (R.fever >= 100 && (R.boss && R.boss.y > 100 || R.mobs.length > 3 || risk(R, p.x, p.y, .3, seen) > 5) && rand() < S.ult) R.useUlt();
     }
     R.step(1 / 60); R.ev.length = 0;
   }

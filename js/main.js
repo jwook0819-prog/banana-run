@@ -28,8 +28,8 @@
     const day = BR.rank.utcDay(); today = daily ? day : '';
     R = new BR.Run(daily ? { char: save.char, diff: 'normal', shop: {}, H: 1480, rand: BR.rng(BR.dailySeed(day)), mod: BR.dailyMod(day) } : { char: save.char, diff: set.diff, shop: Object.assign({}, save.shop), H, chapter: chapter || 0, dud: save.dud });
     R.H = H; R.p.y = R.p.ty = H - 330; BR.rank.start(!!daily); settled = false; banked = null; Rd.clear(); keys.clear(); drag = null; paused = false; acc = 0; freeze = 0;
-    state = 'play'; UI.hide(); UI.showHud(true); cv.focus && cv.blur(); Snd.play('start'); BR.main.R = R; bondRun = null; sayAt = -99; speak('start', true); tips = save.learned ? [] : [[.6, 4.6, touch ? 'hintMove' : 'hintMoveKey'], [5.4, 8.6, 'hintFire'], [9.4, 14, touch ? 'hintDash' : 'hintDashKey']]; UI.hint('');
-    need(Rd.chapterArt(1));
+    state = 'play'; UI.hide(); UI.showHud(true); cv.focus && cv.blur(); Snd.play('start'); BR.main.R = R; bondRun = null; sayAt = -99; speak('start', true); tips = save.learned ? [] : [[.6, 4.6, touch ? 'hintMove' : 'hintMoveKey'], [5.4, 8.6, 'hintFire']]; UI.hint('');
+    [0, 1].forEach(n => need(Rd.chapterArt((chapter || 0) + n, R.diff)));
   }
   let bondRun = null, sayAt = -99;
   /* 캐릭터가 달리면서 하는 말(너무 자주 하지 않게) */
@@ -39,20 +39,20 @@
   function settle() {
     if (!R) return false; const b = banked || { t: 0, kills: 0, bosses: 0, trees: 0, coins: 0 }, s = save.stats, dl = { t: Math.floor(R.t) - Math.floor(b.t), bosses: R.bosses - b.bosses, win: R.won && !b.won, run: !b.counted && R.t > 5, hard: R.diff === 'hard' }; if (!b.counted && R.t > 5) s.runs++;
     s.time += Math.floor(R.t) - Math.floor(b.t); s.kills += R.kills - b.kills; s.bosses += R.bosses - b.bosses; s.trees += R.trees - b.trees; if (R.coins > b.coins) BR.save.earn(R.coins - b.coins);
-    if (R.won && !b.won) { s.clears++; if (R.diff === 'hard') s.hardClears++; } banked = { t: R.t, kills: R.kills, bosses: R.bosses, trees: R.trees, coins: R.coins, won: R.won, counted: b.counted || R.t > 5 };
+    if (R.won && !b.won) { s.clears++; if (!today) save.clearLv = Math.max(save.clearLv, BR.DIFFS.indexOf(R.diff) + 1); if (R.diff === 'hard') s.hardClears++; } banked = { t: R.t, kills: R.kills, bosses: R.bosses, trees: R.trees, coins: R.coins, won: R.won, counted: b.counted || R.t > 5 };
     const sc = Math.floor(R.score); let nb; if (today) { if (save.daily.day !== today) save.daily = { day: today, best: 0 }; nb = sc > save.daily.best; if (nb) save.daily.best = sc; } else { nb = sc > save.best; if (nb) save.best = sc; save.dud = R.dud; } if (R.t > 5) { dl.score = today ? 0 : sc; const q = BR.save.bondAdd(R.charI, dl); if (bondRun) { q.add += bondRun.add; q.from = bondRun.from; q.lv0 = bondRun.lv0; q.gifts = bondRun.gifts.concat(q.gifts); } bondRun = q; } save.bestTime = Math.max(save.bestTime, Math.floor(R.t)); save.bestCh = Math.max(save.bestCh, R.ch); if (R.t > 14) save.learned = 1;
-    BR.save.checkAch().forEach(a => UI.toast(BR.t('achDone', { t: BR.t('a_' + a.id), n: a.pay }))); BR.save.rollMissions(); BR.save.write(); return nb;
+    BR.save.checkAch().forEach(a => UI.toast(BR.t('achDone', { t: BR.t('a_' + a.id), n: a.pay }))); BR.save.write(); return nb;
   }
   function finish(win) {
-    state = 'over'; const old = today ? (save.daily.day === today ? save.daily.best : 0) : save.best, nb = settle(), nudge = [], T = BR.t, F = n => Math.floor(n).toLocaleString('en-US');
+    state = 'over'; const lv0 = save.clearLv, old = today ? (save.daily.day === today ? save.daily.best : 0) : save.best, nb = settle(), nudge = [], T = BR.t, F = n => Math.floor(n).toLocaleString('en-US');
     if (!win && R.boss && R.boss.hp > 0) nudge.push(T('nBoss', { b: T('boss_' + R.boss.id), n: Math.max(1, Math.ceil(R.boss.hp / R.boss.max * 100)) }));
-    if (win && R.diff !== 'hard' && !today) nudge.push(T('nHarder', { n: T(R.diff === 'easy' ? 'normal' : 'hard') }));
+    const open = win && !today && save.clearLv > lv0 && save.clearLv < 3 ? BR.DIFFS[save.clearLv] : ''; if (open) nudge.push(T('opened', { n: T(open) }));
     const line = BR.line(R.charI, win ? 'win' : nb && old > 0 ? 'best' : !win && R.boss && R.boss.hp < R.boss.max * .35 ? 'close' : 'lose'), bond = bondRun;
     if (!nb && old > R.score) nudge.push(T('nBest', { n: F(old - R.score + 1) }));
     const hi = BR.CHARS.findIndex((c, i) => !save.own[i]); if (hi > 0 && nudge.length < 2 && BR.CHARS[hi].cost > save.coins) nudge.push(T('nHero', { b: T('c_' + BR.CHARS[hi].id), n: F(BR.CHARS[hi].cost - save.coins) }));
     const RR = R, dailyRun = !!today, score = Math.floor(R.score); let rk = null; BR.rank.submit(R, save.nick).then(x => Object.assign(x, { score }), () => 'off').then(x => { rk = x; if (R === RR && state === 'over' && UI.cur === 'over') UI.rankLine(rk, dailyRun); }); settled = true; if (win) Snd.music('silent'); UI.hint('');
-    const go = () => { if (state !== 'over') return; UI.showHud(false); Snd.music('silent'); if (bond && bond.lv > bond.lv0) Snd.play('bondup'); UI.over(R, { win, newBest: nb, nudge, line, bond, revive: !win && !today && !R.revived && save.coins >= BR.REVIVE_COST }, {
-      again: () => play(0, dailyRun), home, share, endless: () => { UI.hide(); UI.showHud(true); R.goEndless(); state = 'play'; settled = false; chapterSound(); },
+    const go = () => { if (state !== 'over') return; if (win && !today && !go.told) { go.told = true; UI.showHud(false); return UI.ending(R.diff, go); } UI.showHud(false); Snd.music('silent'); if (bond && bond.lv > bond.lv0) Snd.play('bondup'); UI.over(R, { win, newBest: nb, nudge, line, bond, open, revive: !win && !today && !R.revived && save.coins >= BR.REVIVE_COST }, {
+      next: () => { set.diff = open; BR.save.write(); play(); }, again: () => play(0, dailyRun), home, share, endless: () => { UI.hide(); UI.showHud(true); R.goEndless(); state = 'play'; settled = false; chapterSound(); },
       revive: () => { if (!BR.save.spend(BR.REVIVE_COST)) return; UI.hide(); UI.showHud(true); R.revive(); drain(); state = 'play'; settled = false; chapterSound(); }
     }); if (rk) UI.rankLine(rk, dailyRun); if (win) { let n = 0; const id = setInterval(() => { if (state !== 'over' || ++n > 14) return clearInterval(id); Rd.party(); }, 550); } }; setTimeout(go, win ? 2600 : 1150);
   }
@@ -70,21 +70,21 @@
   function vibe(ms) { if (set.haptic) try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
 
   /* ---------- 규칙에서 온 일 ---------- */
-  const track = (k, v, peak) => BR.save.mission(k, v, peak).forEach(m => { UI.toast(BR.t('missionDone', { n: m.pay })); Snd.play('buy'); });
+  const track = (k, v, peak) => BR.save.mission(k, v, peak).forEach(m => { UI.toast(BR.t('missionDone', { n: UI.missionText(m) })); Snd.play('bondup'); vibe([20, 30, 20]); });
   BR.onStep = () => { if (state === 'play' && !paused) Snd.play('step_' + R.chap.step); };
   let coinChain = 0, coinAt = 0;
   function onEvent(e) {
     Rd.onEvent(e, R); const t = BR.t;
     switch (e.k) {
-      case 'chapter': UI.banner(t('ch_' + e.id), e.lap ? t('loop', { n: e.lap + 1 }) : t('chapter', { n: e.n % 5 + 1 })); Snd.play('chapter'); chapterSound(); need(Rd.chapterArt(e.n + 1)); break;
+      case 'chapter': UI.banner(t('ch_' + e.id), e.lap ? t('loop', { n: e.lap + 1 }) : t('chapter', { n: e.n % 5 + 1 })); Snd.play('chapter'); chapterSound(); [0, 1].forEach(n => need(Rd.chapterArt(e.n + n, R.diff))); if (!e.lap) UI.toast(t('sc_' + e.id)); break;
       case 'shoot': Snd.play('shoot'); break; case 'hit': Snd.play(e.boss ? 'bosshit' : 'hit'); break;
       case 'kill': Snd.play('kill'); track('kill', 1); track('combo', R.combo, true); break;
       case 'coin': coinChain = time - coinAt < 1.1 ? coinChain + 1 : 0; coinAt = time; Snd.play('coin', { chain: coinChain }); track('coin', e.v); break;
       case 'near': Snd.play('near', { chain: Math.min(10, R.combo) }); track('near', 1); track('combo', R.combo, true); break;
       case 'item': if (e.kind === 'ornament') Snd.play('ornament', { n: (R.ornaments + 4) % 5 }); else if (e.kind === 'gift') Snd.play('gift'); else if (e.kind !== 'lucky') Snd.play('item_' + e.kind); vibe(e.kind === 'ornament' ? 12 : [18, 30, 28]); break;
-      case 'dash': Snd.play('dash'); vibe(14); track('dash', 1); break;
       case 'hurt': Snd.play('hurt'); if (e.left === 1) speak('last'); vibe([60, 40, 60]); freeze = .09; break; case 'block': Snd.play('block'); vibe(35); freeze = .05; break;
-      case 'fever': UI.banner(t('fever'), t('fv_' + e.skill), 'gold'); Snd.play('fever'); vibe(40); break;
+      case 'ultready': Snd.play('ultready'); vibe([20, 30, 40]); if (save.stats.runs < 3) UI.hint(t(touch ? 'hintUlt' : 'hintUltKey')); break;
+      case 'fever': UI.hint(''); Snd.play('fever'); Snd.duck(); vibe([40, 30, 90]); track('ult', 1); freeze = .5; slowmo = .4; break;
       case 'tree': UI.banner(t('treeLit'), '', 'gold'); Snd.play('tree'); track('tree', 1); vibe([30, 30, 30]); freeze = .08; break;
       case 'sleigh': UI.toast(t('sleigh')); Snd.play('sleigh'); break; case 'ballwarn': Snd.play('ballwarn'); break;
       case 'levelup': Snd.play('levelup'); vibe(15); break; case 'goldin': speak('gold'); UI.toast(t('goldin')); Snd.play('goldin'); break; case 'goldflee': UI.toast(t('goldflee')); break;
@@ -105,11 +105,11 @@
   const keys = new Set(); let drag = null, tapAt = 0, tapX = 0, tapY = 0, padPrev = 0, padNav = 0;
   const dirKeys = () => { const k = c => keys.has(c); return [(k('ArrowRight') || k('KeyD')) - (k('ArrowLeft') || k('KeyA')), (k('ArrowDown') || k('KeyS')) - (k('ArrowUp') || k('KeyW'))]; };
   const live = () => state === 'play' && !paused && !R.choosing && !R.lucky;
-  function dash(dx, dy) { if (!live()) return; if (dx == null) { const [x, y] = dirKeys(); dx = x; dy = y; if (!x && !y && drag) { dx = R.p.tx - R.p.x; dy = R.p.ty - R.p.y; if (Math.hypot(dx, dy) < 12) { dx = R.p.vx; dy = R.p.vy; } } } if (R.dash(dx, dy) && drag) { drag.px = null; } }
+  const ult = () => live() && R.useUlt();   // 게이지가 다 찼을 때만 나간다
   addEventListener('pointerdown', e => {
     Snd.unlock(); if (e.pointerType === 'touch') touch = true; UI.keys = false; if (!live() || e.target.closest('button')) return; e.preventDefault();
-    if (drag) { dash(); return; }     // 두 번째 손가락 = 대시
-    const n = performance.now(); if (e.pointerType === 'touch' && n - tapAt < 280 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 60) { dash(); tapAt = 0; } else { tapAt = n; tapX = e.clientX; tapY = e.clientY; }
+    if (drag) { ult(); return; }     // 두 번째 손가락 = 필살기
+    const n = performance.now(); if (e.pointerType === 'touch' && n - tapAt < 280 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 60) { ult(); tapAt = 0; } else { tapAt = n; tapX = e.clientX; tapY = e.clientY; }
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, px: R.p.tx, py: R.p.ty };
   }, { passive: false });
   addEventListener('pointermove', e => {
@@ -119,13 +119,13 @@
     if (Math.abs(R.p.tx - x) > 1) { drag.px = R.p.tx; drag.x = e.clientX; } if (Math.abs(R.p.ty - y) > 1) { drag.py = R.p.ty; drag.y = e.clientY; }
   });
   const up = e => { if (drag && e.pointerId === drag.id) drag = null; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  document.getElementById('btnDash').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Snd.unlock(); dash(); }); document.getElementById('btnPause').addEventListener('click', () => setPause(true));
+  document.getElementById('btnUlt').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Snd.unlock(); if (!ult()) Snd.play('deny'); }); document.getElementById('btnPause').addEventListener('click', () => setPause(true));
   addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
   const NAV = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target && e.target.type === 'text') { if (e.code === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); const b = document.querySelector('[data-a=nick],[data-a=named]'); b && b.click(); } return; } Snd.unlock(); const c = e.code;
     if (c === 'KeyM' && !e.repeat) { set.mute = !set.mute; BR.save.write(); Snd.apply(); if (UI.cur === 'title') UI.title(); return; }
-    if (live()) { if (NAV[c]) { keys.add(c); touch = false; e.preventDefault(); } if ((c === 'Space' || c.startsWith('Shift')) && !e.repeat) { e.preventDefault(); dash(); } if ((c === 'KeyP' || c === 'Escape') && !e.repeat) setPause(true); return; }
+    if (live()) { if (NAV[c]) { keys.add(c); touch = false; e.preventDefault(); } if ((c === 'Space' || c.startsWith('Shift')) && !e.repeat) { e.preventDefault(); ult(); } if ((c === 'KeyP' || c === 'Escape') && !e.repeat) setPause(true); return; }
     if (UI.cur === 'pick' && /^Digit[1-3]$/.test(c)) { const b = document.querySelectorAll('.card')[+c[5] - 1]; b && b.click(); return; }
     if (NAV[c]) { e.preventDefault(); UI.nav(...NAV[c]); } if ((c === 'Enter' || c === 'Space') && !e.repeat && !document.activeElement.closest('#screen button')) { const b = document.querySelector('#screen .main,#screen .card'); if (b) { e.preventDefault(); b.click(); } }
     if (c === 'Escape' || (c === 'KeyP' && paused)) UI.back();
@@ -134,7 +134,7 @@
   function pad(dt) {
     let p = null; try { p = [...navigator.getGamepads()].find(Boolean); } catch (e) {} if (!p) return null; const b = i => p.buttons[i] && p.buttons[i].pressed, bits = (b(0) || b(1) || b(5) || b(7) ? 1 : 0) | (b(9) ? 2 : 0) | (b(1) ? 4 : 0), hit = bits & ~padPrev; padPrev = bits;
     let x = p.axes[0] || 0, y = p.axes[1] || 0; if (Math.hypot(x, y) < .22) x = y = 0; if (b(14)) x = -1; if (b(15)) x = 1; if (b(12)) y = -1; if (b(13)) y = 1;
-    if (live()) { if (hit & 2) setPause(true); else if (hit & 1) dash(x, y); return [x, y]; }
+    if (live()) { if (hit & 2) setPause(true); else if (hit & 1) ult(); return [x, y]; }
     padNav -= dt; if ((Math.abs(x) > .5 || Math.abs(y) > .5) && padNav <= 0) { padNav = .22; Math.abs(x) > Math.abs(y) ? UI.nav(Math.sign(x), 0) : UI.nav(0, Math.sign(y)); } if (hit & 4) UI.back(); else if (hit & 1) { const a = document.activeElement; (a && a.closest('#screen') ? a : document.querySelector('#screen .main,#screen .card') || cv).click(); } else if (hit & 2) UI.back(); return null;
   }
 
