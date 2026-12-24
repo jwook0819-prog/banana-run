@@ -104,24 +104,25 @@
     const poke = () => { if (!own) return; BR.snd.unlock(); BR.snd.play('poke'); say(BR.line(i, 'poke' + (pokeN++ % 3 + 1))); const m = w.querySelector('.dc'); m.classList.remove('boing'); void m.offsetWidth; m.classList.add('boing'); for (let k = 0; k < 4; k++) { const h = new Image(); h.src = I('item_heart'); h.className = 'fl'; h.style.left = 25 + k * 15 + '%'; h.style.animationDelay = k * .08 + 's'; w.append(h); setTimeout(() => h.remove(), 1300); } };
     w.onpointerdown = e => { if (e.target.closest('button')) return; x0 = e.clientX; try { w.setPointerCapture(e.pointerId); } catch (err) {} }; w.onpointerup = e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (swipe && Math.abs(dx) >= 24) return swipe(dx > 0 ? -1 : 1); poke(); }; return say;
   }
-  /* ---------- 춤: 그림을 가로로 잘게 나눠 몸을 휘게 한다. 캐릭터마다 안무가 다르다 ---------- */
-  const DANCE = {   // b = 박자. x 좌우, hop 뛰기, bend 허리, sway 상체, sq 납작해짐, rot 기울기, turn 돌기(가로 배율)
-    santa: b => { const s = Math.sin(b * Math.PI), q = Math.abs(Math.sin(b * Math.PI)); return { x: s * 38, hop: q * 26, bend: -s * 34, sway: s * 30, sq: 1 - (1 - q) * .07, rot: s * .07 }; },
-    rudolph: b => { const p = b % 4, up = Math.abs(Math.sin(b * Math.PI * 2)), s = Math.sin(b * Math.PI); return { x: Math.sin(b * Math.PI / 2) * 24, hop: up * (p > 3 ? 62 : 16), bend: Math.sin(b * Math.PI * 4) * 15, sway: s * 20, sq: 1 - (1 - up) * .08, rot: s * .1 }; },
-    mint: b => { const p = b % 8, s = Math.sin(b * Math.PI / 2); return { x: s * 62, hop: 0, bend: Math.cos(b * Math.PI) * 26, sway: -s * 46, sq: 1 - Math.abs(Math.sin(b * Math.PI)) * .05, rot: -s * .09, turn: p > 6 ? Math.cos((p - 6) * Math.PI) : 1 }; },
-    gold: b => { const p = b % 8, s = Math.sin(b * Math.PI), sp = p > 5 && p < 7; return { x: s * 22, hop: sp ? Math.sin((p - 5) / 2 * Math.PI) * 74 : Math.abs(s) * 10, bend: Math.sin(b * Math.PI) * 48, sway: Math.cos(b * Math.PI) * 34, sq: 1 - Math.abs(Math.cos(b * Math.PI)) * .06, rot: Math.cos(b * Math.PI) * .06, turn: sp ? Math.cos((p - 5) * Math.PI * 2) : 1 }; }
+  /* ---------- 춤: 그림은 절대 휘거나 늘이지 않는다. 뛰는 순간(박자의 한가운데)에 좌우·옆·뒤 그림으로 바꿔 스텝을 밟는다 ---------- */
+  const hopOf = b => Math.abs(Math.sin(b * Math.PI)), sideOf = b => Math.floor(b + .5) % 2 ? 1 : -1, SPIN = ['_front', '_right', '', '_left', '_front'];
+  const glide = b => { const n = Math.floor(b), f = b - n, k = f * f * (3 - 2 * f); return (n % 2 ? 1 - k : k) * 2 - 1; };   // -1 ↔ 1, 한 박자에 한 번 옮겨 간다
+  const spinAt = u => SPIN[Math.min(4, Math.floor(u * 5))];
+  const DANCE = {   // b = 박자. x 좌우, hop 높이, rot 기울기, flip 좌우 뒤집기, pose 그림
+    santa: b => ({ x: glide(b) * 46, hop: hopOf(b) * 34, rot: glide(b) * .09, flip: sideOf(b) > 0, pose: '_front' }),   // 묵직한 좌우 스텝
+    rudolph: b => { const p = b % 4, big = p > 3; return { x: big ? 0 : glide(b * 2) * 24, hop: big ? hopOf(b) * 92 : hopOf(b * 2) * 24, rot: big ? 0 : glide(b * 2) * .07, flip: !big && sideOf(b * 2) > 0, pose: '_front' }; },   // 잰걸음 뒤 높이 점프
+    mint: b => { const p = b % 8, sp = p >= 6; return { x: sp ? 0 : glide(b / 2) * 70, hop: sp ? hopOf(b / 2) * 40 : hopOf(b) * 14, rot: sp ? 0 : glide(b / 2) * .11, flip: !sp && sideOf(b / 2) > 0, pose: sp ? spinAt((p - 6) / 2) : '_front' }; },   // 미끄러지다 우아한 회전
+    gold: b => { const p = b % 8, sp = p >= 5 && p < 6, bow = p >= 7; return { x: sp || bow ? 0 : glide(b) * 34, hop: sp ? hopOf(b) * 100 : bow ? 0 : hopOf(b) * 26, rot: bow ? Math.sin((p - 7) * Math.PI) * .22 : sp ? 0 : -glide(b) * .1, flip: !sp && !bow && sideOf(b) > 0, pose: sp ? spinAt(p - 5) : '_front' }; }   // 뽐내기, 점프 회전, 인사
   };
   const danceHtml = i => '<canvas class="dc" width="640" height="640" role="img" aria-label="' + t('c_' + BR.CHARS[i].id) + '" data-c="' + i + '"></canvas>';
   let slowDance = false; try { slowDance = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   function dance() {
-    const cv = scr.querySelector('.dc'); if (!cv) return; const c = BR.CHARS[+cv.dataset.c], x = cv.getContext('2d'), im = new Image(), N = 64, S = 480, foot = 585, NC = ['#ff5a7a', '#ffd23d', '#38d978', '#4aa8ff']; im.src = I(c.art + '_front');
+    const cv = scr.querySelector('.dc'); if (!cv) return; const c = BR.CHARS[+cv.dataset.c], x = cv.getContext('2d'), ims = {}, S = 480, foot = 585, NC = ['#ff5a7a', '#ffd23d', '#38d978', '#4aa8ff']; ['_front', '_right', '', '_left'].forEach(s => { (ims[s] = new Image()).src = I(c.art + s); }); const ok = q => q.complete && q.naturalWidth, t0 = performance.now();
     const draw = ms => {
-      if (!cv.isConnected) return; requestAnimationFrame(draw); if (!im.complete || !im.naturalWidth) return; const b = ms / 1000 * (slowDance ? .5 : 1.43), d = DANCE[c.id](b), turn = d.turn == null ? 1 : d.turn, k = im.naturalWidth / S;
+      if (!cv.isConnected) return; requestAnimationFrame(draw); if (!ok(ims._front)) return; const b = Math.max(0, ms - t0) / 1000 * (slowDance ? .5 : 1.6), d = DANCE[c.id](b), im = ok(ims[d.pose]) ? ims[d.pose] : ims._front;
       x.clearRect(0, 0, 640, 640); x.fillStyle = 'rgba(30,40,110,.32)'; x.beginPath(); x.ellipse(320 + d.x * .8, foot + 8, 120 - d.hop * .7, 19 - d.hop * .1, 0, 0, 7); x.fill();
       for (let q = 0; q < 4; q++) { const u = (b * .28 + q * .25) % 1, nx = q % 2 ? 560 : 80, ny = 470 - u * 360; x.save(); x.translate(nx + Math.sin(u * 9 + q) * 24, ny); x.rotate(Math.sin(u * 7) * .3); x.globalAlpha = Math.sin(u * Math.PI); x.fillStyle = x.strokeStyle = NC[q]; x.lineWidth = 7; x.beginPath(); x.ellipse(-8, 18, 13, 10, -.4, 0, 7); x.fill(); x.beginPath(); x.moveTo(3, 16); x.lineTo(3, -24); x.quadraticCurveTo(22, -18, 20, -2); x.stroke(); x.restore(); }
-      x.save(); x.translate(320 + d.x, foot - d.hop); x.rotate(d.rot || 0);
-      for (let n = 0; n < N; n++) { const h = 1 - n / N, dx = d.sway * h * h + d.bend * Math.sin(h * Math.PI), w = S * turn * (1 + (1 - d.sq) * .8); x.save(); x.translate(dx, -h * S * d.sq); x.scale(w < 0 ? -1 : 1, 1); x.drawImage(im, 0, n / N * S * k, S * k, S / N * k, -Math.abs(w) / 2, 0, Math.abs(w), S / N * d.sq + 1); x.restore(); }
-      x.restore();
+      x.save(); x.translate(320 + d.x, foot - d.hop); x.rotate(d.rot); if (d.flip) x.scale(-1, 1); x.drawImage(im, -S / 2, -S * .973, S, S); x.restore();
     }; requestAnimationFrame(draw);
   }
   const heartBar = b => '<button class="heartbar" data-a="together" aria-label="' + t('together') + '"><img src="' + I('item_heart') + '" alt=""><b>' + BR.bondLv(b.xp) + '</b><span><i style="width:' + bondBar(b.xp) + '%"></i></span></button>';
