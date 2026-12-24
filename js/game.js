@@ -21,7 +21,7 @@
       this.ups = {}; for (const k in BR.UPS) this.ups[k] = 0;
       this.t = 0; this.score = 0; this.coins = 0; this.coinFrac = 0; this.kills = 0; this.grazes = 0; this.bosses = 0; this.trees = 0; this.ults = 0;
       this.combo = 0; this.comboT = 0; this.maxCombo = 0; this.fever = 0; this.feverT = 0; this.feverMax = 6; this.fevers = 0;
-      this.scroll = 0; this.ornaments = 0; this.candyT = 0; this.slowT = 0;
+      this.scroll = 0; this.ornaments = 0; this.candyT = 0; this.slowT = 0; this.megaT = 0; this.megaN = 0; this.megas = 0; this.rainT = 0; this.rushT = 0;
       this.p = { x: W / 2, y: this.H - 330, tx: W / 2, ty: this.H - 330, vx: 0, vy: 0, r: 15, inv: 2, hurtT: 0 };
       this.mobs = []; this.shots = []; this.bul = []; this.items = []; this.obs = []; this.balls = []; this.beams = []; this.buddies = []; this.sleigh = null; this.boss = null;
       this.fireT = .4; this.buddyT = .5; this.bellT = 5; this.guardT = 15; this.giftT = 0;
@@ -43,7 +43,7 @@
       this.ch = n; this.phase = 'wave'; this.rule = BR.lapOf(this.endless ? this.lap : 0); if (this.endless) { const m = this.baseMode, l = this.rule; Object.assign(this.mode, { hp: m.hp * l.hp, bullet: m.bullet * l.bullet, rate: m.rate * l.rate, extra: (m.extra || 0) + l.extra }); }
       this.chT = 0; this.boss = null;
       this.waveT = n === 0 ? 3.2 : 2; this.treeT = n === 0 ? 11 : 6; this.ballT = 13; this.coinT = 1.6; this.ornT = 6; this.sleighAt = this.chap.len * .62;
-      this.giftAt = this.chap.len * .42; this.goldAt = n === 0 ? [this.chap.len * .3] : [this.chap.len * .25]; if (n % 5 === 2 || n % 5 === 4) this.goldAt.push(this.chap.len * .7); if (this.mod && this.mod.gold) this.goldAt = [.12, .32, .52, .72, .86].map(x => x * this.chap.len); this.giftDone = false; this.lastForm = '';
+      this.giftAt = this.chap.len * .42; this.goldAt = n === 0 ? [this.chap.len * .3] : [this.chap.len * .25]; if (n % 5 === 2 || n % 5 === 4) this.goldAt.push(this.chap.len * .7); if (this.mod && this.mod.gold) this.goldAt = [.12, .32, .52, .72, .86].map(x => x * this.chap.len); this.giftDone = false; this.lastForm = ''; this.partyAt = this.chap.len * this.r(.46, .56);
       this.emit('chapter', { n, id: this.chap.id, lap: this.lap });
     }
     addScore(n, x, y, label) { const v = Math.round(n * this.mult * this.mode.score); this.score += v; if (x != null) this.emit('score', { x, y, v, label }); return v; }
@@ -228,7 +228,7 @@
       this.mobs.forEach(m => { if (!m.gone) { m.gone = true; this.emit('kill', { x: m.x, y: m.y, type: m.type }); } });
       for (let i = 0; i < 14; i++) this.items.push(this.mkItem('coin', b.x + this.r(-130, 130), b.y + this.r(-90, 90), { pull: 1 }));
       const win = b.final && !this.won && !this.endless;
-      if (win) this.won = true; else this.items.push(this.mkItem('gift', b.x, b.y, { pull: .4 }));
+      if (win) this.won = true; else { this.rushT = 4.2; this.clearT = 6; this.rushGift = [b.x, b.y]; this.emit('rush', {}); }   // 선물은 코인 러시가 끝난 뒤에 준다
       this.emit('bossdown', { x: b.x, y: b.y, id: b.id, win });
       if (win) this.emit('win', {});
     }
@@ -323,7 +323,7 @@
       this.score += 14 * dt * this.mode.score * (1 + this.tier * .2);
       this.streakT -= dt; this.comboT -= dt; if (this.comboT <= 0) this.combo = 0;
       for (const k of ['candyT', 'slowT']) if (this[k] > 0 && (this[k] -= dt) <= 0) { this[k] = 0; this.emit('buffend', { kind: k }); }
-      if (this.feverT > 0) this.ultStep(dt);
+      if (this.feverT > 0) this.ultStep(dt); if (this.megaT > 0) this.megaStep(dt);
       /* 플레이어 */
       p.inv = Math.max(0, p.inv - dt); p.hurtT = Math.max(0, p.hurtT - dt);
       const ox = p.x, oy = p.y;
@@ -383,13 +383,13 @@
       if (!this.dead) this.itemStep(dt);
     }
     itemStep(dt) {
-      const p = this.p, H = this.H, range = 125 * (1 + this.ups.magnet * .6) * (1 + (this.shop.magnet || 0) * BR.SHOP.magnet.step);
+      const p = this.p, H = this.H, range = 125 * (1 + this.ups.magnet * .6) * (1 + (this.shop.magnet || 0) * BR.SHOP.magnet.step) * (this.megaT > 0 ? 2 : 1);
       for (const it of this.items) {
         it.t += dt; const d = hyp(it.x - p.x, it.y - p.y), big = it.kind !== 'coin' && it.kind !== 'gold';
         if (it.pull > 0 && it.pull < 1 && it.t > .8) it.pull = 1;
         if (d < range * (big ? 1.15 : 1) || it.pull >= 1 && this.phase === 'clear') it.fly = true;
         if (it.fly) { it.sp = Math.min(1500, (it.sp || 260) + 1900 * dt); it.x += (p.x - it.x) / (d || 1) * Math.min(d, it.sp * dt); it.y += (p.y - it.y) / (d || 1) * Math.min(d, it.sp * dt); }
-        else it.y += BR.RUN * (it.kind === 'gift' || it.kind === 'lucky' ? .5 : .66) * dt;
+        else it.y += BR.RUN * (it.fall ? 1.7 : it.kind === 'gift' || it.kind === 'lucky' ? .5 : .66) * dt;
         if (d < it.r + 30 && !(this.won && (it.kind === 'gift' || it.kind === 'lucky'))) { it.gone = true; this.take(it); if (this.choosing || this.lucky) break; }
         if (it.y > H + 60) { it.gone = true; if (it.kind === 'gift' || it.kind === 'lucky') this.items.push(this.mkItem(it.kind, this.r(160, W - 160), -80, { r: 48 })); }
       }
@@ -413,15 +413,35 @@
       this.ornaments = 0; this.trees++; this.shake = 14; this.clearBullets(0, 0, 99999); this.gainShield();
       this.addScore(800, this.p.x, this.p.y - 120); this.mobs.slice().forEach(e => { if (e.y > -20) this.hit(e, 120 * this.power * Math.sqrt(this.hpMul), e.x, e.y); });
       for (let i = 0; i < 10; i++) this.items.push(this.mkItem('coin', this.p.x + Math.cos(i / 10 * TAU) * 190, this.p.y + Math.sin(i / 10 * TAU) * 190, { pull: .5 }));
-      this.emit('tree', {});
+      this.emit('tree', {}); this.goMega();
     }
+    /* 거대 변신: 다치지 않고 나무·눈덩이·적을 몸으로 부순다. 이어서 부술수록 점수가 커진다 */
+    goMega() { this.megaT = BR.MEGA.t; this.megaN = 0; this.megas++; this.megaTree = .5; this.megaHit = 0; this.p.inv = Math.max(this.p.inv, BR.MEGA.t + 1); this.emit('mega', {}); }
+    smash(x, y, kind) { this.megaN++; this.addScore(40 + 10 * Math.min(this.megaN, 12)); this.addCombo(); this.shake = Math.max(this.shake, 9); if (kind !== 'mob') this.items.push(this.mkItem('coin', x, y, { fly: true })); this.emit('smash', { x, y, kind, n: this.megaN }); }
+    megaStep(dt) {
+      const p = this.p, r = BR.MEGA.r, near = (o, q) => hyp(o.x - p.x, o.y - p.y) < r + q; this.megaT -= dt; this.megaHit -= dt; this.megaTree -= dt;
+      if (this.megaTree <= 0 && this.phase === 'wave' && this.megaT > 1.6) { this.megaTree = 1.15; this.treeRow(); }   // 부술 것이 끊기지 않게
+      for (const e of this.mobs) { if (e.gone || !near(e, e.r * .7)) continue; if (e === this.boss) { if (this.megaHit <= 0) { this.megaHit = .3; this.shake = Math.max(this.shake, 10); this.hit(e, this.dps() * .5, e.x, e.y); } } else if (e.y > -20) { this.smash(e.x, e.y, 'mob'); e.hp = 0; this.kill(e); } }
+      this.obs = this.obs.filter(o => { if (!near(o, o.r)) return true; this.smash(o.x, o.y, 'tree'); return false; });
+      this.balls = this.balls.filter(b => { if (b.warn > 0 || !near(b, b.r)) return true; this.smash(b.x, b.y, 'ball'); return false; });
+      this.clearBullets(p.x, p.y, r + 20);
+      if (this.megaT <= 0) { this.megaT = 0; this.clearBullets(p.x, p.y, 420); this.p.inv = Math.max(this.p.inv, 1.2); this.emit('megaend', { n: this.megaN }); }
+    }
+    /* 깜짝 이벤트: 챕터마다 한 번. 코인 비 또는 꼬리잡기 행렬 */
+    party() {
+      const k = this.rand() < .5 ? 'rain' : 'parade'; if (k === 'rain') this.rainT = 4;
+      else { const x = this.r(230, W - 230); for (let i = 0; i < 9; i++) this.spawn('sweep', { x, y: -80 - i * 78, ph: i * .45, hp: 8 * this.hpMul, size: 84, r: 34, fire: 99, parade: true }); }
+      this.emit('party', { kind: k });
+    }
+    rainStep(dt) { this.rainN = (this.rainN || 0) - dt; if (this.rainN <= 0) { this.rainN = .13; this.items.push(this.mkItem('coin', this.r(60, W - 60), -40, { fall: 1 })); } }
     director(dt) {
       const c = this.chap, m = this.mode; this.chT += dt;
       if (this.phase === 'clear') {
-        this.clearT -= dt;
+        this.clearT -= dt; if (this.rushT > 0) { this.rushT -= dt; this.rainStep(dt); if (this.rushT <= 0 && this.rushGift) { this.items.push(this.mkItem('gift', ...this.rushGift, { pull: .4 })); this.rushGift = null; } }
         if (this.clearT <= 0 && !this.items.some(i => i.kind === 'gift' || i.kind === 'lucky') && !(this.won && !this.endless)) this.startChapter(this.ch + 1);
         return;
       }
+      if (this.rainT > 0) { this.rainT -= dt; this.rainStep(dt); }
       this.coinT -= dt; if (this.coinT <= 0) { this.coinT = this.phase === 'boss' ? 7 : this.r(4.2, 5.6); this.coinLine(); }
       this.ornT -= dt; if (this.ornT <= 0) { this.ornT = this.r(6.5, 9); this.items.push(this.mkItem('ornament', this.r(100, W - 100), -60)); }
       if (this.sleigh) {
@@ -431,6 +451,7 @@
       }
       if (this.phase === 'boss') { if (this.dry > 17) { this.dry = 0; this.items.push(this.mkItem(this.helpItem(), this.r(120, W - 120), -60)); } return; }
       if (this.chT > this.sleighAt) { this.sleighAt = 1e9; const l = this.rand() < .5; this.sleigh = { x: l ? -160 : W + 160, y: this.H * .3, vx: l ? 260 : -260, drop: .4, n: 0 }; this.emit('sleigh', {}); }
+      if (this.chT > this.partyAt) { this.partyAt = 1e9; this.party(); }
       if (!this.giftDone && this.chT > this.giftAt) { this.giftDone = true; this.items.push(this.mkItem('gift', this.r(200, W - 200), -80)); }
       if (this.goldAt.length && this.chT > this.goldAt[0]) { this.goldAt.shift(); const e = this.spawn('sweep', { gold: true, x: W / 2, y: -100, hp: 26 * 4.2 * this.hpMul, size: 150, r: 54 }); e.max = e.hp; this.emit('goldin', {}); }
       const left = c.len - this.chT;

@@ -100,6 +100,8 @@
     rage: () => { tone({ f: 95, to: 245, d: .75, v: .28, type: 'sawtooth', lp: 750, wet: .3 }); hiss({ f: 280, to: 1700, q: .8, d: .8, v: .26, buf: brownBuf }); },
     bossdown: () => { for (let i = 0; i < 6; i++) { hiss({ f: 1100 - i * 130, to: 160, q: .5, d: .5, v: .28, at: i * .13, buf: pinkBuf }); tone({ f: 125 - i * 8, to: 34, d: .45, v: .27, at: i * .13 }); } [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => bell(midi(n), .13, 1.3, .55 + i * .085)); },
     ultready: () => { [79, 84, 91].forEach((n, i) => bell(midi(n), .13, .8, i * .07)); hiss({ f: 1500, to: 7000, q: .8, d: .4, v: .14, a: .1 }); },
+    smash: d => { hiss({ f: 1500, to: 260, q: .6, d: .2, v: .26, buf: pinkBuf }); tone({ f: 170, to: 60, d: .16, v: .24, type: 'triangle' }); bell(midi(72 + PENTA[Math.min((d.n || 1) - 1, 10)]), .1, .4, .02); },
+    megaend: () => { tone({ f: 880, to: 300, d: .35, v: .1, type: 'triangle' }); },
     pop: () => { tone({ f: 300, to: 90, d: .12, v: .14, type: 'triangle' }); for (let i = 0; i < 3; i++) hiss({ f: 4200 + i * 900, q: 3, d: .04, v: .09, at: .03 + i * .03 }); },
     meteorfall: () => { tone({ f: 190, to: 48, d: .26, v: .26 }); hiss({ f: 2600, to: 350, q: .6, d: .24, v: .18, buf: pinkBuf }); bell(1568 + Math.random() * 500, .06, .5, .04); },
     shatter: () => { hiss({ f: 6500, to: 1200, q: .7, d: .6, v: .34, wet: .4 }); for (let i = 0; i < 9; i++) bell(1800 + Math.random() * 2600, .07, .5, i * .035); tone({ f: 120, to: 36, d: .5, v: .4 }); },
@@ -133,7 +135,7 @@
   };
   /* 측정한 크기를 바탕으로 맞춘 소리별 배율(자주 나는 소리는 작게, 중요한 소리는 또렷하게) */
   const BOOST = { step_snow: 2.6, step_grass: 1.8, step_leaf: 1.9, step_wood: .8, hit: 1.8, near: 1.5, coin: 1.4, aim: 1.9, ballwarn: 1.6, telegraph: 1.5, fizz: 1.6, item: 1.2, bosswarn: 1.5, hurt: .85, slam: .85, fever: .8, sleigh: .8 };
-  const GAP = { hit: 45, pop: 70, meteorfall: 90, beamwarn: 90, beamfire: 90, fizz: 40, shoot: 55, coin: 35, kill: 40, eshot: 60, near: 50, giftbomb: 60, bosshit: 60 };
+  const GAP = { smash: 45, hit: 45, pop: 70, meteorfall: 90, beamwarn: 90, beamfire: 90, fizz: 40, shoot: 55, coin: 35, kill: 40, eshot: 60, near: 50, giftbomb: 60, bosshit: 60 };
 
   /* ---- 환경음: 끝없이 도는 바람·파도 + 가끔 나는 소리 ---- */
   const AMB = {

@@ -86,7 +86,9 @@
       case 'hurt': Snd.play('hurt'); if (e.left === 1) speak('last'); vibe([60, 40, 60]); freeze = .09; break; case 'block': Snd.play('block'); vibe(35); freeze = .05; break;
       case 'ultready': Snd.play('ultready'); vibe([20, 30, 40]); if (save.stats.runs < 3) UI.hint(t(touch ? 'hintUlt' : 'hintUltKey')); break;
       case 'fever': UI.hint(''); Snd.play('fever'); Snd.duck(); vibe([40, 30, 90]); track('ult', 1); freeze = .5; slowmo = .4; break;
-      case 'tree': UI.banner(t('treeLit'), '', 'gold'); Snd.play('tree'); track('tree', 1); vibe([30, 30, 30]); freeze = .08; break;
+      case 'mega': break; case 'smash': Snd.play('smash', { n: e.n }); vibe(18); if (e.n % 6 === 0) freeze = .05; break; case 'megaend': Snd.play('megaend'); break;
+      case 'party': UI.toast(t('party_' + e.kind)); Snd.play('goldin'); break; case 'rush': UI.toast(t('rush')); break;
+      case 'tree': UI.banner(t('mega'), t('megaSub'), 'gold'); Snd.play('tree'); track('tree', 1); vibe([30, 30, 30]); freeze = .08; break;
       case 'sleigh': UI.toast(t('sleigh')); Snd.play('sleigh'); break; case 'ballwarn': Snd.play('ballwarn'); break;
       case 'levelup': Snd.play('levelup'); vibe(15); break; case 'goldin': speak('gold'); UI.toast(t('goldin')); Snd.play('goldin'); break; case 'goldflee': UI.toast(t('goldflee')); break;
       case 'goldkill': Snd.play('goldkill'); vibe([30, 20, 50]); freeze = .1; break; case 'streak': Snd.play('streak', { lv: e.lv }); break;

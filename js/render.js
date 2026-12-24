@@ -95,7 +95,7 @@
   let speech = null; const say = s => { speech = { s, t: 0 }; };
   function drawSay(R, dt) {
     if (!speech) return; speech.t += dt; const u = speech.t / 2.1; if (u >= 1) { speech = null; return; } if (pops.length) return;
-    ctx.font = '28px Jua,sans-serif'; const w = ctx.measureText(speech.s).width + 40, x = clamp(R.p.x, w / 2 + 14, W - w / 2 - 14), y = R.p.y - 150, k = u < .08 ? u / .08 : 1; ctx.save(); ctx.globalAlpha = u > .85 ? (1 - u) / .15 : .95; ctx.translate(x, y); ctx.scale(k, k);
+    ctx.font = '28px Jua,sans-serif'; const w = ctx.measureText(speech.s).width + 40, x = clamp(R.p.x, w / 2 + 14, W - w / 2 - 14), y = R.p.y - 150 - 95 * megaK, k = u < .08 ? u / .08 : 1; ctx.save(); ctx.globalAlpha = u > .85 ? (1 - u) / .15 : .95; ctx.translate(x, y); ctx.scale(k, k);
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#4a1a2e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -26, w, 52, 24) : ctx.rect(-w / 2, -26, w, 52); ctx.stroke(); ctx.fill(); const tx = clamp(R.p.x - x, -w / 2 + 26, w / 2 - 26); ctx.beginPath(); ctx.moveTo(tx - 11, 24); ctx.lineTo(tx, 42); ctx.lineTo(tx + 11, 24); ctx.fill();
     ctx.fillStyle = '#4a1a2e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(speech.s, 0, 2); ctx.restore(); ctx.globalAlpha = 1;
   }
@@ -172,21 +172,24 @@
   /* ---------- 플레이어 ---------- */
   let stride = 0, foot = 0, dir = 0, ghosts = [];
   function bubble(two) { return made('bub' + two, 220, 220, x => { const c = two ? '255,214,90' : '110,205,255', q = x.createRadialGradient(110, 110, 50, 110, 110, 106); q.addColorStop(0, 'rgba(' + c + ',0)'); q.addColorStop(.72, 'rgba(' + c + ',.16)'); q.addColorStop(1, 'rgba(' + c + ',.6)'); x.fillStyle = q; x.beginPath(); x.arc(110, 110, 104, 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 4; x.stroke(); x.lineWidth = 9; x.lineCap = 'round'; x.strokeStyle = 'rgba(255,255,255,.8)'; x.beginPath(); x.arc(110, 110, 86, 3.5, 4.3); x.stroke(); }); }
+  let megaK = 0;   // 거대 변신 정도(0~1), 커지고 작아지는 것을 부드럽게
   function player(R, time, dt, still) {
     const p = R.p, art = R.c.art; if (!still) stride += dt * (6.6 + (R.feverT > 0 ? 4 : 0));
     const f = Math.floor(stride) % 2; if (f !== foot) { foot = f; if (!R.dead) { BR.onStep && BR.onStep(); prints.push({ x: p.x + (f ? 14 : -14), y: p.y + 74, t: 0 }); if (R.chap.fall === 'snow') burst(p.x + (f ? 16 : -16), p.y + 74, 3, ['#ffffff', '#dfeaff'], 80, { r: 5, up: 50, life: .35 }); } }
     const want = p.vx < -120 ? -1 : p.vx > 120 ? 1 : 0; dir = want; const suf = (dir < 0 ? '_left' : dir > 0 ? '_right' : '') + (f ? '_f2' : ''), n = img[art + suf] ? art + suf : img[art] ? art : art + '_front';
-    const u = stride % 1, bob = Math.sin(u * Math.PI) * 11, sq = 1 + Math.sin(u * TAU) * .025, size = 176;
+    const u = stride % 1, bob = Math.sin(u * Math.PI) * 11, sq = 1 + Math.sin(u * TAU) * .025; megaK += ((R.megaT > 0 ? 1 : 0) - megaK) * Math.min(1, dt * (R.megaT > 0 ? 9 : 6)); if (megaK < .01) megaK = 0;
+    const end = R.megaT > 0 && R.megaT < 1.5, size = 176 * (1 + (BR.MEGA.size - 1) * megaK * (end ? .92 + .08 * Math.sin(time * 26) : 1));
+    if (megaK > .1 && !R.dead) { const z = size * .85; ctx.drawImage(glow(end ? '#ff5a4d' : '#ffd23d', 130), p.x - z, p.y - z, z * 2, z * 2); }
     dress(R, time, dt, still); shadow(p.x, p.y + 78, 44 - bob * .8, .28);
     if (R.feverT > 0) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(time * 1.4); ctx.globalAlpha = .5 + .15 * Math.sin(time * 9); for (let i = 0; i < 8; i++) { ctx.rotate(TAU / 8); ctx.fillStyle = i % 2 ? '#ffe26b' : '#ff9f43'; ctx.beginPath(); ctx.moveTo(0, -56); ctx.lineTo(13, -128); ctx.lineTo(-13, -128); ctx.fill(); } ctx.restore(); }
     if (R.candyT > 0 && !R.dead) { const z = 128 + Math.sin(time * 10) * 12; ctx.drawImage(glow('#ff5cc0', 130), p.x - z, p.y - z, z * 2, z * 2); }
     if (R.feverT > 0 && !still) { ghosts.push({ x: p.x, y: p.y, n, t: 0 }); if (ghosts.length > 7) ghosts.shift(); }
     ghosts = ghosts.filter(q => (q.t += dt) < .22); ghosts.forEach(q => put(q.n, q.x, q.y, size, { a: .4 * (1 - q.t / .22) }));
-    const blink = p.inv > 0 && !(R.feverT > 0) && Math.floor(time * 14) % 2 === 0;
+    const blink = p.inv > 0 && !(R.feverT > 0) && !(R.megaT > 0) && Math.floor(time * 14) % 2 === 0;
     if (!R.dead) put(n, p.x, p.y - bob, size, { a: blink ? .45 : 1, sx: sq, sy: 2 - sq, rot: clamp(p.vx / 5200, -.12, .12), white: p.hurtT > .45 });
     else put(art + '_front', p.x, p.y + 30, size, { rot: 1.45 });
     /* 보호막: 비눗방울 + 남은 횟수만큼 도는 별 */
-    if (R.shield > 0 && !R.dead) { const z = 218 + Math.sin(time * 4) * 6; ctx.drawImage(bubble(R.shield > 1), p.x - z / 2, p.y - z / 2, z, z); for (let i = 0; i < R.shield; i++) { const q = time * 2.4 + i * Math.PI; put('item_star', p.x + Math.cos(q) * 104, p.y + Math.sin(q) * 104, 46); } }
+    if (R.shield > 0 && !R.dead) { const z = (218 + Math.sin(time * 4) * 6) * (size / 176), o = 104 * size / 176; ctx.drawImage(bubble(R.shield > 1), p.x - z / 2, p.y - z / 2, z, z); for (let i = 0; i < R.shield; i++) { const q = time * 2.4 + i * Math.PI; put('item_star', p.x + Math.cos(q) * o, p.y + Math.sin(q) * o, 46); } }
     /* 파워 사탕: 사탕 세 개가 돈다 */
     if (R.candyT > 0 && !R.dead && (R.candyT > 1.5 || Math.floor(time * 8) % 2)) for (let i = 0; i < 3; i++) { const q = -time * 4 + i * TAU / 3; put('item_candy', p.x + Math.cos(q) * 88, p.y + 18 + Math.sin(q) * 40, 48, { rot: time * 5 }); }
   }
@@ -329,6 +332,8 @@
       case 'boss': if (R.boss && R.boss.final) { flash = .5; flashCol = '#fff'; for (let i = 0; i < 3; i++) ring(W / 2, 200, 40, 500 + i * 300, R.boss.col, .8 + i * .2, 24); R.shake = 30; } break;
       case 'giftbomb': fly('item_gift', e.x + (Math.random() - .5) * (e.big ? 300 : 40), e.y - 260, e.x + (Math.random() - .5) * (e.big ? 300 : 20), e.y, e.big ? 170 : 96, { life: .16, end: 1, col: '#ffe26b' }); burst(e.x, e.y, 9, CONF, 270, { r: 8, k: 'paper' }); ring(e.x, e.y, 10, 74, '#ffe26b', .28, 9); break;
       case 'fever': cut = { t: 0, art: R.c.art, name: BR.t('fv_' + e.skill), line: BR.line(R.charI, 'ult'), col: { gift: '#e8304a', rush: '#ff7a2d', freeze: '#18b8b0', midas: '#e0a010' }[e.skill] }; flash = .5; flashCol = '#ffe26b'; ring(R.p.x, R.p.y, 40, 520, '#ffd23d', .6, 20); burst(R.p.x, R.p.y, 30, CONF, 520, { r: 9, k: 'star' }); break;
+      case 'smash': { const c = e.kind === 'tree' ? ['#38d978', '#fff', '#8a5a34'] : e.kind === 'ball' ? ['#fff', '#cfeaff', '#8fd4ff'] : ['#ffe26b', '#fff', '#ff9a3d']; burst(e.x, e.y, 16, c, 620, { r: 13, k: 'paper', life: .7 }); ring(e.x, e.y, 24, 150, c[0], .3, 14); for (let i = texts.length - 1; i >= 0; i--) if (texts[i].smash) texts.splice(i, 1); text(R.p.x, R.p.y - 250, 'x' + e.n, '#ffe26b', 52 + Math.min(e.n, 14) * 3); texts[texts.length - 1].smash = 1; break; }
+      case 'megaend': ring(R.p.x, R.p.y, 200, 60, '#ffd23d', .4, 18); burst(R.p.x, R.p.y, 26, CONF, 480, { r: 9, k: 'star' }); break;
       case 'tree': flash = .5; flashCol = '#fff6c9'; ring(R.p.x, R.p.y, 40, 900, '#38d978', .8, 26); ring(R.p.x, R.p.y, 20, 700, '#ff4d5e', .8, 18); burst(W / 2, H * .4, 70, CONF, 720, { r: 10, k: 'star', life: 1.2 }); break;
       case 'slam': ring(e.x, e.y, 60, 320, '#fff', .4, 18); burst(e.x, e.y + 60, 20, ['#fff', '#ffe9c9'], 380, { r: 12 }); break;
       case 'rage': flash = .3; flashCol = '#ff3355'; ring(e.x, e.y, 60, 600, '#ff3355', .6, 22); break;

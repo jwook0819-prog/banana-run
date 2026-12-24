@@ -2,14 +2,14 @@
 'use strict';
 (function (g) {
   const BR = g.BR = g.BR || {};
-  BR.VERSION = '3.3.1';
+  BR.VERSION = '3.4.0';
 
   BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
   BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
 
   BR.DIFFS = ['easy', 'normal', 'hard'];   // 앞 난이도를 클리어해야 다음이 열린다(save.clearLv)
   BR.MODES = {
-    easy: { hp: .8, bullet: .82, rate: .78, score: .8, lives: 4 },
+    easy: { hp: .62, bullet: .74, rate: .66, score: .8, lives: 5 },
     normal: { hp: 1, bullet: 1, rate: 1, score: 1, lives: 3 },
     hard: { hp: 1.38, bullet: 1.2, rate: 1.38, score: 2, lives: 3, extra: 1 }   // extra: 보스 공격 횟수·탄 수, 눈덩이, 화면의 총알 수가 늘어난다
   };
@@ -62,6 +62,7 @@
     { hp: 6, bullet: 1.5, rate: 2.4, extra: 5, col: '#ff2348', keep: .06, ramp: [[8, 2, 14], [122, 8, 34], [255, 120, 96]], wall: true }
   ];
   BR.lapOf = lap => BR.LAPS[Math.min(lap, BR.LAPS.length - 1)];
+  BR.MEGA = { t: 7, size: 2.3, r: 120 };   // 거대 변신: 지속 시간, 그림 배율, 부수는 반경
   BR.BOARDS = BR.DIFFS.concat('endless');   // 랭킹 게시판. endless는 어려움을 깨야 열린다
   /* 무한 모드는 한 바퀴마다 최종보스가 바뀐다 */
   BR.bossOf = (ch, diff) => { if (diff === 'endless') diff = BR.DIFFS[Math.floor(ch / 5) % 3]; const b = BR.CHAPTERS[ch % 5].boss; return b === 'final' ? BR.FINAL[diff] : b; };
