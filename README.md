@@ -5,7 +5,7 @@ Verse8 × VARCO Christmas Game Jam 2026 출품 준비작.
 
 - 플레이: https://jwook0819-prog.github.io/banana-run/
 - 조작: 드래그로 이동, 대시 버튼이나 두 번 탭(두 번째 손가락 탭)으로 대시. 키보드는 방향키·WASD와 스페이스, P로 일시정지, M으로 소리. 게임패드 지원
-- 5개 챕터와 보스, 엔딩, 무한 모드. 한국어·영어
+- 5개 챕터와 보스, 엔딩, 무한 모드, 합체 강화 5종, 행운 상자, 오늘의 도전, 세계 랭킹(Verse8). 한국어·영어
 
 ## 폴더
 | 경로 | 내용 |
@@ -16,6 +16,12 @@ Verse8 × VARCO Christmas Game Jam 2026 출품 준비작.
 | `js/save.js` `js/i18n.js` `js/main.js` | 저장, 문구, 입력과 연결 |
 | `assets/sprites` → `assets/img` | 원본 PNG → 게임용 WebP. 원본을 바꾸면 `python3 tools/build_assets.py` |
 | `docs/PLAN.md` `docs/SOUND.md` | 2.0 플랜, 소리 교체 방법 |
+
+## 세계 랭킹
+- 서버: `server.js`(Verse8 Agent8 GameServer 2.x), 연결: `js/rank.js`, SDK 묶음: `js/vendor/gameserver.js`(@agent8/gameserver 2.0.1)
+- `js/verse.js`의 게임 번호가 비어 있으면 서버에 붙지 않고 "연결되지 않았어요"를 보여 준다. `.env`에 `VITE_AGENT8_VERSE`가 있으면 `npm run build`가 `dist/`에 번호를 채운다
+- 게시판: 전체, 이번 주(월요일 0시 UTC부터), 오늘의 도전(0시 UTC부터). 한국 시간으로는 오전 9시에 바뀐다
+- 점수는 기기에서 계산한다. 서버는 출발 기록·시간·초당 점수로 불가능한 값만 거른다
 
 ## 시험
 ```

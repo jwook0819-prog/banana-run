@@ -9,13 +9,15 @@
     constructor(o) {
       this.rand = o.rand || Math.random;
       this.H = o.H || 1280;
-      this.diff = o.diff || 'normal'; this.mode = BR.MODES[this.diff];
+      this.diff = o.diff || 'normal'; this.mode = Object.assign({}, BR.MODES[this.diff]); const mod = this.mod = o.mod || null;
+      if (mod) for (const k of ['hp', 'bullet', 'rate', 'score']) this.mode[k] *= mod[k] || 1;
       this.charI = o.char || 0; this.c = BR.CHARS[this.charI];
       const shop = o.shop || {}; this.shop = shop;
       this.power = 1 + (shop.power || 0) * BR.SHOP.power.step;
       this.coinMul = this.c.coin * (1 + (shop.luck || 0) * BR.SHOP.luck.step);
       this.maxLives = 6; this.lives = this.mode.lives + (shop.life || 0);
-      this.shield = this.c.shield;
+      this.shield = this.c.shield; if (mod && mod.lives) this.lives = mod.lives; if (mod && mod.dmg) this.power *= mod.dmg;
+      this.evo = {}; this.xp = 0; this.level = 0; this.lucky = null; this.dud = o.dud || 0; this.luckies = 0; this.streak = 0; this.streakT = 0; this.volley = 0; this.cometT = 1.5;
       this.ups = {}; for (const k in BR.UPS) this.ups[k] = 0;
       this.t = 0; this.score = 0; this.coins = 0; this.coinFrac = 0; this.kills = 0; this.grazes = 0; this.bosses = 0; this.trees = 0; this.dashes = 0;
       this.combo = 0; this.comboT = 0; this.maxCombo = 0; this.fever = 0; this.feverT = 0; this.feverMax = 6; this.fevers = 0;
@@ -32,14 +34,14 @@
     get chap() { return BR.CHAPTERS[this.ch % 5]; }
     get lap() { return Math.floor(this.ch / 5); }
     get tier() { return this.ch % 5 + this.lap * 3; }
-    get hpMul() { return [1, 1.55, 2.3, 3.2, 4.2][this.ch % 5] * Math.pow(2.4, this.lap) * this.mode.hp; }
-    get bulSpd() { return (235 + Math.min(this.tier, 12) * 14) * this.mode.bullet; }
+    get hpMul() { return BR.TUNE.hp[this.ch % 5] * Math.pow(2.4, this.lap) * this.mode.hp; }
+    get bulSpd() { return (BR.TUNE.spd + Math.min(this.tier, 12) * BR.TUNE.spdUp) * this.mode.bullet; }
     get mult() { return (1 + Math.min(this.combo, 50) * .04) * (this.feverT > 0 ? 2 : 1); }
 
     startChapter(n) {
       this.ch = n; this.phase = 'wave'; this.chT = 0; this.boss = null;
       this.waveT = n === 0 ? 3.2 : 2; this.treeT = n === 0 ? 11 : 6; this.ballT = 13; this.coinT = 1.6; this.ornT = 6; this.sleighAt = this.chap.len * .62;
-      this.giftAt = this.chap.len * .42; this.giftDone = false; this.lastForm = '';
+      this.giftAt = this.chap.len * .42; this.goldAt = n === 0 ? [this.chap.len * .3] : [this.chap.len * .25]; if (n % 5 === 2 || n % 5 === 4) this.goldAt.push(this.chap.len * .7); if (this.mod && this.mod.gold) this.goldAt = [.12, .32, .52, .72, .86].map(x => x * this.chap.len); this.giftDone = false; this.lastForm = '';
       this.emit('chapter', { n, id: this.chap.id, lap: this.lap });
     }
     addScore(n, x, y, label) { const v = Math.round(n * this.mult * this.mode.score); this.score += v; if (x != null) this.emit('score', { x, y, v, label }); return v; }
@@ -47,7 +49,7 @@
     addCoins(n) { this.coinFrac += n * this.coinMul; const v = Math.floor(this.coinFrac); this.coinFrac -= v; this.coins += v; return v; }
     addFever(n) {
       if (this.feverT > 0) return;
-      this.fever += n * (1 + this.ups.fever * .3);
+      this.fever += n * (1 + this.ups.fever * .3) * (this.mod && this.mod.fever || 1);
       if (this.fever >= 100) { this.fever = 0; this.feverMax = this.feverT = 6 + this.ups.fever; this.fevers++; this.giftT = 0; this.feverStart(); }
     }
     feverStart() {
@@ -66,15 +68,17 @@
       let l = hyp(dx || 0, dy || 0);
       if (l < .2) { dx = p.vx; dy = p.vy; l = hyp(dx, dy); if (l < 60) { dx = 0; dy = -1; l = 1; } }
       p.dx = dx / l; p.dy = dy / l; p.dashT = .2; p.dashCd = p.dashMax = this.c.dash * Math.pow(.75, this.ups.dash); p.inv = Math.max(p.inv, .36); p.dashHit = [];
+      if (this.evo.meteor) { this.areaHit(p.x, p.y, 190, 70 * this.power); this.clearBullets(p.x, p.y, 190); this.emit('meteor', { x: p.x, y: p.y, rad: 190 }); }
       this.dashes++; this.emit('dash', { x: p.x, y: p.y }); return true;
     }
 
     /* ---------- 강화 ---------- */
     rollCards(avoid) {
       const pool = Object.keys(BR.UPS).filter(k => k !== 'purse' && this.ups[k] < BR.UPS[k].max && !(k === 'heart' && this.lives >= this.maxLives) && !(avoid && avoid.includes(k)));
-      const out = [];
+      const out = Object.keys(BR.EVOS).filter(k => this.evoReady(k)).slice(0, 2).map(k => 'evo_' + k);
       while (out.length < 3 && pool.length) {
-        const wt = k => BR.UPS[k].w * (k === 'heart' && this.lives <= 1 ? 5 : 1);
+        const near = k => Object.keys(BR.EVOS).some(v => { const e = BR.EVOS[v]; return !this.evo[v] && ((k === e.b && this.ups[e.a] >= 1 && !this.ups[k]) || (k === e.a && this.ups[k] < 2 && (this.ups[k] || this.ups[e.b]))); });
+        const wt = k => BR.UPS[k].w * (k === 'heart' && this.lives <= 1 ? 5 : 1) * (near(k) ? 2 : 1);
         let s = 0; pool.forEach(k => s += wt(k)); let r = this.rand() * s, i = 0;
         while (i < pool.length - 1 && (r -= wt(pool[i])) > 0) i++;
         out.push(pool.splice(i, 1)[0]);
@@ -82,17 +86,35 @@
       if (out.length < 3) out.push('purse');   // 강화를 다 채워도 항상 고를 것이 있다
       return out;
     }
+    evoReady(k) { const e = BR.EVOS[k]; return !this.evo[k] && this.ups[e.a] >= 2 && this.ups[e.b] >= 1; }
+    get xpNeed() { return BR.XP.base + BR.XP.add * this.level; }
+    addXp(n) {
+      this.xp += n * (this.mod && this.mod.xp || 1); if (this.xp < this.xpNeed) return;
+      this.xp -= this.xpNeed; this.level++; this.items.push(this.mkItem('gift', this.p.x, this.p.y - 330, { fly: true })); this.emit('levelup', { n: this.level });
+    }
+    /* 행운 상자: 결과를 먼저 정해 바로 적용하고, 화면은 연출만 한다 */
+    openLucky() {
+      const r = this.rand(); let n = BR.LUCKY.odds.find(o => r < o[1])[0]; if (n === 1 && this.dud >= BR.LUCKY.pity) n = 3;
+      this.dud = n === 1 ? this.dud + 1 : 0; this.luckies++; const got = [];
+      for (let i = 0; i < n; i++) { const k = this.rollCards().find(x => !x.startsWith('evo_')) || 'purse'; this.grant(k); got.push(k); }
+      const coins = this.addCoins(BR.LUCKY.coin * n); this.lucky = { n, got, coins }; this.emit('lucky', { n, got, coins });
+    }
+    closeLucky() { if (!this.lucky) return false; this.lucky = null; this.p.inv = Math.max(this.p.inv, .9); this.clearBullets(this.p.x, this.p.y, 170); return true; }
     openGift() { this.choosing = this.rollCards(); this.emit('choose', { cards: this.choosing }); }
     reroll() { if (this.rerolls < 1 || !this.choosing) return false; this.rerolls--; const c = this.rollCards(this.choosing); if (c.length) this.choosing = c; return true; }
-    choose(i) {
-      const k = this.choosing && this.choosing[i]; if (!k) return false;
-      this.choosing = null; this.ups[k]++;
+    grant(k) {
+      this.ups[k]++;
       if (k === 'heart') this.lives = Math.min(this.maxLives, this.lives + 1);
       if (k === 'purse') this.coins += 40;
       if (k === 'buddy') this.buddies.push({ x: this.p.x, y: this.p.y + 40, kick: 0 });
       if (k === 'guard') { this.gainShield(); this.guardT = this.guardGap(); }
       if (k === 'bell') this.bellT = .6;
-      this.p.inv = Math.max(this.p.inv, 1.4); this.clearBullets(this.p.x, this.p.y, 240);
+    }
+    choose(i) {
+      const k = this.choosing && this.choosing[i]; if (!k) return false;
+      this.choosing = null;
+      if (k.startsWith('evo_')) { this.evo[k.slice(4)] = true; this.shake = 14; this.emit('evolve', { id: k.slice(4) }); } else this.grant(k);
+      this.p.inv = Math.max(this.p.inv, .9); this.clearBullets(this.p.x, this.p.y, 170);
       this.emit('picked', { up: k, lv: this.ups[k] }); return true;
     }
     guardGap() { return 30 - this.ups.guard * 7; }
@@ -167,6 +189,7 @@
     revive() { this.dead = false; this.revived = true; this.lives = 2; this.p.inv = 3; this.p.hurtT = 0; this.bul.length = 0; this.balls.length = 0; this.mobs = this.mobs.filter(m => m === this.boss); this.p.x = this.p.tx = W / 2; this.p.y = this.p.ty = this.H - 330; this.obs = this.obs.filter(o => o.y < this.H * .4); this.emit('revive', {}); }
     hit(e, d, x, y) {
       if (e.gone || e.y < -30 && e !== this.boss) return;
+      if (e === this.boss && e.final && e.t > 40) d *= 1 + (e.t - 40) * .06;   // 마지막 보스전이 늘어지지 않게
       e.hp -= d; e.flash = .09; this.emit('hit', { x, y, boss: e === this.boss });
       if (e === this.boss) { this.addFever(.35); this.score += Math.round(d * .4 * this.mode.score); }
       if (e.hp <= 0) this.kill(e);
@@ -174,7 +197,10 @@
     kill(e) {
       if (e.gone) return; e.gone = true;
       if (e === this.boss) return this.bossDown(e);
-      this.kills++; this.addCombo(); this.addScore(BR.MOBS[e.type].score * (1 + this.tier * .15), e.x, e.y); this.addFever(5);
+      this.kills++; this.addCombo(); this.streak = this.streakT > 0 ? this.streak + 1 : 1; this.streakT = 1.3;
+      const sk = BR.STREAKS.findIndex(x => x[0] === this.streak); if (sk >= 0) { this.addScore(BR.STREAKS[sk][1]); this.addFever(6 + sk * 4); this.emit('streak', { n: this.streak, lv: sk, x: e.x, y: e.y }); }
+      this.addXp(e.type === 'turret' ? 2 : 1);
+      if (e.gold) { this.items.push(this.mkItem('lucky', e.x, e.y, { r: 48, pull: .4 })); for (let i = 0; i < 6; i++) this.items.push(this.mkItem('coin', e.x + this.r(-80, 80), e.y + this.r(-60, 60))); this.emit('goldkill', { x: e.x, y: e.y }); } this.addScore(BR.MOBS[e.type].score * (1 + this.tier * .15), e.x, e.y); this.addFever(5);
       this.emit('kill', { x: e.x, y: e.y, type: e.type });
       if (this.rand() < .6) this.items.push(this.mkItem('coin', e.x, e.y));
       if (this.rand() < .055 || (this.dry > 22 && this.phase !== 'clear')) { this.items.push(this.mkItem(this.helpItem(), e.x, e.y)); this.dry = 0; }
@@ -184,7 +210,7 @@
     /* ---------- 보스 ---------- */
     bossIn() {
       const id = this.chap.boss, b = BR.BOSSES[id];
-      this.phase = 'boss'; const hp = this.chap.bossHp * Math.pow(2.6, this.lap) * this.mode.hp;
+      this.phase = 'boss'; const hp = this.chap.bossHp * BR.TUNE.boss[this.ch % 5] * Math.pow(2.6, this.lap) * this.mode.hp;
       this.boss = { type: 'boss', id, art: b.art, hp, max: hp, r: b.r, size: b.size, col: b.col, x: W / 2, y: -230, bx: W / 2, t: 0, flash: 0, mv: 0, atk: null, wait: 1.6, vx: 0, vy: 0, final: this.ch % 5 === 4, fire: 0 };
       this.mobs.push(this.boss); this.emit('boss', { id });
     }
@@ -235,6 +261,7 @@
     mobStep(e, dt) {
       const H = this.H, v = this.bulSpd; e.t += dt; e.flash = Math.max(0, e.flash - dt);
       if (e === this.boss || e.type === 'boss') return this.bossStep(e, dt);
+      if (e.gold) { e.y += e.t > 13 ? -300 * dt : Math.min(150, (this.H * .27 - e.y) * 2) * dt; e.x = W / 2 + Math.sin(e.t * 1.25 + e.ph) * 235; if (e.t > 13 && e.y < -110) { e.gone = true; this.emit('goldflee', {}); } return; }
       if (e.type === 'sweep') { e.y += (e.y > H * .5 ? 240 : 105) * dt; e.x = clamp(e.bx + Math.sin(e.t * 1.7 + e.ph) * 75, 50, W - 50); }
       if (e.type === 'dive') {
         if (e.st === 0) { e.y += Math.min(320, (e.hy - e.y) * 4 + 60) * dt; if (e.y >= e.hy - 4) { e.st = 1; e.aim = .8; e.ang = this.aimAt(e.x, e.y); this.emit('aim', {}); } }
@@ -247,9 +274,9 @@
       if (e.y > H + 110) e.gone = true;
       /* 공격: 화면 위쪽에서만, 너무 가까우면 쏘지 않는다 */
       if (e.type !== 'dive' && e.type !== 'slide' && e.y > 40 && e.y < H * .5) {
-        e.fire -= dt * this.mode.rate;
+        e.fire -= dt * this.mode.rate * (1 + this.tier * BR.TUNE.fire);
         if (e.fire <= 0) {
-          const far = hyp(e.x - this.p.x, e.y - this.p.y) > 210, room = this.bul.length < 22 + this.tier * 4;
+          const far = hyp(e.x - this.p.x, e.y - this.p.y) > 210, room = this.bul.length < 22 + this.tier * BR.TUNE.cap;
           e.fire = e.type === 'turret' ? 2.3 : e.type === 'cross' ? 1.05 : this.r(2.3, 3.1);
           if (far && room && e.x > 20 && e.x < W - 20) {
             if (e.type === 'sweep') this.shoot(e.x, e.y + 20, this.aimAt(e.x, e.y), v);
@@ -262,6 +289,7 @@
       e.kick = Math.max(0, (e.kick || 0) - dt);
     }
     fireGun(dt) {
+      if (this.evo.comet) { this.cometT -= dt; if (this.cometT <= 0) { this.cometT = 1.5; this.shots.push({ x: this.p.x, y: this.p.y - 70, vx: 0, vy: -760, d: this.dmgNow() * 5, pierce: 99, home: 0, r: 46, hits: null, comet: true }); this.emit('comet', {}); } }
       this.fireT -= dt; if (this.fireT > 0) return;
       const c = this.c, u = this.ups, p = this.p, boost = this.candyT > 0;
       this.fireT = c.gap * Math.pow(.82, u.rate) / (this.feverT > 0 ? 1.6 : 1);
@@ -270,17 +298,18 @@
         const o = i - (n - 1) / 2;
         this.shots.push({ x: p.x + o * 24, y: p.y - 66, vx: o * 48, vy: -980, d: dmg * (n > 2 ? .86 : 1), pierce: c.pierce + u.pierce, home: c.homing + u.homing, r: 11, hits: null, big: boost });
       }
+      if (this.evo.blizzard && ++this.volley % 3 === 0) for (let i = -3; i <= 3; i++) if (i) this.shots.push({ x: p.x, y: p.y - 56, vx: i * 150, vy: -880, d: dmg * .6, pierce: 1, home: 0, r: 12, hits: null, snow: true });
       this.emit('shoot', {});
     }
     dmgNow() { return this.c.dmg * this.power * (1 + this.ups.dmg * .25) * (this.candyT > 0 ? 1.35 : 1); }
 
     /* ---------- 한 걸음 ---------- */
     step(dt) {
-      if (this.dead || this.choosing) return;
+      if (this.dead || this.choosing || this.lucky) return;
       const p = this.p, H = this.H, u = this.ups;
       this.t += dt; this.scroll += BR.RUN * dt; this.dry = (this.dry || 0) + dt; this.shake = Math.max(0, this.shake - 40 * dt);
       this.score += 14 * dt * this.mode.score * (1 + this.tier * .2);
-      this.comboT -= dt; if (this.comboT <= 0) this.combo = 0;
+      this.streakT -= dt; this.comboT -= dt; if (this.comboT <= 0) this.combo = 0;
       this.candyT = Math.max(0, this.candyT - dt); this.slowT = Math.max(0, this.slowT - dt);
       if (this.feverT > 0) {
         this.feverT -= dt; if (this.feverT <= 0) { this.feverT = 0; this.emit('feverend', {}); }
@@ -295,12 +324,12 @@
       p.vx = lerp(p.vx, (p.x - ox) / dt, .3); p.vy = lerp(p.vy, (p.y - oy) / dt, .3);
       this.fireGun(dt);
       /* 동료·벨·수호 별 */
-      this.buddyT -= dt; const bShoot = this.buddies.length && this.buddyT <= 0; if (bShoot) this.buddyT = .62;
+      this.buddyT -= dt; const bShoot = this.buddies.length && this.buddyT <= 0; if (bShoot) this.buddyT = this.evo.choir ? .3 : .62;
       this.buddies.forEach((b, i) => {
         const side = i % 2 ? 1 : -1, tx = clamp(p.x + side * (i > 1 ? 0 : 96), 40, W - 40), ty = p.y + (i > 1 ? 118 : 52); b.x = lerp(b.x, tx, Math.min(1, dt * 7)); b.y = lerp(b.y, ty, Math.min(1, dt * 7)); b.kick = Math.max(0, b.kick - dt);
-        if (bShoot) { b.kick = .16; this.shots.push({ x: b.x, y: b.y - 34, vx: 0, vy: -820, d: this.dmgNow() * .75, pierce: 0, home: 1, r: 12, snow: true }); }
+        if (bShoot) { b.kick = .16; this.shots.push({ x: b.x, y: b.y - 34, vx: 0, vy: -820, d: this.dmgNow() * .75, pierce: 0, home: this.evo.choir ? 3 : 1, r: 12, snow: true }); }
       });
-      if (u.bell) { this.bellT -= dt; if (this.bellT <= 0) { this.bellT = 7.6 - u.bell * 1.2; const rad = 165 + u.bell * 35; this.clearBullets(p.x, p.y, rad); this.areaHit(p.x, p.y, rad, 24 * u.bell * this.power); this.emit('bell', { x: p.x, y: p.y, rad }); } }
+      if (u.bell) { this.bellT -= dt; if (this.bellT <= 0) { this.bellT = 7.6 - u.bell * 1.2; const rad = (165 + u.bell * 35) * (this.evo.cathedral ? 2 : 1); if (this.evo.cathedral) this.addFever(6); this.clearBullets(p.x, p.y, rad); this.areaHit(p.x, p.y, rad, 24 * u.bell * this.power); this.emit('bell', { x: p.x, y: p.y, rad }); } }
       if (u.guard && this.shield < 1) { this.guardT -= dt; if (this.guardT <= 0) { this.guardT = this.guardGap(); this.gainShield(); } }
 
       this.director(dt);
@@ -354,9 +383,9 @@
         if (it.pull > 0 && it.pull < 1 && it.t > .8) it.pull = 1;
         if (d < range * (big ? 1.15 : 1) || it.pull >= 1 && this.phase === 'clear') it.fly = true;
         if (it.fly) { it.sp = Math.min(1500, (it.sp || 260) + 1900 * dt); it.x += (p.x - it.x) / (d || 1) * Math.min(d, it.sp * dt); it.y += (p.y - it.y) / (d || 1) * Math.min(d, it.sp * dt); }
-        else it.y += BR.RUN * (it.kind === 'gift' ? .5 : .66) * dt;
-        if (d < it.r + 30) { it.gone = true; this.take(it); if (this.choosing) break; }
-        if (it.y > H + 60) { it.gone = true; if (it.kind === 'gift') this.items.push(this.mkItem('gift', this.r(160, W - 160), -80)); }
+        else it.y += BR.RUN * (it.kind === 'gift' || it.kind === 'lucky' ? .5 : .66) * dt;
+        if (d < it.r + 30) { it.gone = true; this.take(it); if (this.choosing || this.lucky) break; }
+        if (it.y > H + 60) { it.gone = true; if (it.kind === 'gift' || it.kind === 'lucky') this.items.push(this.mkItem(it.kind, this.r(160, W - 160), -80, { r: 48 })); }
       }
       this.items = this.items.filter(i => !i.gone);
     }
@@ -365,6 +394,7 @@
       if (k === 'coin' || k === 'gold') { const v = this.addCoins(k === 'gold' ? 8 : 1); this.addScore(k === 'gold' ? 60 : 8); this.addFever(k === 'gold' ? 4 : .8); this.emit('coin', { x: it.x, y: it.y, gold: k === 'gold', v }); return; }
       this.emit('item', { kind: k, x: it.x, y: it.y });
       if (k === 'gift') return this.openGift();
+      if (k === 'lucky') return this.openLucky();
       this.addScore(80);
       if (k === 'heart') { if (this.lives < this.maxLives) this.lives++; else this.addScore(300, p.x, p.y - 90); }
       if (k === 'star') this.gainShield();
@@ -383,7 +413,7 @@
       const c = this.chap, m = this.mode; this.chT += dt;
       if (this.phase === 'clear') {
         this.clearT -= dt;
-        if (this.clearT <= 0 && !this.items.some(i => i.kind === 'gift') && !(this.won && !this.endless)) this.startChapter(this.ch + 1);
+        if (this.clearT <= 0 && !this.items.some(i => i.kind === 'gift' || i.kind === 'lucky') && !(this.won && !this.endless)) this.startChapter(this.ch + 1);
         return;
       }
       this.coinT -= dt; if (this.coinT <= 0) { this.coinT = this.phase === 'boss' ? 7 : this.r(4.2, 5.6); this.coinLine(); }
@@ -396,10 +426,11 @@
       if (this.phase === 'boss') { if (this.dry > 17) { this.dry = 0; this.items.push(this.mkItem(this.helpItem(), this.r(120, W - 120), -60)); } return; }
       if (this.chT > this.sleighAt) { this.sleighAt = 1e9; const l = this.rand() < .5; this.sleigh = { x: l ? -160 : W + 160, y: this.H * .3, vx: l ? 260 : -260, drop: .4, n: 0 }; this.emit('sleigh', {}); }
       if (!this.giftDone && this.chT > this.giftAt) { this.giftDone = true; this.items.push(this.mkItem('gift', this.r(200, W - 200), -80)); }
+      if (this.goldAt.length && this.chT > this.goldAt[0]) { this.goldAt.shift(); const e = this.spawn('sweep', { gold: true, x: W / 2, y: -100, hp: 26 * 4.2 * this.hpMul, size: 150, r: 54 }); e.max = e.hp; this.emit('goldin', {}); }
       const left = c.len - this.chT;
       if (left <= 0) { if (left > -5 && this.mobs.length > 0) return; this.mobs.forEach(e => e.t = 99); if (!this.warned) { this.warned = true; this.emit('bosswarn', { id: c.boss }); this.warnT = 2; } this.warnT -= dt; if (this.warnT <= 0) { this.warned = false; this.bossIn(); } return; }
       this.waveT -= dt * m.rate;
-      if ((this.waveT <= 0 || (this.mobs.length === 0 && this.t > 4 && this.waveT < 1.4)) && this.mobs.length < 6 + Math.min(4, this.tier)) { this.wave(); this.waveT = Math.max(1.7, 3.5 - this.tier * .2 - this.chT / c.len * .6); }
+      if ((this.waveT <= 0 || (this.mobs.length === 0 && this.t > 4 && this.waveT < 1.4)) && this.mobs.length < 6 + Math.min(4, this.tier)) { this.wave(); this.waveT = Math.max(1.3, 3.5 - this.tier * BR.TUNE.wave - this.chT / c.len * .6); }
       this.treeT -= dt; if (this.treeT <= 0 && left > 3) { this.treeT = this.r(7, 10) - Math.min(2.5, this.tier * .4); this.treeRow(); }
       if (c.fall === 'snow') { this.ballT -= dt; if (this.ballT <= 0 && left > 3) { this.ballT = this.r(9, 13); this.rollBalls(this.tier > 2 ? 2 : 1); } }
     }

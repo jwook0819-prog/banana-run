@@ -20,7 +20,8 @@
     const vol = (v, d) => typeof v === 'number' && isFinite(v) ? BR.clamp(v, 0, 1) : d;
     return {
       v: 2, coins: int(o.coins, 0, 0, BIG), best: int(o.best, 0, 0, BIG), bestTime: int(o.bestTime, 0, 0, 86400), bestCh: int(o.bestCh, 0, 0, 9999),
-      own, char: ch, shop, stats, ach: Array.isArray(o.ach) ? o.ach.filter(id => BR.ACH.some(a => a.id === id)) : [],
+      own, char: ch, shop, stats, nick: typeof o.nick === 'string' ? o.nick.slice(0, 12) : '', dud: int(o.dud, 0, 0, 99), evos: Array.isArray(o.evos) ? Object.keys(BR.EVOS).filter(k => o.evos.includes(k)) : [],
+      daily: { day: typeof obj(o.daily).day === 'string' ? o.daily.day : '', best: int(obj(o.daily).best, 0, 0, BIG) }, ach: Array.isArray(o.ach) ? o.ach.filter(id => BR.ACH.some(a => a.id === id)) : [],
       cal: { n: int(cal.n, 0, 0, BIG), day: typeof cal.day === 'string' ? cal.day : '' },
       mis: validMissions(o.mis), misLv: int(o.misLv, 0, 0, 999), learned: int(o.learned, 0, 0, 1),
       set: {
@@ -58,6 +59,7 @@
       const s = parse(raw(KEY)) || mem;
       this.d = normalize(s || migrate());
       if (!this.d.mis) this.d.mis = makeMissions(this.d.misLv, Math.random);
+      if (!this.d.nick) this.d.nick = 'Banana' + (100 + Math.floor(Math.random() * 900));
       this.write(); return this.d;
     },
     write() { mem = this.d; try { g.localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { /* 저장이 막힌 iframe: 이번 접속 동안은 메모리로 유지 */ } },

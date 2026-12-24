@@ -2,7 +2,7 @@
 'use strict';
 (function (g) {
   const BR = g.BR = g.BR || {};
-  BR.VERSION = '2.0.0';
+  BR.VERSION = '2.1.0';
 
   BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
   BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
@@ -55,6 +55,25 @@
     guard: { max: 2, w: 6, icon: 'guard' }, fever: { max: 2, w: 5, icon: 'fever' }, heart: { max: 99, w: 5, icon: 'heart' },
     purse: { max: 999, w: 0, icon: 'purse' }   // 다른 카드가 모자랄 때만 채워 넣는다
   };
+
+  /* 합체 강화: a 2단계 + b 1단계면 황금 카드로 반드시 나온다 */
+  BR.EVOS = {
+    blizzard: { a: 'rate', b: 'multi' }, comet: { a: 'dmg', b: 'pierce' }, choir: { a: 'buddy', b: 'homing' },
+    cathedral: { a: 'bell', b: 'guard' }, meteor: { a: 'dash', b: 'fever' }
+  };
+  BR.TUNE = { hp: [1.05, 2.5, 4.8, 8.6, 13.5], boss: [1.4, 2.5, 3.9, 5.8, 6.8], spd: 240, spdUp: 31, cap: 8, fire: .21, wave: .37 };   // 챕터별 난이도(봇으로 맞춤)
+  BR.XP = { base: 10, add: 8 };                    // n번째 레벨 업에 필요한 경험치 = base + add * n
+  BR.LUCKY = { odds: [[5, .07], [3, .25], [1, 1]], pity: 4, coin: 5 };   // 결과 수, 누적 확률 / 1개가 pity번 이어지면 3개 이상
+  BR.STREAKS = [[4, 120], [7, 300], [11, 700], [16, 1500]];               // 연속 처치 수, 보너스 점수
+
+  /* 오늘의 도전 규칙: 날짜로 하나가 정해진다 */
+  BR.DAILY = [
+    { id: 'gold', gold: 3 }, { id: 'swarm', rate: 1.45, hp: .7 }, { id: 'glass', lives: 1, dmg: 1.8 },
+    { id: 'evolve', xp: 1.7 }, { id: 'fever', fever: 1.9 }, { id: 'giant', hp: 1.5, score: 1.5 }, { id: 'fast', bullet: 1.2, score: 1.6 }
+  ];
+  BR.dailySeed = day => { let h = 2166136261; for (const c of 'banana' + day) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+  BR.dailyMod = day => BR.DAILY[BR.dailySeed(day) % BR.DAILY.length];
+  BR.rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 
   /* 캐릭터: cost 코인으로 해금. legacy = 1.x에서 해금되던 누적 코인 */
   BR.CHARS = [

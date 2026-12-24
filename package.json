@@ -1,0 +1,13 @@
+{
+  "name": "banana-run",
+  "version": "2.1.0",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.js",
+    "dev": "python3 -m http.server 5173",
+    "test": "node tools/test.js"
+  },
+  "dependencies": {
+    "@agent8/gameserver": "^2.0.1"
+  }
+}
