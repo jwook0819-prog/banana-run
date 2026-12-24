@@ -77,6 +77,8 @@
     item_candy: () => { [67, 71, 74, 79, 83, 86].forEach((n, i) => tone({ f: midi(n), d: .1, v: .09, at: i * .045, type: 'square', lp: 3600, wet: .2 })); hiss({ f: 1200, to: 7000, q: .8, d: .35, v: .14, a: .05 }); },
     item_clock: () => { for (let i = 0; i < 4; i++) { hiss({ f: i % 2 ? 2100 : 3000, q: 9, d: .05, v: .4, at: i * .17 }); tone({ f: i % 2 ? 900 : 1250, d: .05, v: .1, at: i * .17, type: 'triangle' }); } tone({ f: 880, to: 110, d: .9, v: .16, type: 'triangle', wet: .5 }); },
     item_cocoa: () => { for (let i = 0; i < 5; i++) tone({ f: 260 + i * 70, to: 520 + i * 90, d: .08, v: .13, at: i * .075 }); hiss({ f: 1500, to: 5200, q: .6, d: .5, v: .12, at: .2, a: .1, buf: pinkBuf }); [64, 67, 72].forEach(n => bell(midi(n), .08, .9, .38)); },
+    poke: () => { tone({ f: 520, to: 880, d: .09, v: .1 }); tone({ f: 700, to: 1180, d: .1, v: .09, at: .08 }); },
+    bondup: () => { [67, 71, 74, 79, 83, 86].forEach((n, i) => bell(midi(n), .12, 1.1, i * .08, null, .8)); jingle(.2, .16); },
     buffend: () => { tone({ f: 740, to: 370, d: .22, v: .09, type: 'triangle' }); tone({ f: 555, to: 277, d: .24, v: .07, at: .1, type: 'triangle' }); },
     ornament: d => { bell(midi([72, 76, 79, 83, 84][d.n || 0]), .16, 1, 0, null, .8); jingle(.04, .14); },
     gift: () => { hiss({ f: 3400, to: 900, q: .8, d: .2, v: .14, buf: pinkBuf }); hiss({ f: 5200, q: 2, d: .07, v: .1, at: .13 }); [67, 72, 76, 79, 84].forEach((n, i) => bell(midi(n), .1, .8, .18 + i * .065)); },

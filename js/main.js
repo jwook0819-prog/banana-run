@@ -28,30 +28,35 @@
     const day = BR.rank.utcDay(); today = daily ? day : '';
     R = new BR.Run(daily ? { char: save.char, diff: 'normal', shop: {}, H: 1480, rand: BR.rng(BR.dailySeed(day)), mod: BR.dailyMod(day) } : { char: save.char, diff: set.diff, shop: Object.assign({}, save.shop), H, chapter: chapter || 0, dud: save.dud });
     R.H = H; R.p.y = R.p.ty = H - 330; BR.rank.start(!!daily); settled = false; banked = null; Rd.clear(); keys.clear(); drag = null; paused = false; acc = 0; freeze = 0;
-    state = 'play'; UI.hide(); UI.showHud(true); cv.focus && cv.blur(); Snd.play('start'); BR.main.R = R; tips = save.learned ? [] : [[.6, 4.6, touch ? 'hintMove' : 'hintMoveKey'], [5.4, 8.6, 'hintFire'], [9.4, 14, touch ? 'hintDash' : 'hintDashKey']]; UI.hint('');
+    state = 'play'; UI.hide(); UI.showHud(true); cv.focus && cv.blur(); Snd.play('start'); BR.main.R = R; bondRun = null; sayAt = -99; speak('start', true); tips = save.learned ? [] : [[.6, 4.6, touch ? 'hintMove' : 'hintMoveKey'], [5.4, 8.6, 'hintFire'], [9.4, 14, touch ? 'hintDash' : 'hintDashKey']]; UI.hint('');
     need(Rd.chapterArt(1));
   }
+  let bondRun = null, sayAt = -99;
+  /* 캐릭터가 달리면서 하는 말(너무 자주 하지 않게) */
+  const speak = (k, force) => { if (!R || (!force && time - sayAt < 7)) return; sayAt = time; Rd.say(BR.line(R.charI, k)); };
   let today = '', slowmo = 0, tips = [], touch = matchMedia('(pointer:coarse)').matches;
   /* 이번 판 기록을 저장에 더한다. 이어 달리면 늘어난 만큼만 더한다 */
   function settle() {
-    if (!R) return false; const b = banked || { t: 0, kills: 0, bosses: 0, trees: 0, coins: 0 }, s = save.stats; if (!b.counted && R.t > 5) s.runs++;
+    if (!R) return false; const b = banked || { t: 0, kills: 0, bosses: 0, trees: 0, coins: 0 }, s = save.stats, dl = { t: Math.floor(R.t) - Math.floor(b.t), bosses: R.bosses - b.bosses, win: R.won && !b.won, run: !b.counted && R.t > 5, hard: R.diff === 'hard' }; if (!b.counted && R.t > 5) s.runs++;
     s.time += Math.floor(R.t) - Math.floor(b.t); s.kills += R.kills - b.kills; s.bosses += R.bosses - b.bosses; s.trees += R.trees - b.trees; if (R.coins > b.coins) BR.save.earn(R.coins - b.coins);
     if (R.won && !b.won) { s.clears++; if (R.diff === 'hard') s.hardClears++; } banked = { t: R.t, kills: R.kills, bosses: R.bosses, trees: R.trees, coins: R.coins, won: R.won, counted: b.counted || R.t > 5 };
-    const sc = Math.floor(R.score); let nb; if (today) { if (save.daily.day !== today) save.daily = { day: today, best: 0 }; nb = sc > save.daily.best; if (nb) save.daily.best = sc; } else { nb = sc > save.best; if (nb) save.best = sc; save.dud = R.dud; } save.bestTime = Math.max(save.bestTime, Math.floor(R.t)); save.bestCh = Math.max(save.bestCh, R.ch); if (R.t > 14) save.learned = 1;
+    const sc = Math.floor(R.score); let nb; if (today) { if (save.daily.day !== today) save.daily = { day: today, best: 0 }; nb = sc > save.daily.best; if (nb) save.daily.best = sc; } else { nb = sc > save.best; if (nb) save.best = sc; save.dud = R.dud; } if (R.t > 5) { dl.score = today ? 0 : sc; const q = BR.save.bondAdd(R.charI, dl); if (bondRun) { q.add += bondRun.add; q.from = bondRun.from; q.lv0 = bondRun.lv0; q.gifts = bondRun.gifts.concat(q.gifts); } bondRun = q; } save.bestTime = Math.max(save.bestTime, Math.floor(R.t)); save.bestCh = Math.max(save.bestCh, R.ch); if (R.t > 14) save.learned = 1;
     BR.save.checkAch().forEach(a => UI.toast(BR.t('achDone', { t: BR.t('a_' + a.id), n: a.pay }))); BR.save.rollMissions(); BR.save.write(); return nb;
   }
   function finish(win) {
     state = 'over'; const old = today ? (save.daily.day === today ? save.daily.best : 0) : save.best, nb = settle(), nudge = [], T = BR.t, F = n => Math.floor(n).toLocaleString('en-US');
     if (!win && R.boss && R.boss.hp > 0) nudge.push(T('nBoss', { b: T('boss_' + R.boss.id), n: Math.max(1, Math.ceil(R.boss.hp / R.boss.max * 100)) }));
+    if (win && R.diff !== 'hard' && !today) nudge.push(T('nHarder', { n: T(R.diff === 'easy' ? 'normal' : 'hard') }));
+    const line = BR.line(R.charI, win ? 'win' : nb && old > 0 ? 'best' : !win && R.boss && R.boss.hp < R.boss.max * .35 ? 'close' : 'lose'), bond = bondRun;
     if (!nb && old > R.score) nudge.push(T('nBest', { n: F(old - R.score + 1) }));
     const hi = BR.CHARS.findIndex((c, i) => !save.own[i]); if (hi > 0 && nudge.length < 2 && BR.CHARS[hi].cost > save.coins) nudge.push(T('nHero', { b: T('c_' + BR.CHARS[hi].id), n: F(BR.CHARS[hi].cost - save.coins) }));
     const RR = R, dailyRun = !!today, score = Math.floor(R.score); let rk = null; BR.rank.submit(R, save.nick).then(x => Object.assign(x, { score }), () => 'off').then(x => { rk = x; if (R === RR && state === 'over' && UI.cur === 'over') UI.rankLine(rk, dailyRun); }); settled = true; if (win) Snd.music('silent'); UI.hint('');
-    const go = () => { if (state !== 'over') return; UI.showHud(false); Snd.music('silent'); UI.over(R, { win, newBest: nb, nudge, revive: !win && !today && !R.revived && save.coins >= BR.REVIVE_COST }, {
+    const go = () => { if (state !== 'over') return; UI.showHud(false); Snd.music('silent'); if (bond && bond.lv > bond.lv0) Snd.play('bondup'); UI.over(R, { win, newBest: nb, nudge, line, bond, revive: !win && !today && !R.revived && save.coins >= BR.REVIVE_COST }, {
       again: () => play(0, dailyRun), home, share, endless: () => { UI.hide(); UI.showHud(true); R.goEndless(); state = 'play'; settled = false; chapterSound(); },
       revive: () => { if (!BR.save.spend(BR.REVIVE_COST)) return; UI.hide(); UI.showHud(true); R.revive(); drain(); state = 'play'; settled = false; chapterSound(); }
     }); if (rk) UI.rankLine(rk, dailyRun); if (win) { let n = 0; const id = setInterval(() => { if (state !== 'over' || ++n > 14) return clearInterval(id); Rd.party(); }, 550); } }; setTimeout(go, win ? 2600 : 1150);
   }
-  function home() { if (R && !settled) settle(); Snd.play('uiback'); R = null; BR.main.R = null; state = 'title'; paused = false; UI.showHud(false); UI.title(); Snd.music('silent'); Snd.amb('fire'); }
+  function home() { if (R && !settled) settle(); Snd.play('uiback'); R = null; BR.main.R = null; state = 'title'; paused = false; UI.showHud(false); UI.greet = 'after'; UI.title(); Snd.music('silent'); Snd.amb('fire'); }
   function chapterSound() { Snd.amb(R.chap.amb); Snd.music(R.phase === 'boss' ? 'boss' : R.chap.music); }
   function setPause(v) {
     if (state !== 'play' || R.choosing || R.lucky || v === paused) return; paused = v; keys.clear(); drag = null; acc = 0;
@@ -78,17 +83,17 @@
       case 'near': Snd.play('near', { chain: Math.min(10, R.combo) }); track('near', 1); track('combo', R.combo, true); break;
       case 'item': if (e.kind === 'ornament') Snd.play('ornament', { n: (R.ornaments + 4) % 5 }); else if (e.kind === 'gift') Snd.play('gift'); else if (e.kind !== 'lucky') Snd.play('item_' + e.kind); vibe(e.kind === 'ornament' ? 12 : [18, 30, 28]); break;
       case 'dash': Snd.play('dash'); vibe(14); track('dash', 1); break;
-      case 'hurt': Snd.play('hurt'); vibe([60, 40, 60]); freeze = .09; break; case 'block': Snd.play('block'); vibe(35); freeze = .05; break;
+      case 'hurt': Snd.play('hurt'); if (e.left === 1) speak('last'); vibe([60, 40, 60]); freeze = .09; break; case 'block': Snd.play('block'); vibe(35); freeze = .05; break;
       case 'fever': UI.banner(t('fever'), t('fv_' + e.skill), 'gold'); Snd.play('fever'); vibe(40); break;
       case 'tree': UI.banner(t('treeLit'), '', 'gold'); Snd.play('tree'); track('tree', 1); vibe([30, 30, 30]); freeze = .08; break;
       case 'sleigh': UI.toast(t('sleigh')); Snd.play('sleigh'); break; case 'ballwarn': Snd.play('ballwarn'); break;
-      case 'levelup': Snd.play('levelup'); vibe(15); break; case 'goldin': UI.toast(t('goldin')); Snd.play('goldin'); break; case 'goldflee': UI.toast(t('goldflee')); break;
+      case 'levelup': Snd.play('levelup'); vibe(15); break; case 'goldin': speak('gold'); UI.toast(t('goldin')); Snd.play('goldin'); break; case 'goldflee': UI.toast(t('goldflee')); break;
       case 'goldkill': Snd.play('goldkill'); vibe([30, 20, 50]); freeze = .1; break; case 'streak': Snd.play('streak', { lv: e.lv }); break;
       case 'evolve': UI.banner(t('e_' + e.id), t('evoTag'), 'gold'); Snd.play('evolve'); Snd.duck(); vibe([40, 30, 80]); slowmo = .7; if (!save.evos.includes(e.id)) { save.evos.push(e.id); BR.save.write(); } break;
       case 'lucky': drag = null; keys.clear(); Snd.duck(); vibe(30); UI.lucky(R.lucky, () => { if (!R) return; R.closeLucky(); UI.hide(); Snd.play('pick'); acc = 0; }); break;
       case 'shield': if (e.by) Snd.play('shield'); break;
-      case 'bosswarn': UI.banner(t('boss_' + e.id), t('bossWarn'), 'warn'); Snd.play('bosswarn'); Snd.duck(); vibe([80, 60, 80]); break; case 'boss': Snd.music('boss'); break;
-      case 'bossdown': UI.banner(e.win ? t('clear') : t('bossDown'), e.win ? '' : t('boss_' + e.id), 'gold'); Snd.play(e.win ? 'win' : 'bossdown'); Snd.music(e.win ? 'silent' : R.chap.music); track('boss', 1); vibe([60, 40, 120]); freeze = .16; slowmo = 1; if (!e.win && e.id === 'king' && R.ch === 0) setTimeout(() => UI.toast(t('kingFlee')), 900); break;
+      case 'bosswarn': UI.banner(t('boss_' + e.id), t('bossWarn'), 'warn'); Snd.play('bosswarn'); Snd.duck(); vibe([80, 60, 80]); break; case 'boss': Snd.music('boss'); speak('boss', true); break;
+      case 'bossdown': speak('down', true); UI.banner(e.win ? t('clear') : t('bossDown'), e.win ? '' : t('boss_' + e.id), 'gold'); Snd.play(e.win ? 'win' : 'bossdown'); Snd.music(e.win ? 'silent' : R.chap.music); track('boss', 1); vibe([60, 40, 120]); freeze = .16; slowmo = 1; if (!e.win && e.id === 'king' && R.ch === 0) setTimeout(() => UI.toast(t('kingFlee')), 900); break;
       case 'bossflee': UI.banner(t('bossFlee'), t('boss_' + e.id)); break; case 'choose': askPick(); break; case 'dead': Snd.play('dead'); Snd.music(''); finish(false); break; case 'win': finish(true); break;
       default: Snd.play(e.k);
     }
@@ -118,7 +123,7 @@
   addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
   const NAV = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target && e.target.type === 'text') { if (e.code === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); const b = document.querySelector('[data-a=nick]'); b && b.click(); } return; } Snd.unlock(); const c = e.code;
+    if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target && e.target.type === 'text') { if (e.code === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); const b = document.querySelector('[data-a=nick],[data-a=named]'); b && b.click(); } return; } Snd.unlock(); const c = e.code;
     if (c === 'KeyM' && !e.repeat) { set.mute = !set.mute; BR.save.write(); Snd.apply(); if (UI.cur === 'title') UI.title(); return; }
     if (live()) { if (NAV[c]) { keys.add(c); touch = false; e.preventDefault(); } if ((c === 'Space' || c.startsWith('Shift')) && !e.repeat) { e.preventDefault(); dash(); } if ((c === 'KeyP' || c === 'Escape') && !e.repeat) setPause(true); return; }
     if (UI.cur === 'pick' && /^Digit[1-3]$/.test(c)) { const b = document.querySelectorAll('.card')[+c[5] - 1]; b && b.click(); return; }

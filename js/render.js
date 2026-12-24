@@ -72,6 +72,23 @@
       ctx.globalAlpha = 1;
     }
   }
+  /* 캐릭터의 말풍선 */
+  let speech = null; const say = s => { speech = { s, t: 0 }; };
+  function drawSay(R, dt) {
+    if (!speech) return; speech.t += dt; const u = speech.t / 2.1; if (u >= 1) { speech = null; return; } if (pops.length) return;
+    ctx.font = '28px Jua,sans-serif'; const w = ctx.measureText(speech.s).width + 40, x = clamp(R.p.x, w / 2 + 14, W - w / 2 - 14), y = R.p.y - 150, k = u < .08 ? u / .08 : 1; ctx.save(); ctx.globalAlpha = u > .85 ? (1 - u) / .15 : .95; ctx.translate(x, y); ctx.scale(k, k);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#4a1a2e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -26, w, 52, 24) : ctx.rect(-w / 2, -26, w, 52); ctx.stroke(); ctx.fill(); const tx = clamp(R.p.x - x, -w / 2 + 26, w / 2 - 26); ctx.beginPath(); ctx.moveTo(tx - 11, 24); ctx.lineTo(tx, 42); ctx.lineTo(tx + 11, 24); ctx.fill();
+    ctx.fillStyle = '#4a1a2e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(speech.s, 0, 2); ctx.restore(); ctx.globalAlpha = 1;
+  }
+  /* 정으로 얻은 꾸미기: 발자취와 꼬마 친구 */
+  const pet = { x: 0, y: 0, on: false }, TR = { star: ['star', ['#ffe26b', '#fff']], heart: ['heart', ['#ff6b8a', '#ffb3c6']], candy: ['candy', ['#fff']], rainbow: ['dot', ['#ff4d5e', '#ff9a3d', '#ffd23d', '#38d978', '#4aa8ff', '#b07aff']] };
+  function dress(R, time, dt, still) {
+    const w = BR.save.d.bond[R.charI].wear, p = R.p; if (R.dead) return;
+    if (w.trail && !still) { const [k, col] = TR[w.trail], n = k === 'dot' ? 3 : Math.random() < .3 ? 1 : 0; for (let i = 0; i < n; i++) burst(p.x + (Math.random() - .5) * (k === 'dot' ? 46 : 60), p.y + 78, 1, [col[Math.floor(Math.random() * col.length)]], 26, { r: k === 'dot' ? 9 : 11, k, g: 0, up: -BR.RUN * .8, life: .75 }); }
+    if (!w.pet) return; const tx = clamp(p.x + 54, 40, W - 40), ty = Math.min(p.y + 118, H - 36); if (!pet.on) { pet.x = tx; pet.y = ty; pet.on = true; } const q = Math.min(1, dt * 5); pet.x = lerp(pet.x, tx, q); pet.y = lerp(pet.y, ty, q);
+    const hop = Math.abs(Math.sin(time * 9)) * 12, y = pet.y - hop; shadow(pet.x, pet.y + 28, 18, .22); put({ orn: 'item_ornament', star: 'item_star', gift: 'item_gift' }[w.pet], pet.x, y, 62, { rot: Math.sin(time * 9) * .1 });
+    for (const s of [-1, 1]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(pet.x + s * 9, y + 4, 7, 0, TAU); ctx.fill(); ctx.fillStyle = '#2a1020'; ctx.beginPath(); ctx.arc(pet.x + s * 9, y + 3, 4, 0, TAU); ctx.fill(); }
+  }
   /* 지속 효과: 왼쪽 아래에 그림, 이름, 남은 시간을 보여 준다 */
   function buffs(R, time) {
     const a = []; if (R.candyT > 0) a.push(['item_candy', 'bf_candy', R.candyT, 7, '#ff5cc0']); if (R.slowT > 0) a.push(['item_clock', 'bf_clock', R.slowT, 4, '#9a6bff']);
@@ -141,7 +158,7 @@
     const f = Math.floor(stride) % 2; if (f !== foot) { foot = f; if (!R.dead) { BR.onStep && BR.onStep(); prints.push({ x: p.x + (f ? 14 : -14), y: p.y + 74, t: 0 }); if (R.chap.fall === 'snow') burst(p.x + (f ? 16 : -16), p.y + 74, 3, ['#ffffff', '#dfeaff'], 80, { r: 5, up: 50, life: .35 }); } }
     const want = p.vx < -120 ? -1 : p.vx > 120 ? 1 : 0; dir = want; const suf = (dir < 0 ? '_left' : dir > 0 ? '_right' : '') + (f ? '_f2' : ''), n = img[art + suf] ? art + suf : img[art] ? art : art + '_front';
     const u = stride % 1, bob = Math.sin(u * Math.PI) * 11, sq = 1 + Math.sin(u * TAU) * .025, size = 176;
-    shadow(p.x, p.y + 78, 44 - bob * .8, .28);
+    dress(R, time, dt, still); shadow(p.x, p.y + 78, 44 - bob * .8, .28);
     if (R.feverT > 0) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(time * 1.4); ctx.globalAlpha = .5 + .15 * Math.sin(time * 9); for (let i = 0; i < 8; i++) { ctx.rotate(TAU / 8); ctx.fillStyle = i % 2 ? '#ffe26b' : '#ff9f43'; ctx.beginPath(); ctx.moveTo(0, -56); ctx.lineTo(13, -128); ctx.lineTo(-13, -128); ctx.fill(); } ctx.restore(); }
     if (R.candyT > 0 && !R.dead) { const z = 128 + Math.sin(time * 10) * 12; ctx.drawImage(glow('#ff5cc0', 130), p.x - z, p.y - z, z * 2, z * 2); }
     if (R.evo.meteor && p.dashT > 0 && !still) burst(p.x, p.y + 30, 4, ['#ff7a2d', '#ffd23d', '#fff'], 200, { r: 14, g: -60, life: .4 }); else if (R.ups.dash && p.dashT > 0 && !still) burst(p.x, p.y + 50, 2, ['#5dffa0', '#fff'], 120, { r: 9, k: 'star', g: 0, life: .4 });
@@ -195,12 +212,12 @@
     for (let i = rings.length - 1; i >= 0; i--) { const q = rings[i]; q.t += dt; const u = q.t / q.life; if (u >= 1) { rings.splice(i, 1); continue; } ctx.globalAlpha = 1 - u; ctx.strokeStyle = q.col; ctx.lineWidth = q.w * (1 - u) + 1; ctx.beginPath(); ctx.arc(q.x, q.y, lerp(q.r0, q.r1, 1 - (1 - u) * (1 - u)), 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1;
     for (let i = parts.length - 1; i >= 0; i--) {
       const q = parts[i]; q.t += dt; const u = q.t / q.life; if (u >= 1) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; } q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; ctx.globalAlpha = 1 - u * u; ctx.fillStyle = q.c; const r = q.r * (1 - u * .5);
-      if (q.k === 'star') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.beginPath(); for (let j = 0; j < 8; j++) { const a = j / 8 * TAU, l = j % 2 ? r * .42 : r * 1.5; ctx.lineTo(Math.cos(a) * l, Math.sin(a) * l); } ctx.fill(); ctx.restore(); } else if (q.k === 'paper') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.fillRect(-r, -r * .5, r * 2, r); ctx.restore(); } else { ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, TAU); ctx.fill(); }
+      if (q.k === 'star') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.beginPath(); for (let j = 0; j < 8; j++) { const a = j / 8 * TAU, l = j % 2 ? r * .42 : r * 1.5; ctx.lineTo(Math.cos(a) * l, Math.sin(a) * l); } ctx.fill(); ctx.restore(); } else if (q.k === 'heart') { ctx.save(); ctx.translate(q.x, q.y); ctx.scale(r / 10, r / 10); ctx.beginPath(); ctx.moveTo(0, 10); ctx.bezierCurveTo(-18, -4, -9, -16, 0, -6); ctx.bezierCurveTo(9, -16, 18, -4, 0, 10); ctx.fill(); ctx.restore(); } else if (q.k === 'candy') put('item_candy', q.x, q.y, 34, { rot: q.rot, a: 1 - u * u }); else if (q.k === 'paper') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.fillRect(-r, -r * .5, r * 2, r); ctx.restore(); } else { ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, TAU); ctx.fill(); }
     } ctx.globalAlpha = 1;
     weather(chap.fall, time, dt, still ? 0 : BR.RUN);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (let i = texts.length - 1; i >= 0; i--) { const q = texts[i]; q.t += dt; if (q.t > .85) { texts.splice(i, 1); continue; } const u = q.t / .85, s = u < .14 ? .6 + u / .14 * .55 : 1.15 - Math.min(.15, (u - .14)); ctx.globalAlpha = u > .65 ? (1 - u) / .35 : 1; ctx.font = Math.round(q.size * s) + 'px Jua,sans-serif'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(54,14,50,.92)'; ctx.strokeText(q.s, q.x, q.y - u * 46); ctx.fillStyle = q.col; ctx.fillText(q.s, q.x, q.y - u * 46); } ctx.globalAlpha = 1;
-    if (!R.dead) drawPops(R, dt);
+    if (!R.dead) { drawPops(R, dt); drawSay(R, dt); }
     /* 적 총알은 어떤 효과에도 가리지 않게 맨 위에 그린다 */
     const bs = bulletSprite(pal, set.clear), bz = set.clear ? 66 : 60; for (const b of R.bul) { const z = b.t < .12 ? bz * (.4 + b.t * 5) : bz; ctx.drawImage(bs, b.x - z / 2, b.y - z / 2, z, z); }
     ctx.setTransform(S, 0, 0, S, 0, 0); buffs(R, time);
@@ -260,6 +277,6 @@
     fit(w, h, stageH) { H = stageH; const dpr = Math.min(g.devicePixelRatio || 1, dprCap); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); S = cv.width / W; cache = new Map(); this.size = [w, h, stageH]; },
     /* 느린 기기: 먼저 이펙트를 줄이고, 그래도 느리면 해상도를 낮춘다 */
     perf(ms) { if (ms > 250) return; if (ms > 37) { slowN++;   /* 절전 모드의 30장은 느린 것으로 보지 않는다 */ fastT = 0; } else { slowN = Math.max(0, slowN - .5); fastT += ms; } if (slowN > 50) { slowN = 0; if (quality > .5) quality = .5; else if (dprCap > 1) { dprCap = Math.max(1, dprCap - .5); this.fit(...this.size); } } if (fastT > 20000 && quality < 1) { quality = 1; fastT = 0; } },
-    clear() { pops.length = flies.length = parts.length = rings.length = texts.length = prints.length = 0; ghosts = []; flash = 0; edge = 0; }, info: () => ({ quality, dprCap, S, parts: parts.length })
+    say, clear() { speech = null; pet.on = false;  pops.length = flies.length = parts.length = rings.length = texts.length = prints.length = 0; ghosts = []; flash = 0; edge = 0; }, info: () => ({ quality, dprCap, S, parts: parts.length })
   };
 })(window);

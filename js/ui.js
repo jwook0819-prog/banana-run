@@ -38,7 +38,31 @@
 
   /* ---------- 타이틀 ---------- */
   /* 가운데는 "내 캐릭터 무대": 고른 캐릭터, 능력치 막대, 전체 캐릭터 줄. look = 구경 중인 잠긴 캐릭터 */
-  let look = null, bars = {};
+  let look = null, bars = {}, greet = 'load', pokeN = 0;
+  const TRI = { star: 'item_star', heart: 'item_heart', candy: 'item_candy' }, PTI = { orn: 'item_ornament', star: 'item_star', gift: 'item_gift' };
+  ICON.rainbow = svg('<path d="M6 38a18 18 0 0 1 36 0" fill="none" stroke="#ff4d5e" stroke-width="5"/><path d="M11 38a13 13 0 0 1 26 0" fill="none" stroke="#ffd23d" stroke-width="5"/><path d="M16 38a8 8 0 0 1 16 0" fill="none" stroke="#4aa8ff" stroke-width="5"/>');
+  ICON.pen = svg(`<path d="M9 39l3-11L31 9l8 8-19 19z" fill="#ffd23d" ${O}/><path d="M27 13l8 8" ${O}/>`);
+  const giftIcon = (kind, id) => kind === 'trail' ? (TRI[id] ? '<img src="' + I(TRI[id]) + '" alt="">' : ICON.rainbow) : '<span class="petic"><img src="' + I(PTI[id]) + '" alt=""><i></i><i></i></span>';
+  const bondBar = xp => { const l = BR.bondLv(xp), N = BR.BOND.need; return l >= 10 ? 100 : (xp - N[l - 1]) / (N[l] - N[l - 1]) * 100; };
+  /* ---------- 만남: 캐릭터가 먼저 인사하고 이름을 받는다 ---------- */
+  function meet(i, rename) {
+    const d = D(), b = d.bond[i], first = !b.met, fresh = first && d.stats.runs === 0, nm = BR.names(i);
+    show('meet', '<div class="dim menu meet"><div class="bubble">' + (rename ? t('nameIt') : b.runs > 0 ? t('meetOld', { n: fmt(b.runs) }) : esc(BR.line(i, 'meet'))) + '</div><img class="big-c" src="' + I(BR.CHARS[i].art + '_front') + '" alt=""><section class="sheet"><div class="body"><div class="nick"><label for="cname">' + t('nick0') + '</label><input id="cname" type="text" maxlength="8" autocomplete="off" value="' + esc(b.name) + '" placeholder="' + nm[0] + '"></div><div class="chips">' + nm.map((n, k) => '<button data-a="chip:' + k + '">' + n + '</button>').join('') + '</div><button class="btn main wide" data-a="named">' + t(fresh ? 'nameGo' : 'nameOk') + '</button><p class="muted center">' + t('nameHint') + '</p></div></section></div>', {
+      chip: k => { scr.querySelector('#cname').value = nm[k]; click(); },
+      named: () => { const v = scr.querySelector('#cname').value.replace(/\s+/g, ' ').trim().slice(0, 8) || nm[0]; BR.save.meet(i, v); click('bondup'); toast(BR.line(i, 'named')); greet = ''; if (fresh) BR.main.play(); else if (rename) together(); else title(); }
+    }, rename ? together : null);
+  }
+  /* ---------- 함께한 기록: 정, 꾸미기, 속마음, 추억 ---------- */
+  function together() {
+    const d = D(), i = d.char, b = d.bond[i], lv = BR.bondLv(b.xp), G = BR.BOND.gifts, N = BR.BOND.need;
+    const rack = (kind, pre) => '<h3>' + t(kind) + '</h3><div class="rack"><button data-a="wear:' + kind + '=" aria-pressed="' + !b.wear[kind] + '"><em>' + t('none') + '</em></button>' + Object.keys(G).filter(l => G[l][kind]).map(l => { const id = G[l][kind], ok = lv >= l; return '<button data-a="wear:' + kind + '=' + id + '" aria-pressed="' + (b.wear[kind] === id) + '"' + (ok ? '' : ' class="lock" disabled') + '>' + giftIcon(kind, id) + '<em>' + (ok ? t(pre + id) : t('bondLv', { n: l })) + '</em></button>'; }).join('') + '</div>';
+    show('together', sheet(t('together'), '<div class="tg"><img src="' + I(BR.CHARS[i].art + '_front') + '" alt=""><div><h2>' + esc(BR.nameOf(i)) + '<button class="pen" data-a="rename" aria-label="' + t('rename') + '">' + ICON.pen + '</button></h2><small>' + t('c_' + BR.CHARS[i].id) + '</small><div class="heartbar"><img src="' + I('item_heart') + '" alt=""><b>' + lv + '</b><span><i style="width:' + bondBar(b.xp) + '%"></i></span></div><small>' + (lv >= 10 ? t('bondMax') : t('bondNext', { n: N[lv] - b.xp })) + '</small></div></div><p class="muted center">' + t('bondSub') + '</p>' +
+      '<div class="grid">' + [['tg_days', fmt(b.days)], ['tg_runs', fmt(b.runs)], ['tg_best', fmt(b.best)]].map(x => '<div' + (x[1].length > 7 ? ' class="long"' : '') + '><small>' + t(x[0]) + '</small>' + x[1] + '</div>').join('') + '</div>' + rack('trail', 'tr_') + rack('pet', 'pt_') +
+      '<h3>' + t('story') + '</h3>' + [1, 2, 3].map(s => { const l = BR.bondAt('story', s); return '<div class="secret' + (lv >= l ? '' : ' lock') + '">' + (lv >= l ? esc(BR.line(i, 's' + s)) : t('storyLock', { n: l })) + '</div>'; }).join('') +
+      '<h3>' + t('memo') + '</h3>' + b.log.map(x => '<div class="memo"><small>' + x[1].split('-').join('.') + '</small>' + t('lg_' + x[0]) + '</div>').join('')), Object.assign(closeTo(title), {
+      rename: () => { click(); meet(i, true); }, wear: v => { const [k, id] = v.split('='); b.wear[k] = id; BR.save.write(); click('poke'); const y = scr.querySelector('.body').scrollTop; together(); scr.querySelector('.body').scrollTop = y; }
+    }), title);
+  }
   /* 능력치: b 캐릭터 기본, s 공방 강화가 더한 몫, max 막대 끝(가장 센 캐릭터 + 공방 최대) */
   function statsOf(i) {
     const c = BR.CHARS[i], d = D(), sh = d.shop, S = BR.SHOP, dps = x => x.shots * x.dmg / x.gap, top = f => Math.max(...BR.CHARS.map(f)), n1 = v => String(Math.round(v * 100) / 100);
@@ -51,29 +75,35 @@
     ];
   }
   function title() {
-    const d = D(), i = look == null ? d.char : look, c = BR.CHARS[i], own = d.own[i], st = statsOf(i), mine = statsOf(d.char), hop = bars.i !== i;
+    if (!D().bond[D().char].met) { look = null; return meet(D().char); }
+    const d = D(), i = look == null ? d.char : look, c = BR.CHARS[i], bo = d.bond[i], runs = d.stats.runs, away = BR.save.away(d.char), own = d.own[i], st = statsOf(i), mine = statsOf(d.char), hop = bars.i !== i;
     const cmp = (a, b) => own ? '' : (x => x > .001 ? '<u class="up">▲</u>' : x < -.001 ? '<u class="dn">▼</u>' : '')((a.cmp == null ? a.v : a.cmp) - (b.cmp == null ? b.v : b.cmp));
-    show('title', '<div id="title"><i class="hill"></i><div class="t-top"><div class="t-l">' + purse() + (d.best ? '<div class="purse">' + ICON.trophy + '<span>' + fmt(d.best) + '</span></div>' : '') + '</div><nav><button class="round" data-a="mute" aria-label="' + t('mute') + '">' + SPK(d.set.mute) + '</button><button class="round" data-a="settings" aria-label="' + t('settings') + '">' + GEAR + '</button></nav></div>' +
-      '<h1 class="logo"><span>' + t('logo1') + '</span><em>' + t('logo2') + '</em></h1><div class="t-main"><div class="stagebox"><div class="who' + (own ? '' : ' lock') + (hop ? ' hop' : '') + '"><img src="' + I(c.art + '_front') + '" alt="' + t('c_' + c.id) + '" draggable="false"></div>' +
-      '<div class="stat"><h2>' + t('c_' + c.id) + '</h2><p>' + t('cd_' + c.id) + '</p>' + st.map((x, n) => '<div class="sb"><b>' + t('st_' + x.k) + '</b><span><i style="background:' + x.col + '"></i><i class="plus"></i>' + (x.x ? '<i class="shd"></i>' : '') + '</span><em>' + cmp(x, mine[n]) + x.v + (x.tail || '') + '</em></div>').join('') +
+    show('title', '<div id="title" class="' + (runs < 1 ? 'n0 n1' : runs < 2 ? 'n1' : '') + '"><i class="hill"></i><div class="t-top"><div class="t-l">' + purse() + (d.best ? '<div class="purse">' + ICON.trophy + '<span>' + fmt(d.best) + '</span></div>' : '') + '</div><nav><button class="round" data-a="mute" aria-label="' + t('mute') + '">' + SPK(d.set.mute) + '</button><button class="round" data-a="settings" aria-label="' + t('settings') + '">' + GEAR + '</button></nav></div>' +
+      '<h1 class="logo"><span>' + t('logo1') + '</span><em>' + t('logo2') + '</em></h1><div class="t-main"><div class="stagebox"><div class="who' + (own ? '' : ' lock') + (hop ? ' hop' : '') + '"><img src="' + I(c.art + '_front') + '" alt="' + t('c_' + c.id) + '" draggable="false">' + (own ? '<button class="heartbar" data-a="together" aria-label="' + t('together') + '"><img src="' + I('item_heart') + '" alt=""><b>' + BR.bondLv(bo.xp) + '</b><span><i style="width:' + bondBar(bo.xp) + '%"></i></span></button>' : '') + '</div>' +
+      '<div class="stat"><h2>' + (own ? esc(BR.nameOf(i)) : t('c_' + c.id)) + '</h2><p>' + t('cd_' + c.id) + '</p>' + st.map((x, n) => '<div class="sb"><b>' + t('st_' + x.k) + '</b><span><i style="background:' + x.col + '"></i><i class="plus"></i>' + (x.x ? '<i class="shd"></i>' : '') + '</span><em>' + cmp(x, mine[n]) + x.v + (x.tail || '') + '</em></div>').join('') +
       '<div class="fv"><img src="' + I('item_cocoa') + '" alt="">' + t('feverSkill', { n: t('fv_' + c.fever) }) + '</div>' +
       (own ? '<button class="btn gold up' + (canShop() ? ' dot' : '') + '" data-a="shop">' + ICON.shop + t('boost') + '</button>' : '<button class="btn gold up buy" data-a="buy:' + i + '"><s style="width:' + Math.min(100, d.coins / c.cost * 100) + '%"></s>' + coin + '<span>' + (d.coins >= c.cost ? t('unlock', { n: fmt(c.cost) }) : fmt(d.coins) + ' / ' + fmt(c.cost)) + '</span></button>') + '</div></div>' +
       '<div class="cast">' + BR.CHARS.map((q, n) => '<button data-a="look:' + n + '" class="' + (d.own[n] ? '' : 'lock') + (n === d.char ? ' mine' : '') + (!d.own[n] && d.coins >= q.cost ? ' dot' : '') + '" aria-pressed="' + (n === i) + '" aria-label="' + t('c_' + q.id) + '"><img src="' + I(q.art + '_front') + '" alt="">' + (d.own[n] ? '' : '<small>' + coin + fmt(q.cost) + '</small>') + '</button>').join('') + '</div>' +
       '<div class="t-bot">' + (d.best ? '' : '<p>' + t('story') + '</p>') +
       '<div class="t-diff"><div class="seg">' + ['easy', 'normal', 'hard'].map(k => '<button data-a="diff:' + k + '" aria-pressed="' + (d.set.diff === k) + '">' + t(k) + '</button>').join('') + '</div></div>' +
-      '<button class="btn main' + (own ? '' : ' as') + '" data-a="play">' + (own ? t('play') : t('playAs', { n: t('c_' + BR.CHARS[d.char].id) })) + '</button><button class="btn gold daily" data-a="daily">' + ICON.mission + '<span>' + t('daily') + '<small>' + t('y_' + BR.dailyMod(day()).id) + (d.daily.day === day() && d.daily.best ? ' · ' + t('dailyBest', { n: fmt(d.daily.best) }) : '') + '</small></span></button><div class="t-menu">' +
+      '<button class="btn main' + (BR.nameOf(d.char).length > 4 ? ' as' : '') + '" data-a="play">' + t('playAs', { n: esc(BR.nameOf(d.char)) }) + '</button><button class="btn gold daily" data-a="daily">' + ICON.mission + '<span>' + t('daily') + '<small>' + t('y_' + BR.dailyMod(day()).id) + (d.daily.day === day() && d.daily.best ? ' · ' + t('dailyBest', { n: fmt(d.daily.best) }) : '') + '</small></span></button><div class="t-menu">' +
       '<button data-a="rank">' + ICON.trophy + t('rankS') + '</button><button data-a="shop" class="' + (canShop() ? 'dot' : '') + '">' + ICON.shop + t('shop') + '</button>' +
       '<button data-a="missions">' + ICON.mission + t('missions') + '</button><button data-a="calendar" class="' + (BR.save.canClaim() ? 'dot' : '') + '"><img src="' + I('item_gift') + '" alt="">' + t('calendar') + '</button></div></div></div></div>', {
       play: () => { look = null; click(); BR.main.play(); }, daily: () => { look = null; click(); toast(t('dailyNote')); BR.main.play(0, true); }, rank: () => { click(); ranking('all'); }, mute: () => { d.set.mute = !d.set.mute; BR.save.write(); BR.snd.apply(); title(); click(); }, settings: () => { click(); settings(title); },
       diff: v => { d.set.diff = v; BR.save.write(); click(); title(); }, shop: () => { click(); shop(); }, missions: () => { click(); missions(); }, calendar: () => { click('door'); calendar(); },
-      look: n => see(+n), buy: n => { const q = BR.CHARS[n]; if (!BR.save.spend(q.cost)) { click('deny'); return toast(t('needCoins', { n: fmt(q.cost - d.coins) })); } d.own[n] = true; bars.i = -1; see(+n); click('evolve'); toast(t('c_' + q.id) + '!'); }
+      together: () => { if (skipTap) return; click(); together(); }, look: n => see(+n), buy: n => { const q = BR.CHARS[n]; if (!BR.save.spend(q.cost)) { click('deny'); return toast(t('needCoins', { n: fmt(q.cost - d.coins) })); } d.own[n] = true; bars.i = -1; see(+n); click('evolve'); }
     });
     /* 막대는 직전 값에서 새 값으로 움직인다 */
     const el = [...scr.querySelectorAll('.sb span')], set = w => el.forEach((e, n) => [...e.children].forEach((q, m) => { q.style.width = ((w[n] || [])[m] || 0) + '%'; })), to = st.map(x => [x.b, x.s, x.x || 0].map(v => v / x.max * 100));
     set(bars.w || []); bars = { i, w: to }; requestAnimationFrame(() => requestAnimationFrame(() => set(to))); setTimeout(() => { if (cur === 'title' && el[0] && el[0].isConnected) set(to); }, 120);
     /* 캐릭터를 옆으로 밀어서 바꾸기 */
-    const w = scr.querySelector('.who'); let x0 = null; w.onpointerdown = e => { x0 = e.clientX; try { w.setPointerCapture(e.pointerId); } catch (err) {} }; w.onpointerup = e => { if (x0 == null) return; const dx = e.clientX - x0, N = BR.CHARS.length; x0 = null; see((i + (dx > 24 ? N - 1 : 1)) % N); };
+    const w = scr.querySelector('.who'); let x0 = null; skipTap = false;
+    const say = s => { const o = w.querySelector('.bubble'); o && o.remove(); const q = document.createElement('div'); q.className = 'bubble pop'; q.textContent = s; w.append(q); };
+    if (greet && own) { say(BR.line(i, greet === 'after' ? 'after' : away >= 3 ? 'miss' : away >= 1 ? 'day' : 'hi')); greet = ''; }
+    const poke = () => { if (!own) return; BR.snd.unlock(); BR.snd.play('poke'); say(BR.line(i, 'poke' + (pokeN++ % 3 + 1))); const m = w.querySelector('img'); m.classList.remove('boing'); void m.offsetWidth; m.classList.add('boing'); for (let k = 0; k < 4; k++) { const h = new Image(); h.src = I('item_heart'); h.className = 'fl'; h.style.left = 25 + k * 15 + '%'; h.style.animationDelay = k * .08 + 's'; w.append(h); setTimeout(() => h.remove(), 1300); } };
+    w.onpointerdown = e => { if (e.target.closest('button')) return; x0 = e.clientX; try { w.setPointerCapture(e.pointerId); } catch (err) {} }; w.onpointerup = e => { if (x0 == null) return; const dx = e.clientX - x0, N = BR.CHARS.length; x0 = null; if (Math.abs(dx) < 24) return poke(); see((i + (dx > 0 ? N - 1 : 1)) % N); };
   }
+  let skipTap = false;
   function see(n) { const d = D(); if (d.own[n]) { look = null; d.char = n; BR.save.write(); } else look = n; click(); title(); }
   const day = () => BR.rank.utcDay();
   /* ---------- 세계 랭킹 ---------- */
@@ -157,10 +187,14 @@
       settings: () => { click(); settings(() => pause(R, a)); }, mute: () => { D().set.mute = !D().set.mute; BR.save.write(); BR.snd.apply(); pause(R, a); }
     }, a), a.resume);
   }
+  function bondRow(i, b) {
+    if (!b || !b.add) return ''; const up = b.lv > b.lv0;
+    return '<div class="bondrow' + (up ? ' up' : '') + '"><div class="heartbar"><img src="' + I('item_heart') + '" alt=""><b>' + b.lv + '</b><span><i style="width:' + bondBar(b.to) + '%;--from:' + (up ? 0 : bondBar(b.from)) + '%"></i></span><em>+' + b.add + '</em></div>' + (up ? '<p>' + t('bondUp') + '</p>' : '') + '<div class="got">' + b.gifts.slice(-3).map(q => (q.trail ? '<span>' + giftIcon('trail', q.trail) + t('tr_' + q.trail) + '</span>' : '') + (q.pet ? '<span>' + giftIcon('pet', q.pet) + t('pt_' + q.pet) + '</span>' : '') + (q.story ? '<span>' + ICON.mission + t('newStory') + '</span>' : '')).join('') + '</div></div>';
+  }
   function over(R, o, a) {
     const g0 = BR.gradeOf(R.score), next = BR.GRADES.slice().reverse().find(x => x[0] > R.score), lap = R.lap ? ' +' + R.lap : '';
-    show('over', '<div class="dim over"><h2 class="' + (o.win ? 'win' : '') + '">' + t(o.win ? 'clear' : 'over') + '</h2>' + (o.win ? '<p style="color:#fff">' + t('clearSub') + '</p><div class="haul">' + ['item_ornament', 'item_gift', 'tree_danger', 'item_gift', 'item_candy'].map(n => '<img src="' + I(n) + '" alt="">').join('') + '</div>' : '') + '<section class="sheet"><div class="res"><div class="hero ' + (o.win ? '' : 'sad') + '"><img src="' + I(R.c.art + '_front') + '" alt=""><span class="grade">' + g0 + '</span></div><div>' + (o.newBest ? '<span class="tag">' + t('newBest') + '</span>' : '<small class="muted">' + t('best') + ' ' + fmt(D().best) + '</small>') + '<div class="big">' + fmt(R.score) + '</div><small class="muted">' + (next ? t('nextUp', { n: fmt(next[0] - R.score) }) : t('topRank')) + '</small></div></div><div class="grid">' +
-      [['reach', t('ch_' + R.chap.id) + lap], ['time', BR.fmtTime(R.t)], ['coins', '+' + fmt(R.coins)], ['kills', fmt(R.kills)], ['combo', fmt(R.maxCombo)], ['grazes', fmt(R.grazes)]].map(x => '<div' + (String(x[1]).length > 7 ? ' class="long"' : '') + '><small>' + t(x[0]) + '</small>' + x[1] + '</div>').join('') + '</div>' + (o.nudge.length ? '<div class="nudge">' + o.nudge.map(x => '<p>' + x + '</p>').join('') + '</div>' : '') + '</section><div id="rkLine" class="rkline">' + t('rankWait') + '</div><div class="acts">' +
+    show('over', '<div class="dim over"><h2 class="' + (o.win ? 'win' : '') + '">' + t(o.win ? 'clear' : 'over') + '</h2>' + (o.win ? '<p style="color:#fff">' + t('clearSub') + '</p><div class="haul">' + ['item_ornament', 'item_gift', 'tree_danger', 'item_gift', 'item_candy'].map(n => '<img src="' + I(n) + '" alt="">').join('') + '</div>' : '') + '<section class="sheet"><div class="bubble">' + esc(o.line) + '</div><div class="res"><div class="hero"><img src="' + I(R.c.art + '_front') + '" alt="">' + (g0 === 'D' ? '' : '<span class="grade">' + g0 + '</span>') + '</div><div>' + (o.newBest ? '<span class="tag">' + t('newBest') + '</span>' : '<small class="muted">' + t('best') + ' ' + fmt(D().best) + '</small>') + '<div class="big">' + fmt(R.score) + '</div><small class="muted">' + (next ? t('nextUp', { n: fmt(next[0] - R.score) }) : t('topRank')) + '</small></div></div><div class="grid">' +
+      [['reach', t('ch_' + R.chap.id) + lap], ['time', BR.fmtTime(R.t)], ['coins', '+' + fmt(R.coins)]].map(x => '<div' + (String(x[1]).length > 7 ? ' class="long"' : '') + '><small>' + t(x[0]) + '</small>' + x[1] + '</div>').join('') + '</div>' + bondRow(R.charI, o.bond) + (o.nudge.length ? '<div class="nudge">' + o.nudge.map(x => '<p>' + x + '</p>').join('') + '</div>' : '') + '</section><div id="rkLine" class="rkline">' + t('rankWait') + '</div><div class="acts">' +
       (o.win ? '<button class="btn main w" data-a="endless">' + t('endless') + '</button>' : '') + (o.revive ? '<button class="btn gold w" data-a="revive">' + coin + t('revive', { n: BR.REVIVE_COST }) + '</button>' : '') +
       '<button class="btn ' + (o.win ? 'green' : 'main') + ' w" data-a="again">' + t('again') + '</button><button class="btn" data-a="home">' + t('home') + '</button><button class="btn" data-a="share">' + t('share') + '</button></div></div>', a, a.home);
   }
@@ -190,7 +224,7 @@
   const UI = BR.ui = {
     /* 강화 아이콘을 게임 화면(캔버스)에서도 쓴다 */
     upSrc: k => UP_ART[k] ? I(UP_ART[k]) : 'data:image/svg+xml,' + encodeURIComponent(ICON[k].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" ')), upCol: k => UP_COL[k],
-    keys: false, title, pick, lucky, ranking, rankLine, pause, over, hide, hud, toast, banner, hint, setLang, missionText: mTxt, get cur() { return cur; },
+    set greet(v) { greet = v; }, keys: false, title, pick, lucky, ranking, rankLine, pause, over, hide, hud, toast, banner, hint, setLang, missionText: mTxt, get cur() { return cur; },
     showHud(v) { el.hud.hidden = !v; for (const k in seen) delete seen[k]; if (!v) { el.banner.innerHTML = ''; hint(''); } },
     loading(p) { let l = scr.querySelector('.load'); if (p == null) { l && l.remove(); return; } if (!l) { l = document.createElement('div'); l.className = 'load'; scr.append(l); } l.textContent = t('loading') + ' ' + Math.round(p * 100) + '%'; },
     back() { if (back) { back(); return true; } return false; },
