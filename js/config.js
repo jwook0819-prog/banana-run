@@ -2,11 +2,12 @@
 'use strict';
 (function (g) {
   const BR = g.BR = g.BR || {};
-  BR.VERSION = '3.0.0';
+  BR.VERSION = '3.1.0';
 
   BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
   BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
 
+  BR.DIFFS = ['easy', 'normal', 'hard'];   // 앞 난이도를 클리어해야 다음이 열린다(save.clearLv)
   BR.MODES = {
     easy: { hp: .8, bullet: .82, rate: .78, score: .8, lives: 4 },
     normal: { hp: 1, bullet: 1, rate: 1, score: 1, lives: 3 },
@@ -19,7 +20,7 @@
     { id: 'spring', bg: 'spring', len: 44, boss: 'spring', bossHp: 1150, music: 'deck', amb: 'birds', step: 'grass', fall: 'petal' },
     { id: 'summer', bg: 'summer', len: 44, boss: 'summer', bossHp: 1900, music: 'wish', amb: 'waves', step: 'wood', fall: 'spark' },
     { id: 'autumn', bg: 'autumn', len: 46, boss: 'autumn', bossHp: 2900, music: 'rest', amb: 'leaves', step: 'leaf', fall: 'leaf' },
-    { id: 'night', bg: 'winter', len: 48, boss: 'kingrage', bossHp: 5200, music: 'carol', amb: 'night', step: 'snow', fall: 'snow', night: true }
+    { id: 'night', bg: 'winter', len: 48, boss: 'final', bossHp: 5200, music: 'carol', amb: 'night', step: 'snow', fall: 'snow', night: true }
   ];
 
   /* 적 행동 5종 × 계절 그림 */
@@ -44,14 +45,20 @@
     spring: { art: 'boss_spring', size: 340, r: 108, col: '#ff8fc8', moves: ['spiral', 'fan', 'ring', 'summon'] },
     summer: { art: 'boss_summer', size: 350, r: 118, col: '#ff7a5c', moves: ['wall', 'aimed', 'fan', 'charge'] },
     autumn: { art: 'boss_autumn', size: 340, r: 114, col: '#ffa53d', moves: ['ring', 'aimed', 'summon', 'spiral'] },
-    kingrage: { art: 'boss_snowman_king', size: 390, r: 138, col: '#b9a2ff', moves: ['fan', 'roll', 'spiral', 'wall', 'ring', 'summon'] }
+    /* 최종보스: 화면 폭을 넘는 크기. 난이도마다 다르다 */
+    titan: { art: 'boss_titan', size: 800, r: 215, col: '#8fd4ff', moves: ['fan', 'beam', 'roll', 'rain', 'ring', 'summon'] },
+    dragon: { art: 'boss_dragon', size: 860, r: 220, col: '#6fe0ff', moves: ['rain', 'claw', 'spiral', 'aimed', 'beam', 'wall', 'summon'] },
+    krampus: { art: 'boss_krampus', size: 900, r: 225, col: '#ff4d6a', moves: ['claw', 'spiral', 'beam', 'ring', 'rain', 'wall', 'aimed', 'roll'] }
   };
+
+  BR.FINAL = { easy: 'titan', normal: 'dragon', hard: 'krampus' };
+  BR.bossOf = (ch, diff) => { const b = BR.CHAPTERS[ch % 5].boss; return b === 'final' ? BR.FINAL[diff] : b; };
 
   /* 강화 카드: max 단계까지. w = 나올 확률 비중 */
   BR.UPS = {
     multi: { max: 3, w: 8, icon: 'multi' }, rate: { max: 5, w: 10, icon: 'rate' }, dmg: { max: 5, w: 10, icon: 'dmg' },
     pierce: { max: 2, w: 6, icon: 'pierce' }, homing: { max: 2, w: 6, icon: 'homing' }, buddy: { max: 3, w: 8, icon: 'buddy' },
-    bell: { max: 3, w: 8, icon: 'bell' }, dash: { max: 3, w: 6, icon: 'dash' }, magnet: { max: 2, w: 5, icon: 'magnet' },
+    bell: { max: 3, w: 8, icon: 'bell' }, pop: { max: 3, w: 6, icon: 'pop' }, magnet: { max: 2, w: 5, icon: 'magnet' },
     guard: { max: 2, w: 6, icon: 'guard' }, fever: { max: 2, w: 5, icon: 'fever' }, heart: { max: 99, w: 5, icon: 'heart' },
     purse: { max: 999, w: 0, icon: 'purse' }   // 다른 카드가 모자랄 때만 채워 넣는다
   };
@@ -60,7 +67,7 @@
   /* 합체 강화: a 3단계 + b 2단계면 황금 카드로 반드시 나온다 */
   BR.EVOS = {
     blizzard: { a: 'rate', b: 'multi' }, comet: { a: 'dmg', b: 'pierce' }, choir: { a: 'buddy', b: 'homing' },
-    cathedral: { a: 'bell', b: 'guard' }, meteor: { a: 'dash', b: 'fever' }
+    cathedral: { a: 'bell', b: 'guard' }, meteor: { a: 'pop', b: 'fever' }
   };
   BR.TUNE = { hp: [1.05, 2.5, 4.8, 8.6, 13.5], boss: [1.4, 2.5, 3.9, 5.8, 6.8], spd: 240, spdUp: 31, cap: 8, fire: .21, wave: .37 };   // 챕터별 난이도(봇으로 맞춤)
   BR.XP = { base: 14, add: 11 };                    // n번째 레벨 업에 필요한 경험치 = base + add * n
@@ -78,19 +85,20 @@
 
   /* 캐릭터: cost 코인으로 해금. legacy = 1.x에서 해금되던 누적 코인 */
   BR.CHARS = [
-    { id: 'santa', art: 'player_santa', cost: 0, legacy: 0, shots: 1, gap: .30, dmg: 10, homing: 0, pierce: 0, shield: 1, dash: 2.4, coin: 1, fever: 'gift', shot: '#ff6b6b' },
-    { id: 'rudolph', art: 'player_rudolph', cost: 500, legacy: 80, shots: 1, gap: .28, dmg: 8, homing: 1, pierce: 0, shield: 0, dash: 1.7, coin: 1, fever: 'rush', shot: '#ff9a3d' },
-    { id: 'mint', art: 'player_mint', cost: 1500, legacy: 200, shots: 2, gap: .36, dmg: 9, homing: 0, pierce: 0, shield: 0, dash: 2.4, coin: 1, fever: 'freeze', shot: '#3fe0c5' },
-    { id: 'gold', art: 'player_gold', cost: 3500, legacy: 400, shots: 1, gap: .30, dmg: 12, homing: 0, pierce: 1, shield: 0, dash: 2.4, coin: 1.5, fever: 'midas', shot: '#ffd23d' }
+    { id: 'santa', art: 'player_santa', cost: 0, legacy: 0, shots: 1, gap: .30, dmg: 10, homing: 0, pierce: 0, shield: 1, ult: 1, coin: 1, fever: 'gift', shot: '#ff6b6b' },
+    { id: 'rudolph', art: 'player_rudolph', cost: 500, legacy: 80, shots: 1, gap: .28, dmg: 8, homing: 1, pierce: 0, shield: 0, ult: 1.3, coin: 1, fever: 'rush', shot: '#ff9a3d' },
+    { id: 'mint', art: 'player_mint', cost: 1500, legacy: 200, shots: 2, gap: .36, dmg: 9, homing: 0, pierce: 0, shield: 0, ult: 1, coin: 1, fever: 'freeze', shot: '#3fe0c5' },
+    { id: 'gold', art: 'player_gold', cost: 3500, legacy: 400, shots: 1, gap: .30, dmg: 12, homing: 0, pierce: 1, shield: 0, ult: 1, coin: 1.5, fever: 'midas', shot: '#ffd23d' }
   ];
 
   /* 산타 공방: 코인으로 사는 영구 강화 */
-  BR.SHOP = {
-    power: { max: 5, cost: [150, 350, 700, 1200, 2000], step: .06 },
-    life: { max: 2, cost: [800, 2500], step: 1 },
-    magnet: { max: 4, cost: [120, 300, 600, 1000], step: .2 },
-    luck: { max: 5, cost: [150, 350, 700, 1200, 2000], step: .1 }
+  BR.SHOP = {   // gate: 이 단계를 사려면 클리어해야 하는 난이도 수(1 쉬움, 2 보통)
+    power: { max: 5, cost: [300, 800, 1800, 3500, 6000], gate: [0, 0, 1, 1, 2], step: .06 },
+    life: { max: 2, cost: [2000, 6000], gate: [0, 2], step: 1 },
+    magnet: { max: 4, cost: [250, 700, 1500, 3000], gate: [0, 0, 1, 2], step: .2 },
+    luck: { max: 5, cost: [300, 800, 1800, 3500, 6000], gate: [0, 0, 1, 1, 2], step: .1 }
   };
+  BR.CHEST = lv => 150 + Math.min(lv, 12) * 40;   // 미션 세 개를 모두 받으면 열리는 보물 상자
   BR.REVIVE_COST = 60;
 
   /* 출석 달력 7칸(코인) */
@@ -98,7 +106,7 @@
 
   BR.MISSIONS = [
     { k: 'kill', base: 30, add: 15 }, { k: 'near', base: 20, add: 8 }, { k: 'coin', base: 60, add: 25 },
-    { k: 'tree', base: 1, add: 1 }, { k: 'boss', base: 1, add: 1 }, { k: 'dash', base: 15, add: 6 }, { k: 'combo', base: 25, add: 8, peak: true }
+    { k: 'tree', base: 1, add: 1 }, { k: 'boss', base: 1, add: 1 }, { k: 'ult', base: 2, add: 1 }, { k: 'combo', base: 25, add: 8, peak: true }
   ];
 
   BR.ACH = [

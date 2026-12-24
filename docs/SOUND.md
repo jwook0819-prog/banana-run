@@ -28,7 +28,9 @@
 | `bosswarn` | 보스 경고 | Playful but ominous horn warning for a giant evil snowman, 1.7 seconds |
 | `bossdown` | 보스 처치 | Giant snowman crumbling into snow, followed by a triumphant bell flourish |
 | `roll` | 눈덩이 굴러옴 | A huge snowball rolling fast downhill, heavy rumble, 1.5 seconds |
-| `dash` | 대시 | Quick icy whoosh with a tiny bell jingle, very short |
+| `ultready` `fever` | 필살기 준비, 발동 | Bright charged-up chime / Epic magical burst with sleigh bells |
+| `shatter` `meteorfall` `pop` | 민트 필살기 마무리, 황금 바나나 비, 폭죽 | Huge ice shattering / Golden meteor impact / Tiny firecracker pop |
+| `beamwarn` `beamfire` | 최종보스 빛기둥 예고, 발사 | Short warning beeps / Massive energy beam blast |
 | `hurt` `block` | 피격, 실드 | Cartoon bonk with a soft thud / Ice shield shattering, bright and short |
 | `coin` `near` `kill` | 코인, 아슬, 처치 | Tiny bright coin chime / tiny glass ping whoosh / soft snowball pop |
 | `item_heart` `item_star` `item_candy` `item_clock` `item_cocoa` | 아이템별 사용 소리 | Warm heartbeat and chime / Magic ice shield forming / Sugary power-up / Clock ticking then time slowing down / Hot cocoa bubbling, cozy |

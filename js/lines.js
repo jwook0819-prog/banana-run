@@ -5,8 +5,8 @@
   BR.LINES = {
     "santa": {
       "meet": [
-        "안녕! 눈사람 왕이 선물을 다 훔쳐 갔어. 나랑 같이 찾으러 갈래? 먼저, 내 이름을 지어 줘!",
-        "Hi! The Snowman King stole every present. Will you help me? First, give me a name!"
+        "안녕! 트리의 별을 찾으러 갈 건데, 같이 가 줄래? 먼저, 내 이름을 지어 줘!",
+        "Hi! I'm off to find the tree star. Come with me? First, give me a name!"
       ],
       "named": [
         "{n}! 듣기만 해도 힘이 나는걸?",
@@ -87,6 +87,10 @@
       "s3": [
         "선물을 다 찾으면 뭘 받고 싶냐고? 난 이미 받았어. 너라는 친구.",
         "What present do I want? I already have it. A friend like you."
+      ],
+      "ult": [
+        "선물 받아라!",
+        "Special delivery!"
       ]
     },
     "rudolph": {
@@ -173,6 +177,10 @@
       "s3": [
         "이젠 낮에도 달려. 네가 내 빛을 예쁘다고 해 줬으니까.",
         "I run in daylight now. You make me proud of my light."
+      ],
+      "ult": [
+        "빛나라, 내 코!",
+        "Shine, my nose!"
       ]
     },
     "mint": {
@@ -259,6 +267,10 @@
       "s3": [
         "인정할게. 너랑 달리는 게 혼자보다 좋아. 두 번은 말 안 해.",
         "I admit it. Running with you beats running alone. I won't say it twice."
+      ],
+      "ult": [
+        "전부 얼어라.",
+        "Freeze. All of you."
       ]
     },
     "gold": {
@@ -345,6 +357,10 @@
       "s3": [
         "이제 물감은 다 지워졌는데도 빛나. 네가 믿어 줘서 그런가 봐.",
         "The paint is long gone, and I still shine. Maybe because you believed."
+      ],
+      "ult": [
+        "황금 비를 내려라!",
+        "Let gold rain!"
       ]
     }
   };
