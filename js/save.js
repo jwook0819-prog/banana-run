@@ -1,0 +1,90 @@
+/* 저장: 한 키(bananaRun2)에 모두 담는다. 깨진 값은 기본값으로 고치고, 1.x 기록은 한 번만 이어받는다. */
+'use strict';
+(function (g) {
+  const BR = g.BR, KEY = 'bananaRun2';
+  let mem = null;
+  const raw = k => { try { return g.localStorage.getItem(k); } catch (e) { return null; } };
+  const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const int = (v, d, a, b) => typeof v === 'number' && isFinite(v) ? BR.clamp(Math.floor(v), a, b) : d;
+  const BIG = 999999999;
+  const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+  function normalize(o) {
+    o = obj(o);
+    const st = obj(o.stats), se = obj(o.set), sh = obj(o.shop), cal = obj(o.cal), stats = {}, shop = {};
+    for (const k of ['runs', 'time', 'kills', 'bosses', 'trees', 'clears', 'hardClears', 'coinTotal']) stats[k] = int(st[k], 0, 0, BIG);
+    for (const k in BR.SHOP) shop[k] = int(sh[k], 0, 0, BR.SHOP[k].max);
+    const own = BR.CHARS.map((c, i) => i === 0 || !!(Array.isArray(o.own) && o.own[i]));
+    let ch = int(o.char, 0, 0, BR.CHARS.length - 1); if (!own[ch]) ch = 0;
+    const vol = (v, d) => typeof v === 'number' && isFinite(v) ? BR.clamp(v, 0, 1) : d;
+    return {
+      v: 2, coins: int(o.coins, 0, 0, BIG), best: int(o.best, 0, 0, BIG), bestTime: int(o.bestTime, 0, 0, 86400), bestCh: int(o.bestCh, 0, 0, 9999),
+      own, char: ch, shop, stats, ach: Array.isArray(o.ach) ? o.ach.filter(id => BR.ACH.some(a => a.id === id)) : [],
+      cal: { n: int(cal.n, 0, 0, BIG), day: typeof cal.day === 'string' ? cal.day : '' },
+      mis: validMissions(o.mis), misLv: int(o.misLv, 0, 0, 999), learned: int(o.learned, 0, 0, 1),
+      set: {
+        diff: BR.MODES[se.diff] ? se.diff : 'normal', music: vol(se.music, .7), sfx: vol(se.sfx, .9), amb: vol(se.amb, .7), mute: se.mute === true,
+        sens: [1, 1.3, 1.7].includes(se.sens) ? se.sens : 1.3, haptic: se.haptic !== false, shake: se.shake !== false, clear: se.clear === true,
+        lang: se.lang === 'en' || se.lang === 'ko' ? se.lang : null
+      }
+    };
+  }
+  function validMissions(a) {
+    if (!Array.isArray(a) || a.length !== 3) return null;
+    return a.every(m => m && BR.MISSIONS.some(x => x.k === m.k) && m.n > 0 && m.done >= 0) ? a.map(m => ({ k: m.k, n: int(m.n, 1, 1, 99999), done: int(m.done, 0, 0, m.n), pay: int(m.pay, 20, 0, 9999) })) : null;
+  }
+  function migrate() {
+    const p = obj(parse(raw('bananaProfile')));
+    if (!Object.keys(p).length) return {};
+    const total = Math.max(int(p.coinTotal, 0, 0, BIG), int(p.coins, 0, 0, BIG)), old = obj(parse(raw('bananaSettings')));
+    return {
+      coins: p.coins, own: BR.CHARS.map(c => total >= c.legacy), char: p.skin, learned: 0,
+      stats: { runs: p.runs, time: p.time, kills: p.kills, coinTotal: total },
+      set: { diff: ['easy', 'normal', 'hard'][old.mode] || 'normal', haptic: old.haptics !== false, shake: old.shake !== false, mute: parse(raw('bananaMuted')) === true }
+    };
+  }
+  function makeMissions(lv, rand) {
+    const pool = BR.MISSIONS.slice(), out = [];
+    while (out.length < 3) {
+      const m = pool.splice(Math.floor(rand() * pool.length), 1)[0], step = Math.min(lv, 12);
+      out.push({ k: m.k, n: m.base + m.add * step, done: 0, pay: 25 + step * 10 });
+    }
+    return out;
+  }
+  const Save = BR.save = {
+    d: null,
+    load() {
+      const s = parse(raw(KEY)) || mem;
+      this.d = normalize(s || migrate());
+      if (!this.d.mis) this.d.mis = makeMissions(this.d.misLv, Math.random);
+      this.write(); return this.d;
+    },
+    write() { mem = this.d; try { g.localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { /* 저장이 막힌 iframe: 이번 접속 동안은 메모리로 유지 */ } },
+    earn(n) { this.d.coins += n; this.d.stats.coinTotal += n; },
+    spend(n) { if (this.d.coins < n) return false; this.d.coins -= n; this.write(); return true; },
+    /* 출석: 연속이 끊겨도 진행은 유지(하루 한 칸) */
+    today: () => dayKey(new Date()),
+    canClaim() { return this.d.cal.day !== this.today(); },
+    claim() {
+      if (!this.canClaim()) return 0;
+      const pay = BR.CALENDAR[this.d.cal.n % 7]; this.d.cal.n++; this.d.cal.day = this.today(); this.earn(pay); this.write(); return pay;
+    },
+    /* 미션 진행. 완료한 미션 목록을 돌려준다 */
+    mission(k, v, peak) {
+      const done = [];
+      for (const m of this.d.mis) if (m.k === k && m.done < m.n) {
+        m.done = Math.min(m.n, peak ? Math.max(m.done, v) : m.done + v);
+        if (m.done >= m.n) { this.earn(m.pay); done.push(m); }
+      }
+      return done;
+    },
+    rollMissions() { if (this.d.mis.every(m => m.done >= m.n)) { this.d.misLv++; this.d.mis = makeMissions(this.d.misLv, Math.random); this.write(); return true; } return false; },
+    checkAch() {
+      const got = [];
+      for (const a of BR.ACH) if (!this.d.ach.includes(a.id) && this.d.stats[a.k] >= a.n) { this.d.ach.push(a.id); this.earn(a.pay); got.push(a); }
+      return got;
+    },
+    _normalize: normalize, _missions: makeMissions
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

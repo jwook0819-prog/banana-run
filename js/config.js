@@ -1,0 +1,97 @@
+/* 바나나런 2.0 — 게임 내용 데이터(난이도·챕터·적·보스·강화·캐릭터). 숫자 조정은 여기서만 한다. */
+'use strict';
+(function (g) {
+  const BR = g.BR = g.BR || {};
+  BR.VERSION = '2.0.0';
+
+  BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
+  BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
+
+  BR.MODES = {
+    easy: { hp: .8, bullet: .82, rate: .78, score: .8, lives: 4 },
+    normal: { hp: 1, bullet: 1, rate: 1, score: 1, lives: 3 },
+    hard: { hp: 1.25, bullet: 1.16, rate: 1.25, score: 1.5, lives: 3 }
+  };
+
+  /* 챕터: 웨이브 len초 → 보스. night는 화면을 밤으로 물들인다. */
+  BR.CHAPTERS = [
+    { id: 'winter', bg: 'winter', len: 40, boss: 'king', bossHp: 620, music: 'jingle', amb: 'wind', step: 'snow', fall: 'snow' },
+    { id: 'spring', bg: 'spring', len: 44, boss: 'spring', bossHp: 1150, music: 'deck', amb: 'birds', step: 'grass', fall: 'petal' },
+    { id: 'summer', bg: 'summer', len: 44, boss: 'summer', bossHp: 1900, music: 'wish', amb: 'waves', step: 'wood', fall: 'spark' },
+    { id: 'autumn', bg: 'autumn', len: 46, boss: 'autumn', bossHp: 2900, music: 'rest', amb: 'leaves', step: 'leaf', fall: 'leaf' },
+    { id: 'night', bg: 'winter', len: 48, boss: 'kingrage', bossHp: 5200, music: 'carol', amb: 'night', step: 'snow', fall: 'snow', night: true }
+  ];
+
+  /* 적 행동 5종 × 계절 그림 */
+  BR.MOB_ART = {
+    winter: { sweep: 'enemy_crow', dive: 'enemy_bat', cross: 'enemy_owl', slide: 'enemy_penguin', turret: 'enemy_snowman' },
+    spring: { sweep: 'enemy_spring_sweep', dive: 'enemy_spring_dive', cross: 'enemy_spring_cross', slide: 'enemy_spring_slide', turret: 'enemy_spring_turret' },
+    summer: { sweep: 'enemy_summer_sweep', dive: 'enemy_summer_dive', cross: 'enemy_summer_cross', slide: 'enemy_summer_slide', turret: 'enemy_summer_turret' },
+    autumn: { sweep: 'enemy_autumn_sweep', dive: 'enemy_autumn_dive', cross: 'enemy_autumn_cross', slide: 'enemy_autumn_slide', turret: 'enemy_autumn_turret' }
+  };
+  BR.MOB_ART.night = BR.MOB_ART.winter;
+  BR.MOBS = {
+    sweep: { hp: 26, r: 40, size: 118, score: 60 },
+    dive: { hp: 22, r: 38, size: 112, score: 80 },
+    cross: { hp: 34, r: 42, size: 122, score: 90 },
+    slide: { hp: 40, r: 42, size: 122, score: 90 },
+    turret: { hp: 72, r: 48, size: 138, score: 150 }
+  };
+  BR.TREE_ART = { winter: 'tree_danger', spring: 'obs_tree_spring', summer: 'obs_tree_summer', autumn: 'obs_tree_autumn', night: 'tree_danger' };
+
+  BR.BOSSES = {
+    king: { art: 'boss_snowman_king', size: 330, r: 118, col: '#8fd4ff', moves: ['fan', 'roll', 'aimed'] },
+    spring: { art: 'boss_spring', size: 340, r: 108, col: '#ff8fc8', moves: ['spiral', 'fan', 'ring', 'summon'] },
+    summer: { art: 'boss_summer', size: 350, r: 118, col: '#ff7a5c', moves: ['wall', 'aimed', 'fan', 'charge'] },
+    autumn: { art: 'boss_autumn', size: 340, r: 114, col: '#ffa53d', moves: ['ring', 'aimed', 'summon', 'spiral'] },
+    kingrage: { art: 'boss_snowman_king', size: 390, r: 138, col: '#b9a2ff', moves: ['fan', 'roll', 'spiral', 'wall', 'ring', 'summon'] }
+  };
+
+  /* 강화 카드: max 단계까지. w = 나올 확률 비중 */
+  BR.UPS = {
+    multi: { max: 3, w: 8, icon: 'multi' }, rate: { max: 5, w: 10, icon: 'rate' }, dmg: { max: 5, w: 10, icon: 'dmg' },
+    pierce: { max: 2, w: 6, icon: 'pierce' }, homing: { max: 2, w: 6, icon: 'homing' }, buddy: { max: 3, w: 8, icon: 'buddy' },
+    bell: { max: 3, w: 8, icon: 'bell' }, dash: { max: 3, w: 6, icon: 'dash' }, magnet: { max: 2, w: 5, icon: 'magnet' },
+    guard: { max: 2, w: 6, icon: 'guard' }, fever: { max: 2, w: 5, icon: 'fever' }, heart: { max: 99, w: 5, icon: 'heart' },
+    purse: { max: 999, w: 0, icon: 'purse' }   // 다른 카드가 모자랄 때만 채워 넣는다
+  };
+
+  /* 캐릭터: cost 코인으로 해금. legacy = 1.x에서 해금되던 누적 코인 */
+  BR.CHARS = [
+    { id: 'santa', art: 'player_santa', cost: 0, legacy: 0, shots: 1, gap: .30, dmg: 10, homing: 0, pierce: 0, shield: 1, dash: 2.4, coin: 1, fever: 'gift', shot: '#ff6b6b' },
+    { id: 'rudolph', art: 'player_rudolph', cost: 500, legacy: 80, shots: 1, gap: .28, dmg: 8, homing: 1, pierce: 0, shield: 0, dash: 1.7, coin: 1, fever: 'rush', shot: '#ff9a3d' },
+    { id: 'mint', art: 'player_mint', cost: 1500, legacy: 200, shots: 2, gap: .36, dmg: 9, homing: 0, pierce: 0, shield: 0, dash: 2.4, coin: 1, fever: 'freeze', shot: '#3fe0c5' },
+    { id: 'gold', art: 'player_gold', cost: 3500, legacy: 400, shots: 1, gap: .30, dmg: 12, homing: 0, pierce: 1, shield: 0, dash: 2.4, coin: 1.5, fever: 'midas', shot: '#ffd23d' }
+  ];
+
+  /* 산타 공방: 코인으로 사는 영구 강화 */
+  BR.SHOP = {
+    power: { max: 5, cost: [100, 220, 400, 650, 1000], step: .06 },
+    life: { max: 2, cost: [500, 1500], step: 1 },
+    magnet: { max: 4, cost: [80, 180, 350, 600], step: .2 },
+    luck: { max: 5, cost: [100, 220, 400, 650, 1000], step: .1 }
+  };
+  BR.REVIVE_COST = 60;
+
+  /* 출석 달력 7칸(코인) */
+  BR.CALENDAR = [30, 40, 50, 60, 80, 100, 200];
+
+  BR.MISSIONS = [
+    { k: 'kill', base: 30, add: 15 }, { k: 'near', base: 20, add: 8 }, { k: 'coin', base: 60, add: 25 },
+    { k: 'tree', base: 1, add: 1 }, { k: 'boss', base: 1, add: 1 }, { k: 'dash', base: 15, add: 6 }, { k: 'combo', base: 25, add: 8, peak: true }
+  ];
+
+  BR.ACH = [
+    { id: 'first', k: 'runs', n: 1, pay: 20 }, { id: 'run10', k: 'runs', n: 10, pay: 40 }, { id: 'run50', k: 'runs', n: 50, pay: 120 },
+    { id: 'boss1', k: 'bosses', n: 1, pay: 30 }, { id: 'boss20', k: 'bosses', n: 20, pay: 150 },
+    { id: 'kill100', k: 'kills', n: 100, pay: 30 }, { id: 'kill1000', k: 'kills', n: 1000, pay: 150 },
+    { id: 'coin1000', k: 'coinTotal', n: 1000, pay: 60 }, { id: 'coin5000', k: 'coinTotal', n: 5000, pay: 200 },
+    { id: 'tree5', k: 'trees', n: 5, pay: 50 }, { id: 'clear', k: 'clears', n: 1, pay: 200 }, { id: 'hard', k: 'hardClears', n: 1, pay: 400 }
+  ];
+
+  BR.GRADES = [[120000, 'S'], [70000, 'A'], [30000, 'B'], [10000, 'C'], [0, 'D']];
+  BR.gradeOf = s => BR.GRADES.find(x => s >= x[0])[1];
+  BR.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  BR.lerp = (a, b, t) => a + (b - a) * t;
+  BR.fmtTime = s => { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+})(typeof window !== 'undefined' ? window : globalThis);
