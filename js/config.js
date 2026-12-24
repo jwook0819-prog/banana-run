@@ -2,7 +2,7 @@
 'use strict';
 (function (g) {
   const BR = g.BR = g.BR || {};
-  BR.VERSION = '3.2.1';
+  BR.VERSION = '3.3.0';
 
   BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
   BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
@@ -52,6 +52,16 @@
   };
 
   BR.FINAL = { easy: 'titan', normal: 'dragon', hard: 'krampus' };
+  /* 무한 모드의 바퀴별 규칙. 4바퀴부터는 마지막 줄을 쓴다(깨지 못하게 만든 벽)
+     챕터가 쌓이며 저절로 오르는 몫에 곱하는 값이라 3바퀴 숫자가 2바퀴보다 작아도 실제로는 더 세다
+     hp·bullet·rate = 체력·총알 속도·발사 빈도 배수, extra = 보스 공격 추가 횟수, col = 빛깔, ramp = 보스에 입힐 어두운·중간·밝은 색, keep = 남길 원래 색 비율, wall = 보스가 도망가지도 약해지지도 않고 하트가 안 나온다 */
+  BR.LAPS = [
+    { hp: 1, bullet: 1, rate: 1, extra: 0 },
+    { hp: 5.5, bullet: 1.58, rate: 2.6, extra: 4, col: '#7dff5a', keep: .22, ramp: [[8, 26, 34], [38, 158, 52], [236, 255, 150]] },
+    { hp: 3.4, bullet: 1.4, rate: 2.1, extra: 4, col: '#ff8a2b', keep: .2, ramp: [[44, 8, 10], [226, 84, 14], [255, 236, 130]] },
+    { hp: 6, bullet: 1.5, rate: 2.4, extra: 5, col: '#ff2348', keep: .06, ramp: [[8, 2, 14], [122, 8, 34], [255, 120, 96]], wall: true }
+  ];
+  BR.lapOf = lap => BR.LAPS[Math.min(lap, BR.LAPS.length - 1)];
   BR.BOARDS = BR.DIFFS.concat('endless');   // 랭킹 게시판. endless는 어려움을 깨야 열린다
   /* 무한 모드는 한 바퀴마다 최종보스가 바뀐다 */
   BR.bossOf = (ch, diff) => { if (diff === 'endless') diff = BR.DIFFS[Math.floor(ch / 5) % 3]; const b = BR.CHAPTERS[ch % 5].boss; return b === 'final' ? BR.FINAL[diff] : b; };

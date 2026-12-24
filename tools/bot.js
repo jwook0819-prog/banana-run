@@ -7,7 +7,7 @@ require('../js/i18n.js');
 require('../js/game.js');
 const BR = globalThis.BR, W = BR.W;
 const rng = BR.rng;
-const SKILL = { novice: { react: .3, miss: .38, ult: .15, look: .55 }, normal: { react: .17, miss: .16, ult: .4, look: .8 }, expert: { react: .08, miss: .04, ult: .9, look: 1.05 } };
+const SKILL = { novice: { react: .3, miss: .38, ult: .15, look: .55 }, normal: { react: .17, miss: .16, ult: .4, look: .8 }, expert: { react: .08, miss: .04, ult: .9, look: 1.05 }, god: { react: .02, miss: 0, ult: 1, look: 1.2 } };   // god = 사람보다 잘하는 봇. 4바퀴 벽을 잴 때 쓴다
 
 function risk(R, x, y, look, seen) {
   let s = 0;
@@ -19,7 +19,7 @@ function risk(R, x, y, look, seen) {
   return s;
 }
 function play(skill, opt, maxT) {
-  const S = SKILL[skill], rand = rng(opt.seed), R = new BR.Run({ rand, H: 1480, ...opt }); let think = 0, picks = [];
+  const S = SKILL[skill], rand = rng(opt.seed), R = new BR.Run({ rand, H: 1480, ...opt }); let think = 0, picks = []; if (opt.ups) { Object.assign(R.ups, opt.ups); for (const k of opt.evos || []) R.evo[k] = 1; }
   const blind = new WeakMap(), seen = b => { if (!blind.has(b)) blind.set(b, rand() < S.miss); return !blind.get(b) && b.t > S.react; };
   while (!R.dead && R.t < maxT) {
     if (R.lucky) { R.closeLucky(); continue; }
