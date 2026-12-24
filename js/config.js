@@ -45,10 +45,10 @@
     spring: { art: 'boss_spring', size: 340, r: 108, col: '#ff8fc8', moves: ['spiral', 'fan', 'ring', 'summon'] },
     summer: { art: 'boss_summer', size: 350, r: 118, col: '#ff7a5c', moves: ['wall', 'aimed', 'fan', 'charge'] },
     autumn: { art: 'boss_autumn', size: 340, r: 114, col: '#ffa53d', moves: ['ring', 'aimed', 'summon', 'spiral'] },
-    /* 최종보스: 화면 폭을 넘는 크기. 난이도마다 다르다 */
-    titan: { art: 'boss_titan', size: 800, r: 215, col: '#8fd4ff', moves: ['fan', 'beam', 'roll', 'rain', 'ring', 'summon'] },
-    dragon: { art: 'boss_dragon', size: 860, r: 220, col: '#6fe0ff', moves: ['rain', 'claw', 'spiral', 'aimed', 'beam', 'wall', 'summon'] },
-    krampus: { art: 'boss_krampus', size: 900, r: 225, col: '#ff4d6a', moves: ['claw', 'spiral', 'beam', 'ring', 'rain', 'wall', 'aimed', 'roll'] }
+    /* 최종보스: 화면 폭을 넘는 크기. 난이도마다 다르다. oy = 얼굴이 체력바 아래로 오게 그림만 내리는 값 */
+    titan: { art: 'boss_titan', size: 800, oy: 180, r: 215, col: '#8fd4ff', moves: ['fan', 'beam', 'roll', 'rain', 'ring', 'summon'] },
+    dragon: { art: 'boss_dragon', size: 860, oy: 105, r: 220, col: '#6fe0ff', moves: ['rain', 'claw', 'spiral', 'aimed', 'beam', 'wall', 'summon'] },
+    krampus: { art: 'boss_krampus', size: 900, oy: 165, r: 225, col: '#ff4d6a', moves: ['claw', 'spiral', 'beam', 'ring', 'rain', 'wall', 'aimed', 'roll'] }
   };
 
   BR.FINAL = { easy: 'titan', normal: 'dragon', hard: 'krampus' };

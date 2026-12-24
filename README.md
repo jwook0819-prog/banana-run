@@ -19,7 +19,7 @@ Verse8 × VARCO Christmas Game Jam 2026 출품 준비작.
 
 ## 난이도와 최종보스
 - 쉬움을 깨면 보통, 보통을 깨면 어려움이 열린다(`save.clearLv`). 산타 공방의 높은 단계도 같은 값으로 열린다(`BR.SHOP`의 `gate`)
-- 최종보스 그림의 원본은 `assets/sprites/boss_{titan,dragon,krampus}.svg`(직접 그린 벡터). 브라우저에서 1024px WebP로 뽑아 `assets/img`에 넣었다. `build_assets.py`는 PNG만 다루므로 이 셋은 건드리지 않는다
+- 최종보스 그림(`boss_titan`, `boss_dragon`, `boss_krampus`)은 Canva의 AI 이미지 생성으로 만들고 배경을 지웠다. 원본은 `assets/sprites/*.png`(894px)
 
 ## 정(애착)
 - 캐릭터마다 이름, 정(10단계), 꾸미기, 속마음, 추억이 따로 쌓인다. 숫자는 `js/config.js`의 `BR.BOND`, 대사는 `js/lines.js`

@@ -31,6 +31,12 @@
     const s = size; if (!o.rot && !o.sx && !o.sy && !o.flip) { if (o.a != null) ctx.globalAlpha = o.a; ctx.drawImage(c, x - s / 2, y - s / 2, s, s); if (o.a != null) ctx.globalAlpha = 1; return; }
     ctx.save(); if (o.a != null) ctx.globalAlpha = o.a; ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); ctx.scale((o.sx || 1) * (o.flip ? -1 : 1), o.sy || 1); ctx.drawImage(c, -s / 2, -s / 2, s, s); ctx.restore();
   }
+  /* 최종보스: 다리 쪽을 흐려 총알과 플레이어가 보이게 하고, 얼굴은 체력바 아래에 둔다 */
+  function titan(e, time, sx, sy) {
+    const y = e.y + BR.BOSSES[e.id].oy + Math.sin(time * 2.2) * 8, z = e.size; if (!img[e.art]) return put(e.art, e.x, y, z);
+    const c = made('fade|' + e.art, z, z, x => { x.imageSmoothingQuality = 'high'; x.drawImage(img[e.art], 0, 0, z, z); const g = x.createLinearGradient(0, z * .56, 0, z * .84); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, z * .56, z, z * .44); });
+    ctx.save(); ctx.translate(e.x, y); ctx.scale(sx, sy); ctx.drawImage(c, -z / 2, -z / 2, z, z); ctx.restore();
+  }
   function shadow(x, y, rx, a) { ctx.fillStyle = 'rgba(24,18,60,' + (a || .2) + ')'; ctx.beginPath(); ctx.ellipse(x, y, rx, rx * .32, 0, 0, TAU); ctx.fill(); }
 
   /* ---------- 색 ---------- */
@@ -236,7 +242,7 @@
     for (const e of R.mobs) {
       const boss = e === R.boss, w = e.flash > 0, air = e.type !== 'turret' && e.type !== 'slide'; if (e.gone) continue;
       if (!e.final) shadow(e.x, e.y + e.size * (air ? .62 : .44), e.size * .26, .2); const kick = e.kick > 0 ? 1.1 : 1, br = 1 + Math.sin(time * (boss ? 3 : 6) + (e.ph || 0)) * .03;
-      if (boss) { const a = e.atk && e.atk.t < 0 ? 1 + e.atk.t * -.24 : 1; if (e.raged) ctx.drawImage(glow('#ff3355', 120), e.x - e.size * .75, e.y - e.size * .75, e.size * 1.5, e.size * 1.5); put(e.art, e.x, e.y + Math.sin(time * 2.2) * 8, e.size, { white: !e.final && (w || (e.atk && e.atk.t < 0 && Math.floor(time * 16) % 2 === 0)), sx: br * a, sy: (2 - br) * a }); }
+      if (boss) { const a = e.atk && e.atk.t < 0 ? 1 + e.atk.t * -.24 : 1; if (e.raged) ctx.drawImage(glow('#ff3355', 120), e.x - e.size * .75, e.y - e.size * .75, e.size * 1.5, e.size * 1.5); if (e.final) titan(e, time, br * a, (2 - br) * a); else put(e.art, e.x, e.y + Math.sin(time * 2.2) * 8, e.size, { white: (w || (e.atk && e.atk.t < 0 && Math.floor(time * 16) % 2 === 0)), sx: br * a, sy: (2 - br) * a }); }
       else {
         if (e.gold) { const q = 150 + Math.sin(time * 6) * 14; ctx.drawImage(glow('#ffc400', 120), e.x - q, e.y - q, q * 2, q * 2); if (!w) burst(e.x + (Math.random() - .5) * 110, e.y + (Math.random() - .5) * 90, Math.random() < .3 ? 2 : 0, ['#ffe26b', '#fff'], 50, { r: 6, k: 'star', g: 40, life: .7 }); }
         const flip = (e.type === 'cross' || e.type === 'slide') && e.vx < 0; put(e.art, e.x, e.y + (air ? Math.sin(time * 7 + e.ph) * 6 : 0), e.size, { white: w, sx: br * kick, sy: (2 - br) * kick, flip, rot: e.type === 'dive' && e.st === 2 ? .25 * Math.sign(e.vx) : 0 });
