@@ -20,7 +20,12 @@ ROAD = {
 SKIP = {'hud_star', 'hud_heart', 'hud_shield', 'hud_candy', 'hud_coin', 'hud_dash', 'title_emblem', 'item_pad', 'item_peel'}
 
 
+FINAL = {'boss_titan', 'boss_dragon', 'boss_krampus'}   # 화면 폭보다 크게 그리는 최종보스
+
+
 def size_of(name):
+    if name in FINAL:
+        return 894
     if name.startswith('boss_'):
         return 512
     if name.startswith('item_'):

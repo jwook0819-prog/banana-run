@@ -5,8 +5,8 @@
   BR.LINES = {
     "santa": {
       "meet": [
-        "안녕! 트리의 별을 찾으러 갈 건데, 같이 가 줄래? 먼저, 내 이름을 지어 줘!",
-        "Hi! I'm off to find the tree star. Come with me? First, give me a name!"
+        "안녕! 별을 찾으러 갈 건데|같이 가 줄래?|내 이름부터 지어 줘!",
+        "Hi! I'm off to find the star.|Come with me?|First, name me!"
       ],
       "named": [
         "{n}! 듣기만 해도 힘이 나는걸?",
@@ -77,16 +77,16 @@
         "Let's get it!"
       ],
       "s1": [
-        "사실 난 달리기가 느려서 놀림받던 바나나였어. 그래도 네가 날 골라 줬지.",
-        "I used to be teased for being slow. But you picked me anyway."
+        "난 느려서 놀림받던 바나나였어.|그래도 네가 날 골라 줬지.",
+        "I was teased for being slow.|But you picked me."
       ],
       "s2": [
-        "이 모자는 산타 할아버지가 준 거야. '포기하지 않는 아이에게'라고 적혀 있어.",
-        "Santa gave me this hat. Inside it says: for the one who never gives up."
+        "이 모자 안에 적혀 있어.|'포기하지 않는 아이에게'",
+        "Inside this hat it says:|'For the one who never quits'"
       ],
       "s3": [
-        "선물을 다 찾으면 뭘 받고 싶냐고? 난 이미 받았어. 너라는 친구.",
-        "What present do I want? I already have it. A friend like you."
+        "받고 싶은 선물?|이미 받았어. 너라는 친구.",
+        "The present I want?|I have it. A friend like you."
       ],
       "ult": [
         "선물 받아라!",
@@ -95,8 +95,8 @@
     },
     "rudolph": {
       "meet": [
-        "저, 저기... 나도 같이 달려도 돼? 길은 내가 밝혀 줄게! 나를 뭐라고 부를래?",
-        "Um... may I run with you? I can light the way! What will you call me?"
+        "저기... 나도 같이 달려도 돼?|길은 내가 밝혀 줄게!|나를 뭐라고 부를래?",
+        "Um... may I run with you?|I can light the way!|What will you call me?"
       ],
       "named": [
         "{n}... 헤헤, 코가 더 빨개졌어.",
@@ -167,16 +167,16 @@
         "It's shiny!"
       ],
       "s1": [
-        "다들 내 코를 보고 웃었어. 그래서 밤에만 달렸지.",
-        "Everyone laughed at my nose. So I only ran at night."
+        "다들 내 코를 보고 웃었어.|그래서 밤에만 달렸지.",
+        "They laughed at my nose.|So I only ran at night."
       ],
       "s2": [
-        "안개 낀 날, 처음으로 누가 '네 빛이 필요해'라고 했어. 그날부터 이 코가 좋아.",
-        "One foggy day someone said: we need your light. I've loved my nose since."
+        "안개 낀 날 누가 말했어.|'네 빛이 필요해'",
+        "One foggy day someone said:|'We need your light'"
       ],
       "s3": [
-        "이젠 낮에도 달려. 네가 내 빛을 예쁘다고 해 줬으니까.",
-        "I run in daylight now. You make me proud of my light."
+        "이젠 낮에도 달려.|네 덕분에 이 빛이 좋아.",
+        "I run in daylight now.|You made me love my light."
       ],
       "ult": [
         "빛나라, 내 코!",
@@ -185,8 +185,8 @@
     },
     "mint": {
       "meet": [
-        "흠, 네가 새 파트너야? 뭐, 나쁘지 않네. 이름 정도는 짓게 해 줄게.",
-        "Hm, so you're my new partner? Not bad. Fine, you may name me."
+        "네가 새 파트너야?|뭐, 나쁘지 않네.|이름은 짓게 해 줄게.",
+        "My new partner?|Hm, not bad.|Fine, name me."
       ],
       "named": [
         "{n}? ...뭐, 꽤 괜찮네.",
@@ -257,16 +257,16 @@
         "Don't miss it."
       ],
       "s1": [
-        "혼자 달리는 게 편했어. 실망할 일이 없으니까.",
-        "Running alone was easier. No one to let me down."
+        "혼자 달리는 게 편했어.|실망할 일이 없으니까.",
+        "Running alone was easier.|No one to let me down."
       ],
       "s2": [
-        "이 목도리, 예전 친구가 떠 준 거야. 추위를 안 타는데도 매일 하고 다녀.",
-        "An old friend knitted this scarf. I don't feel cold, but I wear it every day."
+        "이 목도리, 친구가 떠 줬어.|안 추워도 매일 하고 다녀.",
+        "A friend knitted this scarf.|I wear it every day."
       ],
       "s3": [
-        "인정할게. 너랑 달리는 게 혼자보다 좋아. 두 번은 말 안 해.",
-        "I admit it. Running with you beats running alone. I won't say it twice."
+        "너랑 달리는 게 더 좋아.|두 번은 말 안 해.",
+        "I like running with you.|I won't say it twice."
       ],
       "ult": [
         "전부 얼어라.",
@@ -275,8 +275,8 @@
     },
     "gold": {
       "meet": [
-        "눈이 부시지? 이 몸이 바로 황금 바나나! 왕에게 어울리는 이름을 바쳐라!",
-        "Dazzled? I am the Golden Banana! Offer me a name fit for a king!"
+        "이 몸이 바로 황금 바나나!|왕에게 어울리는|이름을 바쳐라!",
+        "I am the Golden Banana!|Offer me a name|fit for a king!"
       ],
       "named": [
         "{n}! 왕국에 널리 알리도록 하지!",
@@ -347,16 +347,16 @@
         "Gold is mine!"
       ],
       "s1": [
-        "비밀인데, 이 금빛은 노란 물감이었어. 처음엔.",
-        "A secret: this gold was yellow paint. At first."
+        "비밀인데, 이 금빛은|처음엔 노란 물감이었어.",
+        "A secret: this gold|was yellow paint at first."
       ],
       "s2": [
-        "모두가 날 믿는 척해 줬어. 그래서 진짜로 빛나고 싶어졌지.",
-        "Everyone pretended to believe me. So I wanted to truly shine."
+        "모두 믿는 척해 줬어.|그래서 진짜 빛나고 싶었지.",
+        "They pretended to believe.|So I wanted to truly shine."
       ],
       "s3": [
-        "이제 물감은 다 지워졌는데도 빛나. 네가 믿어 줘서 그런가 봐.",
-        "The paint is long gone, and I still shine. Maybe because you believed."
+        "물감은 지워졌는데도 빛나.|네가 믿어 줘서 그런가 봐.",
+        "The paint is gone, yet I shine.|Because you believed."
       ],
       "ult": [
         "황금 비를 내려라!",

@@ -11,7 +11,7 @@
       this.H = o.H || 1280;
       this.diff = o.diff || 'normal'; this.mode = Object.assign({}, BR.MODES[this.diff]); const mod = this.mod = o.mod || null;
       if (mod) for (const k of ['hp', 'bullet', 'rate', 'score']) this.mode[k] *= mod[k] || 1;
-      this.charI = o.char || 0; this.c = BR.CHARS[this.charI];
+      this.endless = !!o.endless; this.board = this.endless ? 'endless' : this.diff; this.charI = o.char || 0; this.c = BR.CHARS[this.charI];
       const shop = o.shop || {}; this.shop = shop;
       this.power = 1 + (shop.power || 0) * BR.SHOP.power.step;
       this.coinMul = this.c.coin * (1 + (shop.luck || 0) * BR.SHOP.luck.step);
@@ -33,7 +33,7 @@
     emit(k, d) { this.ev.push(Object.assign({ k }, d)); }
     get chap() { return BR.CHAPTERS[this.ch % 5]; }
     get lap() { return Math.floor(this.ch / 5); }
-    get bossId() { return BR.bossOf(this.ch, this.diff); }
+    get bossId() { return BR.bossOf(this.ch, this.board); }
     get tier() { return this.ch % 5 + this.lap * 3; }
     get hpMul() { return BR.TUNE.hp[this.ch % 5] * Math.pow(2.4, this.lap) * this.mode.hp; }
     get bulSpd() { return (BR.TUNE.spd + Math.min(this.tier, 12) * BR.TUNE.spdUp) * this.mode.bullet; }
@@ -226,7 +226,7 @@
       this.addScore(2500 * (1 + this.tier * .5), b.x, b.y); this.bul.forEach(q => this.items.push(this.mkItem('coin', q.x, q.y))); this.bul.length = 0;
       this.mobs.forEach(m => { if (!m.gone) { m.gone = true; this.emit('kill', { x: m.x, y: m.y, type: m.type }); } });
       for (let i = 0; i < 14; i++) this.items.push(this.mkItem('coin', b.x + this.r(-130, 130), b.y + this.r(-90, 90), { pull: 1 }));
-      const win = b.final && !this.won;
+      const win = b.final && !this.won && !this.endless;
       if (win) this.won = true; else this.items.push(this.mkItem('gift', b.x, b.y, { pull: .4 }));
       this.emit('bossdown', { x: b.x, y: b.y, id: b.id, win });
       if (win) this.emit('win', {});
@@ -439,7 +439,6 @@
       this.treeT -= dt; if (this.treeT <= 0 && left > 3) { this.treeT = this.r(7, 10) - Math.min(2.5, this.tier * .4); this.treeRow(); }
       if (c.fall === 'snow') { this.ballT -= dt; if (this.ballT <= 0 && left > 3) { this.ballT = this.r(9, 13); this.rollBalls((this.tier > 2 ? 2 : 1) + (this.ch > 0 && this.mode.extra || 0)); } }
     }
-    goEndless() { this.endless = true; this.p.inv = 2; this.items.push(this.mkItem('gift', W / 2, this.H * .3)); }
   }
   BR.Run = Run;
 })(typeof window !== 'undefined' ? window : globalThis);

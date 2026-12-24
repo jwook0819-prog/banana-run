@@ -24,8 +24,7 @@ function play(skill, opt, maxT) {
   while (!R.dead && R.t < maxT) {
     if (R.lucky) { R.closeLucky(); continue; }
     if (R.choosing) { const pref = ['multi', 'dmg', 'rate', 'buddy', 'heart', 'guard', 'bell', 'pierce', 'homing', 'pop', 'fever', 'magnet', 'purse']; const i = skill === 'novice' ? Math.floor(rand() * R.choosing.length) : R.choosing.map((k, i) => [k.startsWith('evo_') ? -1 : pref.indexOf(k), i]).sort((a, b) => a[0] - b[0])[0][1]; picks.push(R.choosing[i]); R.choose(i); continue; }
-    if (R.won && !opt.endless) break;
-    if (R.won && !R.endless) R.goEndless();
+    if (R.won) break;
     think -= 1 / 60;
     if (think <= 0) {
       think = S.react * .7 + .03; const p = R.p; let best = 1e9, bx = p.x, by = p.y;

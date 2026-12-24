@@ -2,7 +2,7 @@
 'use strict';
 (function (g) {
   const BR = g.BR = g.BR || {};
-  BR.VERSION = '3.1.0';
+  BR.VERSION = '3.2.0';
 
   BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
   BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
@@ -45,14 +45,16 @@
     spring: { art: 'boss_spring', size: 340, r: 108, col: '#ff8fc8', moves: ['spiral', 'fan', 'ring', 'summon'] },
     summer: { art: 'boss_summer', size: 350, r: 118, col: '#ff7a5c', moves: ['wall', 'aimed', 'fan', 'charge'] },
     autumn: { art: 'boss_autumn', size: 340, r: 114, col: '#ffa53d', moves: ['ring', 'aimed', 'summon', 'spiral'] },
-    /* 최종보스: 화면 폭을 넘는 크기. 난이도마다 다르다 */
-    titan: { art: 'boss_titan', size: 800, r: 215, col: '#8fd4ff', moves: ['fan', 'beam', 'roll', 'rain', 'ring', 'summon'] },
-    dragon: { art: 'boss_dragon', size: 860, r: 220, col: '#6fe0ff', moves: ['rain', 'claw', 'spiral', 'aimed', 'beam', 'wall', 'summon'] },
-    krampus: { art: 'boss_krampus', size: 900, r: 225, col: '#ff4d6a', moves: ['claw', 'spiral', 'beam', 'ring', 'rain', 'wall', 'aimed', 'roll'] }
+    /* 최종보스: 화면 폭을 넘는 크기. 난이도마다 다르다. oy = 얼굴이 체력바 아래로 오게 그림만 내리는 값 */
+    titan: { art: 'boss_titan', size: 800, oy: 180, r: 215, col: '#8fd4ff', moves: ['fan', 'beam', 'roll', 'rain', 'ring', 'summon'] },
+    dragon: { art: 'boss_dragon', size: 860, oy: 105, r: 220, col: '#6fe0ff', moves: ['rain', 'claw', 'spiral', 'aimed', 'beam', 'wall', 'summon'] },
+    krampus: { art: 'boss_krampus', size: 900, oy: 165, r: 225, col: '#ff4d6a', moves: ['claw', 'spiral', 'beam', 'ring', 'rain', 'wall', 'aimed', 'roll'] }
   };
 
   BR.FINAL = { easy: 'titan', normal: 'dragon', hard: 'krampus' };
-  BR.bossOf = (ch, diff) => { const b = BR.CHAPTERS[ch % 5].boss; return b === 'final' ? BR.FINAL[diff] : b; };
+  BR.BOARDS = BR.DIFFS.concat('endless');   // 랭킹 게시판. endless는 어려움을 깨야 열린다
+  /* 무한 모드는 한 바퀴마다 최종보스가 바뀐다 */
+  BR.bossOf = (ch, diff) => { if (diff === 'endless') diff = BR.DIFFS[Math.floor(ch / 5) % 3]; const b = BR.CHAPTERS[ch % 5].boss; return b === 'final' ? BR.FINAL[diff] : b; };
 
   /* 강화 카드: max 단계까지. w = 나올 확률 비중 */
   BR.UPS = {

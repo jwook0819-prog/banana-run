@@ -21,7 +21,7 @@
     const vol = (v, d) => typeof v === 'number' && isFinite(v) ? BR.clamp(v, 0, 1) : d;
     return {
       v: 2, coins: int(o.coins, 0, 0, BIG), best: int(o.best, 0, 0, BIG), bestTime: int(o.bestTime, 0, 0, 86400), bestCh: int(o.bestCh, 0, 0, 9999),
-      own, char: ch, clearLv, story: int(o.story, 0, 0, 1), bond: bonds(o, own, ch), shop, stats, nick: typeof o.nick === 'string' ? o.nick.slice(0, 12) : '', dud: int(o.dud, 0, 0, 99), evos: Array.isArray(o.evos) ? Object.keys(BR.EVOS).filter(k => o.evos.includes(k)) : [],
+      own, char: ch, clearLv, bests: BR.BOARDS.reduce((m, k) => (m[k] = int(obj(o.bests)[k], 0, 0, BIG), m), {}), story: int(o.story, 0, 0, 1), bond: bonds(o, own, ch), shop, stats, nick: typeof o.nick === 'string' ? o.nick.slice(0, 12) : '', dud: int(o.dud, 0, 0, 99), evos: Array.isArray(o.evos) ? Object.keys(BR.EVOS).filter(k => o.evos.includes(k)) : [],
       daily: { day: typeof obj(o.daily).day === 'string' ? o.daily.day : '', best: int(obj(o.daily).best, 0, 0, BIG) }, ach: Array.isArray(o.ach) ? o.ach.filter(id => BR.ACH.some(a => a.id === id)) : [],
       cal: { n: int(cal.n, 0, 0, BIG), day: typeof cal.day === 'string' ? cal.day : '' },
       mis: validMissions(o.mis), misLv: int(o.misLv, 0, 0, 999), learned: int(o.learned, 0, 0, 1),

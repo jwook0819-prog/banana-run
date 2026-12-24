@@ -33,6 +33,20 @@
   /* 버튼은 data-a="이름:값" 으로 연결한다 */
   scr.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [k, v] = b.dataset.a.split(':'); BR.snd.unlock(); if (act[k]) act[k](v, b); });
   function show(name, html, a, onBack) { cur = name; act = a || {}; back = onBack || null; scr.innerHTML = html; const f = scr.querySelector('[autofocus],.main,.card'); if (f && UI.keys) f.focus(); }
+  const rows = s => esc(s).split('|').map(x => '<span class="ln">' + x + '</span>').join('');
+  /* 모든 글자는 한 줄. 상자보다 길면 들어갈 때까지 글자 크기를 줄인다 */
+  function fitText(root) {
+    root.querySelectorAll('[data-fit]').forEach(e => { e.style.fontSize = ''; delete e.dataset.fit; });
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = []; while (w.nextNode()) if (w.currentNode.data.trim() && !w.currentNode.parentElement.closest('.logo,input,details:not([open]) .ups')) list.push(w.currentNode);
+    const r = document.createRange();
+    for (const n of list) for (let pass = 0; pass < 3; pass++) {
+      r.selectNodeContents(n); const q = r.getBoundingClientRect(); if (!q.width) break; let L = -1e9, R = 1e9;
+      for (let e = n.parentElement; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display !== 'inline' && cs.display !== 'contents') { const b = e.getBoundingClientRect(), k = e.offsetWidth ? b.width / e.offsetWidth : 1; L = Math.max(L, b.left + (parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth)) * k); R = Math.min(R, b.right - (parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth)) * k); } if (e === root) break; }
+      const over = Math.max(0, L - q.left) + Math.max(0, q.right - R); if (over < 1) break; const p = n.parentElement; p.style.fontSize = parseFloat(getComputedStyle(p).fontSize) * Math.max(.45, (q.width - over) / q.width * .985) + 'px'; p.dataset.fit = 1;
+    }
+  }
+  const FIT = ['#screen', '#toast', '#banner', '#hint'].map($), refit = () => FIT.forEach(fitText);
+  FIT.forEach(e => new MutationObserver(() => fitText(e)).observe(e, { childList: true, subtree: true, characterData: true })); addEventListener('resize', () => setTimeout(refit, 0)); if (document.fonts) document.fonts.ready.then(refit);
   const hide = () => { cur = ''; act = {}; back = null; scr.innerHTML = ''; };
   const sheet = (title, body, right) => '<div class="dim' + (BR.main && BR.main.R ? '' : ' menu') + '"><section class="sheet" role="dialog" aria-label="' + title + '"><header><h2>' + title + '</h2>' + (right || '') + '<button class="x" data-a="close" aria-label="' + t('close') + '">' + X + '</button></header><div class="body">' + body + '</div></section></div>';
   const purse = () => '<div class="purse">' + coin + '<span>' + fmt(D().coins) + '</span></div>';
@@ -49,20 +63,20 @@
   /* ---------- 만남: 캐릭터가 먼저 인사하고 이름을 받는다 ---------- */
   function meet(i, rename) {
     const d = D(), b = d.bond[i], first = !b.met, fresh = first && d.stats.runs === 0, nm = BR.names(i);
-    show('meet', '<div class="dim menu meet"><div class="bubble">' + (rename ? t('nameIt') : b.runs > 0 ? t('meetOld', { n: fmt(b.runs) }) : esc(BR.line(i, 'meet'))) + '</div><img class="big-c" src="' + I(BR.CHARS[i].art + '_front') + '" alt=""><section class="sheet"><div class="body"><div class="nick"><label for="cname">' + t('nick0') + '</label><input id="cname" type="text" maxlength="8" autocomplete="off" value="' + esc(b.name) + '" placeholder="' + nm[0] + '"></div><div class="chips">' + nm.map((n, k) => '<button data-a="chip:' + k + '">' + n + '</button>').join('') + '</div><button class="btn main wide" data-a="named">' + t(fresh ? 'nameGo' : 'nameOk') + '</button><p class="muted center">' + t('nameHint') + '</p></div></section></div>', {
+    show('meet', '<div class="dim menu meet"><div class="bubble">' + (rename ? t('nameIt') : b.runs > 0 ? rows(t('meetOld', { n: fmt(b.runs) })) : rows(BR.line(i, 'meet'))) + '</div><img class="big-c" src="' + I(BR.CHARS[i].art + '_front') + '" alt=""><section class="sheet"><div class="body"><div class="nick"><label for="cname">' + t('nick0') + '</label><input id="cname" type="text" maxlength="8" autocomplete="off" value="' + esc(b.name) + '" placeholder="' + nm[0] + '"></div><div class="chips">' + nm.map((n, k) => '<button data-a="chip:' + k + '">' + n + '</button>').join('') + '</div><button class="btn main wide" data-a="named">' + t(fresh ? 'nameGo' : 'nameOk') + '</button><p class="muted center">' + t('nameHint') + '</p></div></section></div>', {
       chip: k => { scr.querySelector('#cname').value = nm[k]; click(); },
       named: () => { const v = scr.querySelector('#cname').value.replace(/\s+/g, ' ').trim().slice(0, 8) || nm[0]; BR.save.meet(i, v); click('bondup'); toast(BR.line(i, 'named')); greet = ''; if (fresh) { title(); difficulty(); } else if (rename) together(); else title(); }
-    }, rename ? together : null);
+    }, rename ? () => together() : null);
   }
+  const tabBar = (l, on) => '<div class="seg tabs">' + l.map(x => '<button data-a="tab:' + x[0] + '" aria-pressed="' + (x[0] === on) + '">' + t(x[1]) + '</button>').join('') + '</div>';
   /* ---------- 함께한 기록: 정, 꾸미기, 속마음, 추억 ---------- */
-  function together() {
+  function together(tab) {
+    tab = tab || 'wear';
     const d = D(), i = d.char, b = d.bond[i], lv = BR.bondLv(b.xp), G = BR.BOND.gifts, N = BR.BOND.need;
     const rack = (kind, pre) => '<h3>' + t(kind) + '</h3><div class="rack"><button data-a="wear:' + kind + '=" aria-pressed="' + !b.wear[kind] + '"><em>' + t('none') + '</em></button>' + Object.keys(G).filter(l => G[l][kind]).map(l => { const id = G[l][kind], ok = lv >= l; return '<button data-a="wear:' + kind + '=' + id + '" aria-pressed="' + (b.wear[kind] === id) + '"' + (ok ? '' : ' class="lock" disabled') + '>' + giftIcon(kind, id) + '<em>' + (ok ? t(pre + id) : t('bondLv', { n: l })) + '</em></button>'; }).join('') + '</div>';
     show('together', sheet(t('together'), '<div class="tg"><img src="' + I(BR.CHARS[i].art + '_front') + '" alt=""><div><h2>' + esc(BR.nameOf(i)) + '<button class="pen" data-a="rename" aria-label="' + t('rename') + '">' + ICON.pen + '</button></h2><small>' + t('c_' + BR.CHARS[i].id) + '</small><div class="heartbar"><img src="' + I('item_heart') + '" alt=""><b>' + lv + '</b><span><i style="width:' + bondBar(b.xp) + '%"></i></span></div><small>' + (lv >= 10 ? t('bondMax') : t('bondNext', { n: N[lv] - b.xp })) + '</small></div></div><p class="muted center">' + t('bondSub') + '</p>' +
-      '<div class="grid">' + [['tg_days', fmt(b.days)], ['tg_runs', fmt(b.runs)], ['tg_best', fmt(b.best)]].map(x => '<div' + (x[1].length > 7 ? ' class="long"' : '') + '><small>' + t(x[0]) + '</small>' + x[1] + '</div>').join('') + '</div>' + rack('trail', 'tr_') + rack('pet', 'pt_') +
-      '<h3>' + t('story') + '</h3>' + [1, 2, 3].map(s => { const l = BR.bondAt('story', s); return '<div class="secret' + (lv >= l ? '' : ' lock') + '">' + (lv >= l ? esc(BR.line(i, 's' + s)) : t('storyLock', { n: l })) + '</div>'; }).join('') +
-      '<h3>' + t('memo') + '</h3>' + b.log.map(x => '<div class="memo"><small>' + x[1].split('-').join('.') + '</small>' + t('lg_' + x[0]) + '</div>').join('')), Object.assign(closeTo(title), {
-      rename: () => { click(); meet(i, true); }, wear: v => { const [k, id] = v.split('='); b.wear[k] = id; BR.save.write(); click('poke'); const y = scr.querySelector('.body').scrollTop; together(); scr.querySelector('.body').scrollTop = y; }
+      '<div class="grid">' + [['tg_days', fmt(b.days)], ['tg_runs', fmt(b.runs)], ['tg_best', fmt(b.best)]].map(x => '<div' + (x[1].length > 7 ? ' class="long"' : '') + '><small>' + t(x[0]) + '</small>' + x[1] + '</div>').join('') + '</div>' + tabBar([['wear', 'tabWear'], ['story', 'story'], ['memo', 'tabMemo']], tab) + (tab === 'wear' ? rack('trail', 'tr_') + rack('pet', 'pt_') : tab === 'story' ? [1, 2, 3].map(s => { const l = BR.bondAt('story', s); return '<div class="secret' + (lv >= l ? '' : ' lock') + '">' + (lv >= l ? rows(BR.line(i, 's' + s)) : t('storyLock', { n: l })) + '</div>'; }).join('') : b.log.map(x => '<div class="memo"><small>' + x[1].split('-').join('.') + '</small>' + t('lg_' + x[0]) + '</div>').join(''))), Object.assign(closeTo(title), {
+      tab: k => { click(); together(k); }, rename: () => { click(); meet(i, true); }, wear: v => { const [k, id] = v.split('='); b.wear[k] = id; BR.save.write(); click('poke'); const y = scr.querySelector('.body').scrollTop; together('wear'); scr.querySelector('.body').scrollTop = y; }
     }), title);
   }
   /* 능력치: b 캐릭터 기본, s 공방 강화가 더한 몫, max 막대 끝(가장 센 캐릭터 + 공방 최대) */
@@ -78,7 +92,7 @@
   }
   /* ---------- 이야기 ---------- */
   function tale(pages, done) {
-    let n = 0; const draw = () => { const p = pages[n], last = n === pages.length - 1; show('tale', '<div class="dim menu tale"><div class="scene s' + p.art.length + '">' + p.art.map(a => '<img src="' + I(a) + '" alt="">').join('') + '</div><div class="talk"><p>' + t(p.k) + '</p><div class="dots">' + pages.map((_, i) => '<i class="' + (i === n ? 'on' : '') + '"></i>').join('') + '</div></div><button class="btn main wide" data-a="next">' + t('next') + '</button>' + (last ? '' : '<button class="link" data-a="skip">' + t('skip') + '</button>') + '</div>', { next: () => { click(); if (last) done(); else { n++; draw(); } }, skip: () => { click('uiback'); done(); } }); }; draw();
+    let n = 0; const draw = () => { const p = pages[n], last = n === pages.length - 1; show('tale', '<div class="dim menu tale"><div class="scene s' + p.art.length + '">' + p.art.map(a => '<img src="' + I(a) + '" alt="">').join('') + '</div><div class="talk"><p>' + rows(t(p.k)) + '</p><div class="dots">' + pages.map((_, i) => '<i class="' + (i === n ? 'on' : '') + '"></i>').join('') + '</div></div><button class="btn main wide" data-a="next">' + t('next') + '</button>' + (last ? '' : '<button class="link" data-a="skip">' + t('skip') + '</button>') + '</div>', { next: () => { click(); if (last) done(); else { n++; draw(); } }, skip: () => { click('uiback'); done(); } }); }; draw();
   }
   const heroes = () => BR.CHARS.map(c => c.art + '_front');
   const intro = done => tale([{ k: 'st_1', art: [heroes()[1], 'tree_danger', heroes()[2]] }, { k: 'st_2', art: ['item_gift', 'boss_snowman_king', 'item_star'] }, { k: 'st_3', art: [BR.CHARS[D().char].art + '_front'] }], done);
@@ -87,8 +101,28 @@
   function bindWho(i, own, swipe) {
     const w = scr.querySelector('.who'); let x0 = null;
     const say = s => { const o = w.querySelector('.bubble'); o && o.remove(); const q = document.createElement('div'); q.className = 'bubble pop'; q.textContent = s; w.append(q); };
-    const poke = () => { if (!own) return; BR.snd.unlock(); BR.snd.play('poke'); say(BR.line(i, 'poke' + (pokeN++ % 3 + 1))); const m = w.querySelector('img'); m.classList.remove('boing'); void m.offsetWidth; m.classList.add('boing'); for (let k = 0; k < 4; k++) { const h = new Image(); h.src = I('item_heart'); h.className = 'fl'; h.style.left = 25 + k * 15 + '%'; h.style.animationDelay = k * .08 + 's'; w.append(h); setTimeout(() => h.remove(), 1300); } };
+    const poke = () => { if (!own) return; BR.snd.unlock(); BR.snd.play('poke'); say(BR.line(i, 'poke' + (pokeN++ % 3 + 1))); const m = w.querySelector('.dc'); m.classList.remove('boing'); void m.offsetWidth; m.classList.add('boing'); for (let k = 0; k < 4; k++) { const h = new Image(); h.src = I('item_heart'); h.className = 'fl'; h.style.left = 25 + k * 15 + '%'; h.style.animationDelay = k * .08 + 's'; w.append(h); setTimeout(() => h.remove(), 1300); } };
     w.onpointerdown = e => { if (e.target.closest('button')) return; x0 = e.clientX; try { w.setPointerCapture(e.pointerId); } catch (err) {} }; w.onpointerup = e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (swipe && Math.abs(dx) >= 24) return swipe(dx > 0 ? -1 : 1); poke(); }; return say;
+  }
+  /* ---------- 춤: 그림을 가로로 잘게 나눠 몸을 휘게 한다. 캐릭터마다 안무가 다르다 ---------- */
+  const DANCE = {   // b = 박자. x 좌우, hop 뛰기, bend 허리, sway 상체, sq 납작해짐, rot 기울기, turn 돌기(가로 배율)
+    santa: b => { const s = Math.sin(b * Math.PI), q = Math.abs(Math.sin(b * Math.PI)); return { x: s * 38, hop: q * 26, bend: -s * 34, sway: s * 30, sq: 1 - (1 - q) * .07, rot: s * .07 }; },
+    rudolph: b => { const p = b % 4, up = Math.abs(Math.sin(b * Math.PI * 2)), s = Math.sin(b * Math.PI); return { x: Math.sin(b * Math.PI / 2) * 24, hop: up * (p > 3 ? 62 : 16), bend: Math.sin(b * Math.PI * 4) * 15, sway: s * 20, sq: 1 - (1 - up) * .08, rot: s * .1 }; },
+    mint: b => { const p = b % 8, s = Math.sin(b * Math.PI / 2); return { x: s * 62, hop: 0, bend: Math.cos(b * Math.PI) * 26, sway: -s * 46, sq: 1 - Math.abs(Math.sin(b * Math.PI)) * .05, rot: -s * .09, turn: p > 6 ? Math.cos((p - 6) * Math.PI) : 1 }; },
+    gold: b => { const p = b % 8, s = Math.sin(b * Math.PI), sp = p > 5 && p < 7; return { x: s * 22, hop: sp ? Math.sin((p - 5) / 2 * Math.PI) * 74 : Math.abs(s) * 10, bend: Math.sin(b * Math.PI) * 48, sway: Math.cos(b * Math.PI) * 34, sq: 1 - Math.abs(Math.cos(b * Math.PI)) * .06, rot: Math.cos(b * Math.PI) * .06, turn: sp ? Math.cos((p - 5) * Math.PI * 2) : 1 }; }
+  };
+  const danceHtml = i => '<canvas class="dc" width="640" height="640" role="img" aria-label="' + t('c_' + BR.CHARS[i].id) + '" data-c="' + i + '"></canvas>';
+  let slowDance = false; try { slowDance = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  function dance() {
+    const cv = scr.querySelector('.dc'); if (!cv) return; const c = BR.CHARS[+cv.dataset.c], x = cv.getContext('2d'), im = new Image(), N = 64, S = 480, foot = 585, NC = ['#ff5a7a', '#ffd23d', '#38d978', '#4aa8ff']; im.src = I(c.art + '_front');
+    const draw = ms => {
+      if (!cv.isConnected) return; requestAnimationFrame(draw); if (!im.complete || !im.naturalWidth) return; const b = ms / 1000 * (slowDance ? .5 : 1.43), d = DANCE[c.id](b), turn = d.turn == null ? 1 : d.turn, k = im.naturalWidth / S;
+      x.clearRect(0, 0, 640, 640); x.fillStyle = 'rgba(30,40,110,.32)'; x.beginPath(); x.ellipse(320 + d.x * .8, foot + 8, 120 - d.hop * .7, 19 - d.hop * .1, 0, 0, 7); x.fill();
+      for (let q = 0; q < 4; q++) { const u = (b * .28 + q * .25) % 1, nx = q % 2 ? 560 : 80, ny = 470 - u * 360; x.save(); x.translate(nx + Math.sin(u * 9 + q) * 24, ny); x.rotate(Math.sin(u * 7) * .3); x.globalAlpha = Math.sin(u * Math.PI); x.fillStyle = x.strokeStyle = NC[q]; x.lineWidth = 7; x.beginPath(); x.ellipse(-8, 18, 13, 10, -.4, 0, 7); x.fill(); x.beginPath(); x.moveTo(3, 16); x.lineTo(3, -24); x.quadraticCurveTo(22, -18, 20, -2); x.stroke(); x.restore(); }
+      x.save(); x.translate(320 + d.x, foot - d.hop); x.rotate(d.rot || 0);
+      for (let n = 0; n < N; n++) { const h = 1 - n / N, dx = d.sway * h * h + d.bend * Math.sin(h * Math.PI), w = S * turn * (1 + (1 - d.sq) * .8); x.save(); x.translate(dx, -h * S * d.sq); x.scale(w < 0 ? -1 : 1, 1); x.drawImage(im, 0, n / N * S * k, S * k, S / N * k, -Math.abs(w) / 2, 0, Math.abs(w), S / N * d.sq + 1); x.restore(); }
+      x.restore();
+    }; requestAnimationFrame(draw);
   }
   const heartBar = b => '<button class="heartbar" data-a="together" aria-label="' + t('together') + '"><img src="' + I('item_heart') + '" alt=""><b>' + BR.bondLv(b.xp) + '</b><span><i style="width:' + bondBar(b.xp) + '%"></i></span></button>';
   /* ---------- 홈: 지금 고른 캐릭터 하나가 주인공 ---------- */
@@ -97,27 +131,27 @@
     if (!d.story) return intro(() => { d.story = 1; BR.save.write(); title(); });
     if (!b.met) return meet(i);
     show('title', '<div id="title" class="home ' + (runs < 1 ? 'n0 n1' : runs < 2 ? 'n1' : '') + '"><i class="hill"></i><div class="t-top"><div class="t-l">' + purse() + (d.best ? '<div class="purse">' + ICON.trophy + '<span>' + fmt(d.best) + '</span></div>' : '') + '</div><nav><button class="round" data-a="mute" aria-label="' + t('mute') + '">' + SPK(d.set.mute) + '</button><button class="round" data-a="settings" aria-label="' + t('settings') + '">' + GEAR + '</button></nav></div>' +
-      '<h1 class="logo"><span>' + t('logo1') + '</span><em>' + t('logo2') + '</em></h1><div class="t-main"><div class="who hop"><img src="' + I(BR.CHARS[i].art + '_front') + '" alt="' + t('c_' + BR.CHARS[i].id) + '" draggable="false"></div><div class="plate"><b>' + esc(BR.nameOf(i)) + '</b>' + heartBar(b) + '</div>' +
+      '<h1 class="logo"><span>' + t('logo1') + '</span><em>' + t('logo2') + '</em></h1><div class="t-main"><div class="who hop">' + danceHtml(i) + '</div><div class="plate"><b>' + esc(BR.nameOf(i)) + '</b>' + heartBar(b) + '</div>' +
       '<div class="t-bot"><button class="btn main" data-a="play">' + t('play') + '</button><button class="btn gold daily" data-a="daily">' + ICON.mission + '<span>' + t('daily') + '<small>' + t('y_' + BR.dailyMod(day()).id) + (d.daily.day === day() && d.daily.best ? ' · ' + t('dailyBest', { n: fmt(d.daily.best) }) : '') + '</small></span></button><div class="t-menu">' +
       '<button data-a="chars" class="' + (BR.CHARS.some((c, n) => !d.own[n] && d.coins >= c.cost) ? 'dot' : '') + '"><img src="' + I(BR.CHARS[i].art + '_front') + '" alt="">' + t('chars') + '</button><button data-a="shop" class="' + (canShop() ? 'dot' : '') + '">' + ICON.shop + t('shop') + '</button><button data-a="missions" class="' + (BR.save.misReady() ? 'dot' : '') + '">' + ICON.mission + t('missions') + '</button>' +
       '<button data-a="calendar" class="' + (BR.save.canClaim() ? 'dot' : '') + '"><img src="' + I('item_gift') + '" alt="">' + t('calendar') + '</button><button data-a="rank">' + ICON.trophy + t('rankS') + '</button></div></div></div></div>', {
-      play: () => { click(); difficulty(); }, daily: () => { click(); toast(t('dailyNote')); BR.main.play(0, true); }, rank: () => { click(); ranking('all'); }, mute: () => { d.set.mute = !d.set.mute; BR.save.write(); BR.snd.apply(); title(); click(); }, settings: () => { click(); settings(title); },
+      play: () => { click(); difficulty(); }, daily: () => { click(); toast(t('dailyNote')); BR.main.play(0, 'daily'); }, rank: () => { click(); ranking(); }, mute: () => { d.set.mute = !d.set.mute; BR.save.write(); BR.snd.apply(); title(); click(); }, settings: () => { click(); settings(title); },
       chars: () => { click(); chars(); }, shop: () => { click(); shop(title); }, missions: () => { click(); missions(); }, calendar: () => { click('door'); calendar(); }, together: () => { click(); together(); }
     });
-    const say = bindWho(i, true); if (greet) { say(BR.line(i, greet === 'after' ? 'after' : away >= 3 ? 'miss' : away >= 1 ? 'day' : 'hi')); greet = ''; }
+    dance(); const say = bindWho(i, true); if (greet) { say(BR.line(i, greet === 'after' ? 'after' : away >= 3 ? 'miss' : away >= 1 ? 'day' : 'hi')); greet = ''; }
   }
   /* ---------- 난이도 선택: 앞 난이도를 깨야 다음이 열린다 ---------- */
   function difficulty() {
     const d = D(), lv = d.clearLv;
-    show('diff', sheet(t('pickDiff'), '<div class="diffs">' + BR.DIFFS.map((k, n) => { const lock = n > lv, m = BR.MODES[k], f = BR.FINAL[k]; return '<button class="df ' + k + (lock ? ' lock' : '') + (n === Math.min(2, lv) ? ' card on' : '') + '" data-a="go:' + n + '"><span class="pic"><img src="' + I(BR.BOSSES[f].art) + '" alt="">' + (lock ? ICON.lock : '') + '</span><span class="g"><b>' + t(k) + (n < lv ? '<u>' + t('cleared') + '</u>' : '') + '</b><small>' + (lock ? t('lockBy', { n: t(BR.DIFFS[n - 1]) }) : t('df_' + k)) + '</small><small class="fb">' + (lock ? '' : t('finalIs', { n: t('boss_' + f) }) + ' · ' + t('scoreX', { n: m.score })) + '</small></span></button>'; }).join('') + '</div>'), Object.assign(closeTo(title), {
-      go: n => { if (n > lv) { click('deny'); return toast(t('lockBy', { n: t(BR.DIFFS[n - 1]) })); } d.set.diff = BR.DIFFS[n]; BR.save.write(); click(); BR.main.play(); }
+    show('diff', sheet(t('pickDiff'), '<div class="diffs">' + BR.DIFFS.map((k, n) => { const lock = n > lv, m = BR.MODES[k], f = BR.FINAL[k]; return '<button class="df ' + k + (lock ? ' lock' : '') + (n === Math.min(2, lv) ? ' card on' : '') + '" data-a="go:' + n + '"><span class="pic"><img src="' + I(BR.BOSSES[f].art) + '" alt="">' + (lock ? ICON.lock : '') + '</span><span class="g"><b>' + t(k) + (n < lv ? '<u>' + t('cleared') + '</u>' : '') + '</b><small>' + (lock ? t('lockBy', { n: t(BR.DIFFS[n - 1]) }) : t('df_' + k)) + '</small><small class="fb">' + (lock ? '' : t('finalIs', { n: t('boss_' + f) }) + ' · ' + t('scoreX', { n: m.score })) + '</small></span></button>'; }).join('') + '<button class="df endless' + (lv > 2 ? ' card on' : ' lock') + '" data-a="endless"><span class="pic">' + ICON.trophy + (lv > 2 ? '' : ICON.lock) + '</span><span class="g"><b>' + t('endless') + '</b><small>' + (lv > 2 ? t('df_endless') : t('lockBy', { n: t('hard') })) + '</small></span></button></div>'), Object.assign(closeTo(title), {
+      endless: () => { if (lv < 3) { click('deny'); return toast(t('lockBy', { n: t('hard') })); } click(); BR.main.play(0, 'endless'); }, go: n => { if (n > lv) { click('deny'); return toast(t('lockBy', { n: t(BR.DIFFS[n - 1]) })); } d.set.diff = BR.DIFFS[n]; BR.save.write(); click(); BR.main.play(); }
     }), title);
   }
   /* ---------- 캐릭터 선택: 능력치를 비교하고 고르거나 해금한다 ---------- */
   function chars() {
     const d = D(), i = look == null ? d.char : look, c = BR.CHARS[i], own = d.own[i], st = statsOf(i), mine = statsOf(d.char), hop = bars.i !== i, me = i === d.char, N = BR.CHARS.length;
     const cmp = (a, b) => me ? '' : (x => x > .001 ? '<u class="up">▲</u>' : x < -.001 ? '<u class="dn">▼</u>' : '')((a.cmp == null ? a.v : a.cmp) - (b.cmp == null ? b.v : b.cmp));
-    show('chars', '<div id="title" class="sel"><i class="hill"></i><div class="t-top"><button class="round back" data-a="close" aria-label="' + t('home2') + '"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="#e8304a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>' + t('pickHero') + '</h2>' + purse() + '</div><div class="t-main"><div class="stagebox"><div class="who' + (own ? '' : ' lock') + (hop ? ' hop' : '') + '"><img src="' + I(c.art + '_front') + '" alt="' + t('c_' + c.id) + '" draggable="false">' + (own ? heartBar(d.bond[i]) : '') + '</div>' +
+    show('chars', '<div id="title" class="sel"><i class="hill"></i><div class="t-top"><button class="round back" data-a="close" aria-label="' + t('home2') + '"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="#e8304a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>' + t('pickHero') + '</h2>' + purse() + '</div><div class="t-main"><div class="stagebox"><div class="who' + (own ? '' : ' lock') + (hop ? ' hop' : '') + '">' + danceHtml(i) + (own ? heartBar(d.bond[i]) : '') + '</div>' +
       '<div class="stat"><h2>' + (own ? esc(BR.nameOf(i)) : t('c_' + c.id)) + '</h2><p>' + t('cd_' + c.id) + '</p>' + st.map((x, n) => '<div class="sb"><b>' + t('st_' + x.k) + '</b><span><i style="background:' + x.col + '"></i><i class="plus"></i>' + (x.x ? '<i class="shd"></i>' : '') + '</span><em>' + cmp(x, mine[n]) + x.v + (x.tail || '') + '</em></div>').join('') + '<div class="fv">' + ICON.rate + t('feverSkill', { n: '' }) + '<b>' + t('fv_' + c.fever) + '</b></div>' + (own ? '<button class="btn gold up' + (canShop() ? ' dot' : '') + '" data-a="shop">' + ICON.shop + t('boost') + '</button>' : '') + '</div></div>' +
       '<div class="cast">' + BR.CHARS.map((q, n) => '<button data-a="look:' + n + '" class="' + (d.own[n] ? '' : 'lock') + (n === d.char ? ' mine' : '') + (!d.own[n] && d.coins >= q.cost ? ' dot' : '') + '" aria-pressed="' + (n === i) + '" aria-label="' + t('c_' + q.id) + '"><img src="' + I(q.art + '_front') + '" alt="">' + (d.own[n] ? '' : '<small>' + coin + fmt(q.cost) + '</small>') + '</button>').join('') + '</div>' +
       (own ? '<button class="btn wide ' + (me ? 'green' : 'main') + '" data-a="choose">' + t(me ? 'chosen' : 'choose') + '</button>' : '<button class="btn gold wide buy" data-a="buy"><s style="width:' + Math.min(100, d.coins / c.cost * 100) + '%"></s>' + coin + '<span>' + (d.coins >= c.cost ? t('unlock', { n: fmt(c.cost) }) : fmt(d.coins) + ' / ' + fmt(c.cost)) + '</span></button>') + '</div></div>', Object.assign(closeTo(title), {
@@ -127,14 +161,14 @@
     /* 막대는 직전 값에서 새 값으로 움직인다 */
     const el = [...scr.querySelectorAll('.sb span')], set = w => el.forEach((e, n) => [...e.children].forEach((q, m) => { q.style.width = ((w[n] || [])[m] || 0) + '%'; })), to = st.map(x => [x.b, x.s, x.x || 0].map(v => v / x.max * 100));
     set(bars.w || []); bars = { i, w: to }; requestAnimationFrame(() => requestAnimationFrame(() => set(to))); setTimeout(() => { if (cur === 'chars' && el[0] && el[0].isConnected) set(to); }, 120);
-    bindWho(i, own && !!d.bond[i].met, dir => { look = (i + dir + N) % N; click(); chars(); });
+    dance(); bindWho(i, own && !!d.bond[i].met, dir => { look = (i + dir + N) % N; click(); chars(); });
   }
   const day = () => BR.rank.utcDay();
   /* ---------- 세계 랭킹 ---------- */
   let rkReq = 0;
   function ranking(kind) {
-    const n = ++rkReq, d = D(), body = h => { const b = scr.querySelector('#rkBody'); if (b && n === rkReq) b.innerHTML = h; };
-    show('rank', sheet(t('rank'), '<div class="nick"><label for="nick">' + t('nick') + '</label><input id="nick" type="text" maxlength="12" autocomplete="off" value="' + esc(d.nick) + '"><button class="btn green" data-a="nick">' + t('save') + '</button></div><div class="seg tabs">' + ['all', 'week', 'day'].map(k => '<button data-a="tab:' + k + '" aria-pressed="' + (k === kind) + '">' + t('rk_' + k) + '</button>').join('') + '</div><div id="rkBody" aria-live="polite"><p class="muted center pad">' + t('rankWait') + '</p></div>'), Object.assign(closeTo(title), {
+    kind = kind || BR.BOARDS[D().clearLv]; const tabs = BR.BOARDS.slice(0, D().clearLv > 2 ? 4 : 3), n = ++rkReq, d = D(), body = h => { const b = scr.querySelector('#rkBody'); if (b && n === rkReq) b.innerHTML = h; };
+    show('rank', sheet(t('rank'), '<div class="nick"><label for="nick">' + t('nick') + '</label><input id="nick" type="text" maxlength="12" autocomplete="off" value="' + esc(d.nick) + '"><button class="btn green" data-a="nick">' + t('save') + '</button></div><div class="seg tabs">' + tabs.map(k => '<button data-a="tab:' + k + '" aria-pressed="' + (k === kind) + '">' + t(k) + '</button>').join('') + '</div><div id="rkBody" aria-live="polite"><p class="muted center pad">' + t('rankWait') + '</p></div>'), Object.assign(closeTo(title), {
       tab: k => { click(); ranking(k); }, retry: () => { click(); ranking(kind); },
       nick: () => { const v = scr.querySelector('#nick').value.trim().slice(0, 12); if (!v) return click('deny'); d.nick = v; BR.save.write(); click('buy'); toast(t('saved')); if (BR.rank.on) BR.rank.rename(v).then(x => { d.nick = x; BR.save.write(); if (cur === 'rank') ranking(kind); }).catch(() => {}); }
     }), title);
@@ -146,9 +180,9 @@
     }).catch(() => body('<p class="muted center pad">' + t('rankOff') + '</p><button class="btn wide" data-a="retry">' + t('retry') + '</button>'));
   }
   /* 결과 화면의 순위 줄 */
-  function rankLine(o, daily) {
+  function rankLine(o) {
     const b = scr.querySelector('#rkLine'); if (!b) return; if (!o) { b.textContent = t('rankWait'); return; } if (o === 'off') { b.remove(); return; }
-    const x = daily ? o.day : o.all; b.className = 'rkline hot'; b.innerHTML = ICON.trophy + '<span><b>' + t(daily ? 'rankDay' : 'rankIs', { n: fmt(x.rank) }) + '</b><small>' + (x.above ? (x.above.me ? t('nBest', { n: fmt(x.above.score - o.score) }) : t('rankUp', { who: '\u2068' + esc(x.above.nickname) + '\u2069', n: fmt(x.above.score - o.score + 1) })) : t('rankTop')) + '</small></span>';
+    const x = o; b.className = 'rkline hot'; b.innerHTML = ICON.trophy + '<span><b>' + (o.kind === 'endless' ? t('rankIs', { n: fmt(x.rank) }) : t('rankIn', { m: t(o.kind), n: fmt(x.rank) })) + '</b><small>' + (x.above ? (x.above.me ? t('nBest', { n: fmt(x.above.score - o.score) }) : t('rankUp', { who: '\u2068' + esc(x.above.nickname) + '\u2069', n: fmt(x.above.score - o.score + 1) })) : t('rankTop')) + '</small></span>';
   }
   /* ---------- 행운 상자: 멈춘 결과를 하나씩 보여 준다 ---------- */
   function lucky(L, done) {
@@ -183,12 +217,17 @@
   }
   const misHtml = (m, k) => { const ok = m.done >= m.n; return '<div class="mis' + (m.got ? ' got' : ok ? ' ready' : '') + '"><div class="g"><b>' + mTxt(m) + '</b><div class="bar"><i style="width:' + m.done / m.n * 100 + '%"></i></div><small>' + fmt(m.done) + ' / ' + fmt(m.n) + '</small></div>' + (m.got ? '<span class="stamp">' + t('got') + '</span>' : ok ? '<button class="btn gold" data-a="claim:' + k + '">' + coin + m.pay + ' ' + t('get') + '</button>' : '<div class="purse">' + coin + m.pay + '</div>') + '</div>'; };
   const claim = (k, b, again) => { const v = BR.save.claimMission(+k); if (!v) return; shower(b, 14); BR.snd.play('bondup'); toast(t('coins') + ' +' + v); again(); };
-  function missions() {
-    const d = D(), s = d.stats, prog = (v, n) => '<div class="bar"><i style="width:' + Math.min(100, v / n * 100) + '%"></i></div>';
-    show('missions', sheet(t('misLv', { n: d.misLv + 1 }), d.mis.map(misHtml).join('') + '<div class="chest' + (BR.save.canChest() ? ' ready' : '') + '"><img src="' + I('item_gift') + '" alt=""><div class="g"><b>' + t('chest') + '</b><small>' + t('chestSub') + '</small><div class="pips">' + d.mis.map(m => '<i class="' + (m.got ? 'on' : '') + '"></i>').join('') + '</div></div>' + (BR.save.canChest() ? '<button class="btn main" data-a="chest">' + t('openChest') + '</button>' : '<div class="purse">' + coin + BR.CHEST(d.misLv) + '</div>') + '</div>' +
-      '<h2 style="margin-top:calc(var(--u)*24)">' + t('evoDex') + ' ' + d.evos.length + '/' + Object.keys(BR.EVOS).length + '</h2>' + Object.keys(BR.EVOS).map(k => '<div class="row dex' + (d.evos.includes(k) ? '' : ' no') + '">' + evoIcon(k) + '<div class="g"><b>' + (d.evos.includes(k) ? t('e_' + k) : '? ? ?') + '</b><small>' + (d.evos.includes(k) ? t('ed_' + k) : evoNeed(k)) + '</small></div></div>').join('') +
-      '<h2 style="margin-top:calc(var(--u)*24)">' + t('ach') + ' ' + d.ach.length + '/' + BR.ACH.length + '</h2>' + BR.ACH.map(a => '<div class="row"><div class="g"><b>' + t('a_' + a.id) + '</b>' + prog(s[a.k], a.n) + '</div>' + (d.ach.includes(a.id) ? '<span class="tag">' + t('maxed') + '</span>' : '<div class="purse">' + coin + a.pay + '</div>') + '</div>').join('') +
-      '<h2 style="margin:calc(var(--u)*24) 0 0">' + t('records') + '</h2><div class="grid">' + [['r_runs', fmt(s.runs)], ['r_time', BR.fmtTime(s.time)], ['r_kills', fmt(s.kills)], ['r_bosses', fmt(s.bosses)], ['r_trees', fmt(s.trees)], ['r_clears', fmt(s.clears)]].map(x => '<div><small>' + t(x[0]) + '</small>' + x[1] + '</div>').join('') + '</div>', purse()), Object.assign(closeTo(title), { claim: (k, b) => claim(k, b, missions), chest: (_, b) => { const v = BR.save.claimChest(); if (!v) return; shower(b, 34); BR.snd.play('jackpot'); toast(t('chest') + ' +' + v); missions(); } }), title);
+  function missions(tab) {
+    tab = tab || 'mis'; const d = D(), s = d.stats, chest = BR.save.canChest();
+    const body = {
+      mis: () => d.mis.map(misHtml).join('') + '<div class="chest' + (chest ? ' ready' : '') + '"><img src="' + I('item_gift') + '" alt=""><div class="g"><b>' + t('chest') + '</b><small>' + t('chestSub') + '</small><div class="pips">' + d.mis.map(m => '<i class="' + (m.got ? 'on' : '') + '"></i>').join('') + '</div></div>' + (chest ? '<button class="btn main" data-a="chest">' + t('openChest') + '</button>' : '<div class="purse">' + coin + BR.CHEST(d.misLv) + '</div>') + '</div>',
+      ach: () => '<div class="achs">' + BR.ACH.map(a => { const ok = d.ach.includes(a.id); return '<div class="' + (ok ? 'ok' : '') + '"><b>' + t('a_' + a.id) + '</b><div class="bar"><i style="width:' + (ok ? 100 : Math.min(100, s[a.k] / a.n * 100)) + '%"></i></div><small>' + (ok ? t('got') : coin + a.pay) + '</small></div>'; }).join('') + '</div>',
+      evo: () => Object.keys(BR.EVOS).map(k => '<div class="row dex' + (d.evos.includes(k) ? '' : ' no') + '">' + evoIcon(k) + '<div class="g"><b>' + (d.evos.includes(k) ? t('e_' + k) : '? ? ?') + '</b><small>' + (d.evos.includes(k) ? t('ed_' + k) : evoNeed(k)) + '</small></div></div>').join(''),
+      rec: () => '<div class="grid">' + [['r_runs', fmt(s.runs)], ['r_time', BR.fmtTime(s.time)], ['r_kills', fmt(s.kills)], ['r_bosses', fmt(s.bosses)], ['r_trees', fmt(s.trees)], ['r_clears', fmt(s.clears)]].concat(BR.BOARDS.map(k => [k, fmt(d.bests[k])])).map(x => '<div><small>' + t(x[0]) + '</small>' + x[1] + '</div>').join('') + '</div>'
+    }[tab]();
+    show('missions', sheet(tab === 'mis' ? t('misLv', { n: d.misLv + 1 }) : t('missions'), tabBar([['mis', 'missions'], ['ach', 'ach'], ['evo', 'tabEvo'], ['rec', 'records']], tab) + body, purse()), Object.assign(closeTo(title), {
+      tab: k => { click(); missions(k); }, claim: (k, b) => claim(k, b, missions), chest: (_, b) => { const v = BR.save.claimChest(); if (!v) return; shower(b, 34); BR.snd.play('jackpot'); toast(t('chest') + ' +' + v); missions(); }
+    }), title);
   }
   function calendar() {
     const d = D(), can = BR.save.canClaim(), n = d.cal.n % 7, got = can ? n : (n === 0 && d.cal.n > 0 ? 7 : n);
@@ -228,10 +267,10 @@
   }
   function over(R, o, a) {
     const g0 = BR.gradeOf(R.score), next = BR.GRADES.slice().reverse().find(x => x[0] > R.score), lap = R.lap ? ' +' + R.lap : '';
-    show('over', '<div class="dim over"><h2 class="' + (o.win ? 'win' : '') + '">' + t(o.win ? 'clear' : 'over') + '</h2>' + '' + '<section class="sheet"><div class="bubble">' + esc(o.line) + '</div><div class="res"><div class="hero"><img src="' + I(R.c.art + '_front') + '" alt="">' + (g0 === 'D' ? '' : '<span class="grade">' + g0 + '</span>') + '</div><div>' + (o.newBest ? '<span class="tag">' + t('newBest') + '</span>' : '<small class="muted">' + t('best') + ' ' + fmt(D().best) + '</small>') + '<div class="big">' + fmt(R.score) + '</div><small class="muted">' + (next ? t('nextUp', { n: fmt(next[0] - R.score) }) : t('topRank')) + '</small></div></div><div class="grid">' +
+    show('over', '<div class="dim over"><h2 class="' + (o.win ? 'win' : '') + '">' + t(o.win ? 'clear' : 'over') + '</h2>' + '' + '<section class="sheet"><div class="bubble">' + esc(o.line) + '</div><div class="res"><div class="hero"><img src="' + I(R.c.art + '_front') + '" alt="">' + (g0 === 'D' ? '' : '<span class="grade">' + g0 + '</span>') + '</div><div>' + (o.newBest ? '<span class="tag">' + t('newBest') + '</span>' : '<small class="muted">' + t('best') + ' ' + fmt(o.best) + '</small>') + '<div class="big">' + fmt(R.score) + '</div><small class="muted">' + (next ? t('nextUp', { n: fmt(next[0] - R.score) }) : t('topRank')) + '</small></div></div><div class="grid">' +
       [['reach', t('ch_' + R.chap.id) + lap], ['time', BR.fmtTime(R.t)], ['coins', '+' + fmt(R.coins)]].map(x => '<div' + (String(x[1]).length > 7 ? ' class="long"' : '') + '><small>' + t(x[0]) + '</small>' + x[1] + '</div>').join('') + '</div>' + bondRow(R.charI, o.bond) + '<div id="overMis"></div>' + (o.nudge.length ? '<div class="nudge">' + o.nudge.map(x => '<p>' + x + '</p>').join('') + '</div>' : '') + '</section><div id="rkLine" class="rkline">' + t('rankWait') + '</div><div class="acts">' +
-      (o.open ? '<button class="btn main w" data-a="next">' + t('tryNext', { n: t(o.open) }) + '</button>' : '') + (o.win ? '<button class="btn ' + (o.open ? '' : 'main w') + '" data-a="endless">' + t('endless') + '</button>' : '') + (o.revive ? '<button class="btn gold w" data-a="revive">' + coin + t('revive', { n: BR.REVIVE_COST }) + '</button>' : '') +
-      '<button class="btn ' + (o.win ? 'green' : 'main') + (o.open ? '' : ' w') + '" data-a="again">' + t('again') + '</button><button class="btn" data-a="home">' + t('home') + '</button><button class="btn" data-a="share">' + t('share') + '</button></div></div>', Object.assign({ claim: (k, b) => claim(k, b, mis) }, a), a.home);
+      (o.open ? '<button class="btn main w" data-a="next">' + t('tryNext', { n: t(o.open) }) + '</button>' : '') + (o.revive ? '<button class="btn gold w" data-a="revive">' + coin + t('revive', { n: BR.REVIVE_COST }) + '</button>' : '') +
+      '<button class="btn ' + (o.open ? '' : 'main') + ' w' + '" data-a="again">' + t('again') + '</button><button class="btn" data-a="home">' + t('home') + '</button><button class="btn" data-a="share">' + t('share') + '</button></div></div>', Object.assign({ claim: (k, b) => claim(k, b, mis) }, a), a.home);
     /* 끝낸 미션은 결과 화면에서 바로 받는다. 없으면 가장 가까운 하나를 보여 준다 */
     function mis() { const M = D().mis, e = scr.querySelector('#overMis'), l = M.map((m, k) => [m, k]).filter(x => !x[0].got), ok = l.filter(x => x[0].done >= x[0].n), near = l.filter(x => x[0].done > 0).sort((x, y) => y[0].done / y[0].n - x[0].done / x[0].n); if (e) e.innerHTML = (ok.length ? ok.slice(0, 2) : near.slice(0, 1)).map(x => misHtml(...x)).join(''); }
     mis();
