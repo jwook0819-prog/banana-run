@@ -128,7 +128,7 @@
   function setLang(l) { BR.lang = l; document.documentElement.lang = l; document.title = t('title'); $('#btnDash span').textContent = t('dash'); $('#btnDash').setAttribute('aria-label', t('dash')); $('#btnPause').setAttribute('aria-label', t('pause')); }
 
   /* ---------- 판 안의 화면 ---------- */
-  const evoOf = (R, k) => Object.keys(BR.EVOS).find(v => { const e = BR.EVOS[v]; return !R.evo[v] && ((e.b === k && !R.ups[k] && R.ups[e.a] > 0) || (e.a === k && R.ups[k] < 2 && (R.ups[k] > 0 || R.ups[e.b] > 0))); });
+  const evoOf = (R, k) => Object.keys(BR.EVOS).find(v => R.evoPart(v, k));
   function pick(R, onPick, onReroll) {
     const at = performance.now(), ok = () => performance.now() - at > 350;   // 드래그하던 손가락이 바로 카드를 누르지 않게
     show('pick', '<div class="dim pick"><h2>' + t('pick') + '</h2><p>' + t('pickSub') + '</p><div class="cards">' + R.choosing.map((k, i) => k.startsWith('evo_') ? '<button class="card evo" style="--cc:#e0a010" data-a="pick:' + i + '"><span class="ico">' + evoIcon(k.slice(4)) + '</span><span><b>' + t('e_' + k.slice(4)) + '<span class="lv">' + t('evoTag') + '</span></b><small>' + t('ed_' + k.slice(4)) + '</small></span></button>' : '<button class="card" style="--cc:' + UP_COL[k] + '" data-a="pick:' + i + '"><span class="ico">' + upIcon(k) + '</span><span><b>' + t('u_' + k) + (k === 'heart' || k === 'purse' ? '' : '<span class="lv">' + (R.ups[k] ? t('lv', { n: R.ups[k] + 1 }) : t('isNew')) + '</span>') + '</b><small>' + t('d_' + k) + '</small>' + (evoOf(R, k) ? '<small class="part">' + t('evoHint') + ': ' + t('e_' + evoOf(R, k)) + '</small>' : '') + '</span></button>').join('') + '</div>' + (R.rerolls > 0 ? '<button class="btn" data-a="re">' + t('reroll') + '</button>' : '') + '</div>', { pick: i => { if (ok()) onPick(+i); }, re: () => { if (ok()) { click(); onReroll(); } } });
@@ -170,6 +170,8 @@
   function hint(s) { el.hint.textContent = s || el.hint.textContent; el.hint.classList.toggle('on', !!s); }
 
   const UI = BR.ui = {
+    /* 강화 아이콘을 게임 화면(캔버스)에서도 쓴다 */
+    upSrc: k => UP_ART[k] ? I(UP_ART[k]) : 'data:image/svg+xml,' + encodeURIComponent(ICON[k].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" ')), upCol: k => UP_COL[k],
     keys: false, title, pick, lucky, ranking, rankLine, pause, over, hide, hud, toast, banner, hint, setLang, missionText: mTxt, get cur() { return cur; },
     showHud(v) { el.hud.hidden = !v; for (const k in seen) delete seen[k]; if (!v) { el.banner.innerHTML = ''; hint(''); } },
     loading(p) { let l = scr.querySelector('.load'); if (p == null) { l && l.remove(); return; } if (!l) { l = document.createElement('div'); l.className = 'load'; scr.append(l); } l.textContent = t('loading') + ' ' + Math.round(p * 100) + '%'; },

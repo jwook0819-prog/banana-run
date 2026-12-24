@@ -2,7 +2,7 @@
 'use strict';
 (function (g) {
   const BR = g.BR = g.BR || {};
-  BR.VERSION = '2.1.0';
+  BR.VERSION = '2.2.0';
 
   BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
   BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
@@ -10,7 +10,7 @@
   BR.MODES = {
     easy: { hp: .8, bullet: .82, rate: .78, score: .8, lives: 4 },
     normal: { hp: 1, bullet: 1, rate: 1, score: 1, lives: 3 },
-    hard: { hp: 1.25, bullet: 1.16, rate: 1.25, score: 1.5, lives: 3 }
+    hard: { hp: 1.38, bullet: 1.2, rate: 1.38, score: 2, lives: 3, extra: 1 }   // extra: 보스 공격 횟수·탄 수, 눈덩이, 화면의 총알 수가 늘어난다
   };
 
   /* 챕터: 웨이브 len초 → 보스. night는 화면을 밤으로 물들인다. */
@@ -56,14 +56,15 @@
     purse: { max: 999, w: 0, icon: 'purse' }   // 다른 카드가 모자랄 때만 채워 넣는다
   };
 
-  /* 합체 강화: a 2단계 + b 1단계면 황금 카드로 반드시 나온다 */
+  BR.EVO_NEED = { a: 3, b: 2 };
+  /* 합체 강화: a 3단계 + b 2단계면 황금 카드로 반드시 나온다 */
   BR.EVOS = {
     blizzard: { a: 'rate', b: 'multi' }, comet: { a: 'dmg', b: 'pierce' }, choir: { a: 'buddy', b: 'homing' },
     cathedral: { a: 'bell', b: 'guard' }, meteor: { a: 'dash', b: 'fever' }
   };
   BR.TUNE = { hp: [1.05, 2.5, 4.8, 8.6, 13.5], boss: [1.4, 2.5, 3.9, 5.8, 6.8], spd: 240, spdUp: 31, cap: 8, fire: .21, wave: .37 };   // 챕터별 난이도(봇으로 맞춤)
-  BR.XP = { base: 10, add: 8 };                    // n번째 레벨 업에 필요한 경험치 = base + add * n
-  BR.LUCKY = { odds: [[5, .07], [3, .25], [1, 1]], pity: 4, coin: 5 };   // 결과 수, 누적 확률 / 1개가 pity번 이어지면 3개 이상
+  BR.XP = { base: 14, add: 11 };                    // n번째 레벨 업에 필요한 경험치 = base + add * n
+  BR.LUCKY = { odds: [[5, .04], [3, .18], [1, 1]], pity: 5, coin: 5 };   // 결과 수, 누적 확률 / 1개가 pity번 이어지면 3개 이상
   BR.STREAKS = [[4, 120], [7, 300], [11, 700], [16, 1500]];               // 연속 처치 수, 보너스 점수
 
   /* 오늘의 도전 규칙: 날짜로 하나가 정해진다 */
@@ -85,10 +86,10 @@
 
   /* 산타 공방: 코인으로 사는 영구 강화 */
   BR.SHOP = {
-    power: { max: 5, cost: [100, 220, 400, 650, 1000], step: .06 },
-    life: { max: 2, cost: [500, 1500], step: 1 },
-    magnet: { max: 4, cost: [80, 180, 350, 600], step: .2 },
-    luck: { max: 5, cost: [100, 220, 400, 650, 1000], step: .1 }
+    power: { max: 5, cost: [150, 350, 700, 1200, 2000], step: .06 },
+    life: { max: 2, cost: [800, 2500], step: 1 },
+    magnet: { max: 4, cost: [120, 300, 600, 1000], step: .2 },
+    luck: { max: 5, cost: [150, 350, 700, 1200, 2000], step: .1 }
   };
   BR.REVIVE_COST = 60;
 

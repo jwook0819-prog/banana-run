@@ -75,7 +75,7 @@
       case 'kill': Snd.play('kill'); track('kill', 1); track('combo', R.combo, true); break;
       case 'coin': coinChain = time - coinAt < 1.1 ? coinChain + 1 : 0; coinAt = time; Snd.play('coin', { chain: coinChain }); track('coin', e.v); break;
       case 'near': Snd.play('near', { chain: Math.min(10, R.combo) }); track('near', 1); track('combo', R.combo, true); break;
-      case 'item': if (e.kind === 'ornament') Snd.play('ornament', { n: (R.ornaments + 4) % 5 }); else if (e.kind === 'gift') Snd.play('gift'); else if (e.kind !== 'star') Snd.play('item'); vibe(12); break;
+      case 'item': if (e.kind === 'ornament') Snd.play('ornament', { n: (R.ornaments + 4) % 5 }); else if (e.kind === 'gift') Snd.play('gift'); else if (e.kind !== 'lucky') Snd.play('item_' + e.kind); vibe(e.kind === 'ornament' ? 12 : [18, 30, 28]); break;
       case 'dash': Snd.play('dash'); vibe(14); track('dash', 1); break;
       case 'hurt': Snd.play('hurt'); vibe([60, 40, 60]); freeze = .09; break; case 'block': Snd.play('block'); vibe(35); freeze = .05; break;
       case 'fever': UI.banner(t('fever'), t('fv_' + e.skill), 'gold'); Snd.play('fever'); vibe(40); break;
@@ -85,6 +85,7 @@
       case 'goldkill': Snd.play('goldkill'); vibe([30, 20, 50]); freeze = .1; break; case 'streak': Snd.play('streak', { lv: e.lv }); break;
       case 'evolve': UI.banner(t('e_' + e.id), t('evoTag'), 'gold'); Snd.play('evolve'); Snd.duck(); vibe([40, 30, 80]); slowmo = .7; if (!save.evos.includes(e.id)) { save.evos.push(e.id); BR.save.write(); } break;
       case 'lucky': drag = null; keys.clear(); Snd.duck(); vibe(30); UI.lucky(R.lucky, () => { if (!R) return; R.closeLucky(); UI.hide(); Snd.play('pick'); acc = 0; }); break;
+      case 'shield': if (e.by) Snd.play('shield'); break;
       case 'bosswarn': UI.banner(t('boss_' + e.id), t('bossWarn'), 'warn'); Snd.play('bosswarn'); Snd.duck(); vibe([80, 60, 80]); break; case 'boss': Snd.music('boss'); break;
       case 'bossdown': UI.banner(e.win ? t('clear') : t('bossDown'), e.win ? '' : t('boss_' + e.id), 'gold'); Snd.play(e.win ? 'win' : 'bossdown'); Snd.music(e.win ? 'silent' : R.chap.music); track('boss', 1); vibe([60, 40, 120]); freeze = .16; slowmo = 1; if (!e.win && e.id === 'king' && R.ch === 0) setTimeout(() => UI.toast(t('kingFlee')), 900); break;
       case 'bossflee': UI.banner(t('bossFlee'), t('boss_' + e.id)); break; case 'choose': askPick(); break; case 'dead': Snd.play('dead'); Snd.music(''); finish(false); break; case 'win': finish(true); break;
