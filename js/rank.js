@@ -20,7 +20,8 @@
   BR.rank = {
     get on() { return !!BR.VERSE; },
     utcDay: () => new Date().toISOString().slice(0, 10),
-    start(daily) { const n = ++seq; run = null; if (!BR.VERSE) return; const p = call('startRun', [!!daily]).catch(() => null); run = { n, p }; },
+    /* kind: easy·normal·hard·endless. 오늘의 도전은 순위를 매기지 않는다 */
+    start(kind) { const n = ++seq; run = null; if (!BR.VERSE || !BR.BOARDS.includes(kind)) return; const p = call('startRun', [kind]).catch(() => null); run = { n, p }; },
     async submit(R, nickname) { const r = run, id = r && await r.p; if (!id) throw new Error('off'); return call('submitScore', [{ id: id.id, score: Math.floor(R.score), t: R.t, char: R.charI, ch: R.ch, nickname }]); },
     board: kind => call('getBoard', [kind]), rename: n => call('rename', [n])
   };

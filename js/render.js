@@ -68,7 +68,7 @@
       const s = u < .16 ? .3 + u / .16 * .95 : 1.25 - Math.min(.25, (u - .16) * 2), a = u > .8 ? (1 - u) / .2 : 1, x = clamp(R.p.x, 200, W - 200), y = Math.max(330, R.p.y - 205 - u * 26), z = q.size;
       ctx.globalAlpha = a * .85; const gl = glow(q.col, 110); ctx.drawImage(gl, x - z * 1.25 * s, y - z * 1.25 * s, z * 2.5 * s, z * 2.5 * s);
       put(q.n, x, y, z, { sx: s, sy: s, rot: q.swing ? Math.sin(q.t * 26) * .35 * (1 - u) : Math.sin(q.t * 9) * .07, a });
-      if (q.label) { ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(54,14,50,.95)'; ctx.font = '46px Jua,sans-serif'; ctx.lineWidth = 11; ctx.strokeText(q.label, x, y + z * .5 + 22); ctx.fillStyle = q.col; ctx.fillText(q.label, x, y + z * .5 + 22); if (q.sub) { ctx.font = '27px Jua,sans-serif'; ctx.lineWidth = 8; ctx.strokeText(q.sub, x, y + z * .5 + 58); ctx.fillStyle = '#fff'; ctx.fillText(q.sub, x, y + z * .5 + 58); } }
+      if (q.label) { ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(54,14,50,.95)'; ctx.font = '27px Jua,sans-serif'; const tw = q.sub ? ctx.measureText(q.sub).width : 0; ctx.font = '46px Jua,sans-serif'; const hw = Math.max(tw, ctx.measureText(q.label).width) / 2 + 14, x0 = x; { const x = clamp(x0, Math.min(hw, W / 2), Math.max(W - hw, W / 2)); ctx.lineWidth = 11; ctx.strokeText(q.label, x, y + z * .5 + 22); ctx.fillStyle = q.col; ctx.fillText(q.label, x, y + z * .5 + 22); if (q.sub) { ctx.font = '27px Jua,sans-serif'; ctx.lineWidth = 8; ctx.strokeText(q.sub, x, y + z * .5 + 58); ctx.fillStyle = '#fff'; ctx.fillText(q.sub, x, y + z * .5 + 58); } } }
       ctx.globalAlpha = 1;
     }
   }

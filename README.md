@@ -29,7 +29,7 @@ Verse8 × VARCO Christmas Game Jam 2026 출품 준비작.
 ## 세계 랭킹
 - 서버: `server.js`(Verse8 Agent8 GameServer 2.x), 연결: `js/rank.js`, SDK 묶음: `js/vendor/gameserver.js`(@agent8/gameserver 2.0.1)
 - `js/verse.js`의 게임 번호가 비어 있으면 서버에 붙지 않고 "연결되지 않았어요"를 보여 준다. `.env`에 `VITE_AGENT8_VERSE`가 있으면 `npm run build`가 `dist/`에 번호를 채운다
-- 게시판: 전체, 이번 주(월요일 0시 UTC부터), 오늘의 도전(0시 UTC부터). 한국 시간으로는 오전 9시에 바뀐다
+- 게시판: 쉬움, 보통, 어려움, 무한 모드. 무한 모드는 어려움을 깨야 열리고, 그때 전 세계 랭킹 탭도 나온다. 오늘의 도전은 순위를 매기지 않는다
 - 점수는 기기에서 계산한다. 서버는 출발 기록·시간·초당 점수로 불가능한 값만 거른다
 
 ## 시험

@@ -2,7 +2,7 @@
 'use strict';
 (function (g) {
   const BR = g.BR = g.BR || {};
-  BR.VERSION = '3.1.0';
+  BR.VERSION = '3.2.0';
 
   BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
   BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
@@ -52,7 +52,9 @@
   };
 
   BR.FINAL = { easy: 'titan', normal: 'dragon', hard: 'krampus' };
-  BR.bossOf = (ch, diff) => { const b = BR.CHAPTERS[ch % 5].boss; return b === 'final' ? BR.FINAL[diff] : b; };
+  BR.BOARDS = BR.DIFFS.concat('endless');   // 랭킹 게시판. endless는 어려움을 깨야 열린다
+  /* 무한 모드는 한 바퀴마다 최종보스가 바뀐다 */
+  BR.bossOf = (ch, diff) => { if (diff === 'endless') diff = BR.DIFFS[Math.floor(ch / 5) % 3]; const b = BR.CHAPTERS[ch % 5].boss; return b === 'final' ? BR.FINAL[diff] : b; };
 
   /* 강화 카드: max 단계까지. w = 나올 확률 비중 */
   BR.UPS = {
