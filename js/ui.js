@@ -278,7 +278,7 @@
   }
 
   /* ---------- HUD ---------- */
-  const el = { hud: $('#hud'), xp: $('#xp i'), hearts: $('#hearts'), orns: $('#orns'), score: $('#score'), combo: $('#combo'), coins: $('#coins span'), road: $('#road'), roadI: $('#road i'), roadB: $('#road b'), bb: $('#bossbar'), bbN: $('#bossbar span'), bbI: $('#bossbar i'), fever: $('#fever'), feverI: $('#fever i'), dash: $('#btnUlt'), cd: $('#btnUlt circle'), hint: $('#hint'), banner: $('#banner'), toast: $('#toast') };
+  const el = { hud: $('#hud'), xp: $('#xp i'), hearts: $('#hearts'), orns: $('#orns'), score: $('#score'), combo: $('#combo'), coins: $('#coins span'), road: $('#road'), roadI: $('#road i'), roadB: $('#road b'), bb: $('#bossbar'), lap: $('#lap'), bbN: $('#bossbar span'), bbI: $('#bossbar i'), fever: $('#fever'), feverI: $('#fever i'), dash: $('#btnUlt'), cd: $('#btnUlt circle'), hint: $('#hint'), banner: $('#banner'), toast: $('#toast') };
   const seen = {}, put = (k, v, fn) => { if (seen[k] !== v) { seen[k] = v; fn(v); } };
   const OC = ['#ff4d5e', '#ffd23d', '#38d978', '#4aa8ff', '#ff8ae0'];
   function hud(R) {
@@ -286,9 +286,10 @@
     put('lives', R.lives + '/' + Math.max(R.mode.lives + (R.shop.life || 0), R.lives), v => { const [a, b] = v.split('/').map(Number); el.hearts.innerHTML = ''; for (let i = 0; i < b; i++) { const m = new Image(); m.src = I('item_heart'); m.alt = ''; if (i >= a) m.className = 'off'; el.hearts.append(m); } });
     put('orn', R.ornaments, v => el.orns.innerHTML = OC.map((c, i) => '<i class="' + (i < v ? 'on' : '') + '" style="--c:' + c + '"></i>').join(''));
     put('combo', R.combo > 2 ? R.combo + '|' + R.mult.toFixed(1) : '', v => { const [c, m] = v.split('|'); el.combo.textContent = v ? c + ' COMBO  x' + m : ''; });
-    const boss = R.boss && !R.boss.flee; put('boss', boss ? R.boss.id : '', v => { el.bb.hidden = !v; el.road.hidden = !!v; if (v) el.bbN.textContent = t('boss_' + v); });
+    const boss = R.boss && !R.boss.flee; put('lapline', R.endless ? t('lapLine', { n: R.lap + 1, b: R.bosses }) : '', v => { el.lap.hidden = !v; el.lap.textContent = v; });
+    put('boss', boss ? R.boss.id + '|' + (R.endless ? Math.min(R.lap, 3) : 0) : '', v => { el.bb.hidden = !v; el.road.hidden = !!v; if (v) { const [id, l] = v.split('|'); el.bbN.textContent = (l > 0 ? t('lap_' + l) + ' ' : '') + t('boss_' + id); } });
     if (boss) put('bhp', Math.round(R.boss.hp / R.boss.max * 200), v => el.bbI.style.transform = 'scaleX(' + Math.max(0, v / 200) + ')');
-    else { put('road', Math.round(Math.min(1, R.phase === 'wave' ? R.chT / R.chap.len : 1) * 100), v => el.roadI.style.width = v + '%'); put('roadb', R.bossId, v => el.roadB.style.backgroundImage = 'url(' + I(BR.BOSSES[v].art) + ')'); }
+    else { put('road', Math.round(Math.min(1, R.phase === 'wave' ? R.chT / R.chap.len : 1) * 100), v => el.roadI.style.width = v + '%'); put('roadb', R.bossId + '|' + (R.endless ? Math.min(R.lap, 3) : 0), v => { const [id, l] = v.split('|'); el.roadB.style.backgroundImage = 'url(' + I(BR.BOSSES[id].art) + ')'; el.roadB.style.filter = ['', 'sepia(1) hue-rotate(60deg) saturate(3)', 'sepia(1) hue-rotate(-18deg) saturate(4)', 'brightness(.5) sepia(1) hue-rotate(-50deg) saturate(6)'][l]; }); }
     const ult = R.feverT > 0 ? R.feverT / R.feverMax : R.fever / 100, full = R.feverT <= 0 && R.fever >= 100; put('fv', Math.round(ult * 100), v => { el.feverI.style.transform = 'scaleX(' + v / 100 + ')'; el.cd.style.strokeDashoffset = 283 * (1 - v / 100); }); put('fvon', full, v => { el.fever.classList.toggle('on', v); el.dash.classList.toggle('ready', v); el.dash.classList.toggle('wait', !v); });
     put('xp', Math.round(Math.min(1, R.xp / R.xpNeed) * 50), v => el.xp.style.transform = 'scaleX(' + v / 50 + ')');
   }

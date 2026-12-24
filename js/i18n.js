@@ -77,6 +77,7 @@
     en_easy1: ["작아진 눈사람 왕이 울먹였어요.|\"나도 크리스마스에|초대받고 싶었어...\"", "The tiny King sniffled.|\"I just wanted|to be invited...\""], en_easy2: ["별은 돌아왔어요.|하지만 산 위에서|서리 용이 눈을 떴습니다.", "The star is home.|But on the mountain|a Frost Dragon woke."],
     en_normal1: ["용의 목에서|검은 사슬이 끊어졌어요.|용도 조종당했던 거예요.", "A black chain broke|from the dragon's neck.|It had been controlled."], en_normal2: ["사슬 끝에서 웃음소리가...|크리스마스를 미워하는 자,|크람푸스가 기다립니다.", "Laughter from the chain...|Krampus, who hates|Christmas, is waiting."],
     en_hard1: ["어둠이 걷히고|왕국에 불이 켜졌어요.|왕도 용도 트리 아래 모였죠.", "The darkness lifted.|The King and the dragon|gathered by the tree."], en_hard2: ["크리스마스를 지켜 낸|진짜 별은|바로 여러분이에요.", "The real star|who saved Christmas|was you."],
+    lapLine: ['{n}바퀴 · 보스 {b}', 'Lap {n} · Bosses {b}'], lap_1: ['맹독', 'Venom'], lap_2: ['용암', 'Magma'], lap_3: ['심연', 'Abyss'], lapIn_1: ['보스가 맹독에 물들었다!', 'Venom bosses awaken!'], lapIn_2: ['보스가 용암으로 타오른다!', 'Magma bosses awaken!'], lapIn_3: ['심연의 바퀴... 버텨 보세요!', 'The Abyss. Just survive!'],
     df_endless: ['끝없이, 전 세계와 대결', 'No end. Beat the world'], rankIn: ['{m} {n}위', '{m} #{n}'], tabEvo: ['합체', 'Fusion'], tabWear: ['꾸미기', 'Style'], tabMemo: ['추억', 'Memories'],
     u_purse: ['코인 자루', 'Coin Sack'], d_purse: ['코인 +40', '+40 coins'],
     c_santa: ['산타 바나나', 'Santa Banana'], cd_santa: ["실드 1개로 출발", "Starts with a shield"],

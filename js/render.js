@@ -17,6 +17,19 @@
   const charArt = i => { const a = BR.CHARS[i].art; return ['', '_f2', '_left', '_left_f2', '_right', '_right_f2'].map(s => a + s); };
   const COMMON = ['item_coin', 'item_gold', 'item_star', 'item_candy', 'item_heart', 'item_gift', 'item_ornament', 'item_clock', 'item_cocoa', 'hazard_snowball', 'buddy_snowman', 'event_sleigh'];
 
+  /* ---------- 무한 모드: 바퀴마다 보스 색을 바꾼 그림을 만들어 둔다(맹독 초록, 용암 주황, 심연 검붉은색) ---------- */
+  function tinted(n, lap) {
+    const l = BR.lapOf(lap); if (!img[n] || !l.col) return n; const key = n + '~' + Math.min(lap, BR.LAPS.length - 1); if (img[key]) return key;
+    try {
+      const im = img[n], c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const D = x.getImageData(0, 0, c.width, c.height), d = D.data;
+      const [lo, mid, hi] = l.ramp, K = l.keep;
+      for (let i = 0; i < d.length; i += 4) {   // 밝기에 따라 세 색을 잇고 원래 색을 조금 섞는다
+        if (!d[i + 3]) continue; const v = (d[i] * .3 + d[i + 1] * .5 + d[i + 2] * .2) / 255, up = v > .5, u = up ? (v - .5) * 2 : v * 2, A = up ? mid : lo, B = up ? hi : mid;
+        for (let c = 0; c < 3; c++) d[i + c] = (A[c] + (B[c] - A[c]) * u) * (1 - K) + d[i + c] * K;
+      }
+      x.putImageData(D, 0, 0); img[key] = c; return key;
+    } catch (e) { return n; }   // 파일로 바로 열었을 때는 원래 색 그대로
+  }
   /* ---------- 크기에 맞춘 그림 캐시 ---------- */
   let cache = new Map();
   function spr(n, size, white) {
@@ -205,7 +218,7 @@
   }
   /* 최종보스의 빛기둥 */
   function drawBeams(R, time) {
-    const c = R.boss ? BR.BOSSES[R.boss.id].col : '#8fd4ff';
+    const c = R.boss ? R.boss.col : '#8fd4ff';
     for (const b of R.beams) { if (b.warn > 0) continue; const k = Math.min(1, b.t * 5), w = b.w * k * (1 + Math.sin(time * 40) * .06); ctx.globalAlpha = .45; ctx.fillStyle = c; ctx.fillRect(b.x - w * .75, 0, w * 1.5, H); ctx.globalAlpha = .9; ctx.fillRect(b.x - w * .5, 0, w, H); ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.fillRect(b.x - w * .24, 0, w * .48, H); }
   }
   /* 필살기 컷인: 캐릭터가 화면을 가로지르고 기술 이름이 뜬다 */
@@ -242,7 +255,7 @@
     for (const e of R.mobs) {
       const boss = e === R.boss, w = e.flash > 0, air = e.type !== 'turret' && e.type !== 'slide'; if (e.gone) continue;
       if (!e.final) shadow(e.x, e.y + e.size * (air ? .62 : .44), e.size * .26, .2); const kick = e.kick > 0 ? 1.1 : 1, br = 1 + Math.sin(time * (boss ? 3 : 6) + (e.ph || 0)) * .03;
-      if (boss) { const a = e.atk && e.atk.t < 0 ? 1 + e.atk.t * -.24 : 1; if (e.raged) ctx.drawImage(glow('#ff3355', 120), e.x - e.size * .75, e.y - e.size * .75, e.size * 1.5, e.size * 1.5); if (e.final) titan(e, time, br * a, (2 - br) * a); else put(e.art, e.x, e.y + Math.sin(time * 2.2) * 8, e.size, { white: (w || (e.atk && e.atk.t < 0 && Math.floor(time * 16) % 2 === 0)), sx: br * a, sy: (2 - br) * a }); }
+      if (boss) { const a = e.atk && e.atk.t < 0 ? 1 + e.atk.t * -.24 : 1; if (R.rule.col) { e.art = tinted(BR.BOSSES[e.id].art, R.lap); if (!e.raged) ctx.drawImage(glow(e.col, 120), e.x - e.size * .7, e.y - e.size * .7, e.size * 1.4, e.size * 1.4); } if (e.raged) ctx.drawImage(glow('#ff3355', 120), e.x - e.size * .75, e.y - e.size * .75, e.size * 1.5, e.size * 1.5); if (e.final) titan(e, time, br * a, (2 - br) * a); else put(e.art, e.x, e.y + Math.sin(time * 2.2) * 8, e.size, { white: (w || (e.atk && e.atk.t < 0 && Math.floor(time * 16) % 2 === 0)), sx: br * a, sy: (2 - br) * a }); }
       else {
         if (e.gold) { const q = 150 + Math.sin(time * 6) * 14; ctx.drawImage(glow('#ffc400', 120), e.x - q, e.y - q, q * 2, q * 2); if (!w) burst(e.x + (Math.random() - .5) * 110, e.y + (Math.random() - .5) * 90, Math.random() < .3 ? 2 : 0, ['#ffe26b', '#fff'], 50, { r: 6, k: 'star', g: 40, life: .7 }); }
         const flip = (e.type === 'cross' || e.type === 'slide') && e.vx < 0; put(e.art, e.x, e.y + (air ? Math.sin(time * 7 + e.ph) * 6 : 0), e.size, { white: w, sx: br * kick, sy: (2 - br) * kick, flip, rot: e.type === 'dive' && e.st === 2 ? .25 * Math.sign(e.vx) : 0 });
@@ -312,7 +325,8 @@
       case 'meteorfall': fly('item_gold', e.x + 210, e.y - 520, e.x, e.y, 170, { life: .15, end: 1, spin: 4, col: '#ffd23d' }); ring(e.x, e.y, 30, 190, '#ffd23d', .4, 20); burst(e.x, e.y, 16, ['#ffe26b', '#ffb300', '#fff'], 520, { r: 11, k: 'star' }); break;
       case 'shatter': flash = .55; flashCol = '#d8fbff'; for (const [x, y] of e.list) { burst(x, y, 24, ['#dffcff', '#8fe9ff', '#fff'], 620, { r: 15, k: 'paper', life: .9 }); ring(x, y, 30, 230, '#bff6ff', .45, 16); } ring(W / 2, H * .42, 60, 900, '#fff', .7, 26); break;
       case 'beamfire': burst(e.x, H - 60, 12, ['#fff', '#8fd4ff'], 420, { r: 10, up: 200 }); break;
-      case 'boss': if (R.boss && R.boss.final) { flash = .5; flashCol = '#fff'; for (let i = 0; i < 3; i++) ring(W / 2, 200, 40, 500 + i * 300, BR.BOSSES[e.id].col, .8 + i * .2, 24); R.shake = 30; } break;
+      case 'bosswarn': if (R.rule.col) tinted(BR.BOSSES[e.id].art, R.lap); break;
+      case 'boss': if (R.boss && R.boss.final) { flash = .5; flashCol = '#fff'; for (let i = 0; i < 3; i++) ring(W / 2, 200, 40, 500 + i * 300, R.boss.col, .8 + i * .2, 24); R.shake = 30; } break;
       case 'giftbomb': fly('item_gift', e.x + (Math.random() - .5) * (e.big ? 300 : 40), e.y - 260, e.x + (Math.random() - .5) * (e.big ? 300 : 20), e.y, e.big ? 170 : 96, { life: .16, end: 1, col: '#ffe26b' }); burst(e.x, e.y, 9, CONF, 270, { r: 8, k: 'paper' }); ring(e.x, e.y, 10, 74, '#ffe26b', .28, 9); break;
       case 'fever': cut = { t: 0, art: R.c.art, name: BR.t('fv_' + e.skill), line: BR.line(R.charI, 'ult'), col: { gift: '#e8304a', rush: '#ff7a2d', freeze: '#18b8b0', midas: '#e0a010' }[e.skill] }; flash = .5; flashCol = '#ffe26b'; ring(R.p.x, R.p.y, 40, 520, '#ffd23d', .6, 20); burst(R.p.x, R.p.y, 30, CONF, 520, { r: 9, k: 'star' }); break;
       case 'tree': flash = .5; flashCol = '#fff6c9'; ring(R.p.x, R.p.y, 40, 900, '#38d978', .8, 26); ring(R.p.x, R.p.y, 20, 700, '#ff4d5e', .8, 18); burst(W / 2, H * .4, 70, CONF, 720, { r: 10, k: 'star', life: 1.2 }); break;

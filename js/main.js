@@ -76,7 +76,7 @@
   function onEvent(e) {
     Rd.onEvent(e, R); const t = BR.t;
     switch (e.k) {
-      case 'chapter': UI.banner(t('ch_' + e.id), e.lap ? t('loop', { n: e.lap + 1 }) : t('chapter', { n: e.n % 5 + 1 })); Snd.play('chapter'); chapterSound(); [0, 1].forEach(n => need(Rd.chapterArt(e.n + n, R.board))); if (!e.lap) UI.toast(t('sc_' + e.id)); break;
+      case 'chapter': UI.banner(t('ch_' + e.id), e.lap ? t('loop', { n: e.lap + 1 }) : t('chapter', { n: e.n % 5 + 1 })); Snd.play('chapter'); chapterSound(); [0, 1].forEach(n => need(Rd.chapterArt(e.n + n, R.board))); if (!e.lap) UI.toast(t('sc_' + e.id)); else if (e.n % 5 === 0) UI.toast(t('lapIn_' + Math.min(e.lap, 3))); break;
       case 'shoot': Snd.play('shoot'); break; case 'hit': Snd.play(e.boss ? 'bosshit' : 'hit'); break;
       case 'kill': Snd.play('kill'); track('kill', 1); track('combo', R.combo, true); break;
       case 'coin': coinChain = time - coinAt < 1.1 ? coinChain + 1 : 0; coinAt = time; Snd.play('coin', { chain: coinChain }); track('coin', e.v); break;
@@ -92,7 +92,7 @@
       case 'evolve': UI.banner(t('e_' + e.id), t('evoTag'), 'gold'); Snd.play('evolve'); Snd.duck(); vibe([40, 30, 80]); slowmo = .7; if (!save.evos.includes(e.id)) { save.evos.push(e.id); BR.save.write(); } break;
       case 'lucky': drag = null; keys.clear(); Snd.duck(); vibe(30); UI.lucky(R.lucky, () => { if (!R) return; R.closeLucky(); UI.hide(); Snd.play('pick'); acc = 0; }); break;
       case 'shield': if (e.by) Snd.play('shield'); break;
-      case 'bosswarn': UI.banner(t('boss_' + e.id), t('bossWarn'), 'warn'); Snd.play('bosswarn'); Snd.duck(); vibe([80, 60, 80]); break; case 'boss': Snd.music('boss'); speak('boss', true); break;
+      case 'bosswarn': UI.banner((R.rule.col ? t('lap_' + Math.min(R.lap, 3)) + ' ' : '') + t('boss_' + e.id), t('bossWarn'), 'warn'); Snd.play('bosswarn'); Snd.duck(); vibe([80, 60, 80]); break; case 'boss': Snd.music('boss'); speak('boss', true); break;
       case 'bossdown': speak('down', true); UI.banner(e.win ? t('clear') : t('bossDown'), e.win ? '' : t('boss_' + e.id), 'gold'); Snd.play(e.win ? 'win' : 'bossdown'); Snd.music(e.win ? 'silent' : R.chap.music); track('boss', 1); vibe([60, 40, 120]); freeze = .16; slowmo = 1; if (!e.win && e.id === 'king' && R.ch === 0) setTimeout(() => UI.toast(t('kingFlee')), 900); break;
       case 'bossflee': UI.banner(t('bossFlee'), t('boss_' + e.id)); break; case 'choose': askPick(); break; case 'dead': Snd.play('dead'); Snd.music(''); finish(false); break; case 'win': finish(true); break;
       default: Snd.play(e.k);

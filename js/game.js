@@ -26,7 +26,7 @@
       this.mobs = []; this.shots = []; this.bul = []; this.items = []; this.obs = []; this.balls = []; this.beams = []; this.buddies = []; this.sleigh = null; this.boss = null;
       this.fireT = .4; this.buddyT = .5; this.bellT = 5; this.guardT = 15; this.giftT = 0;
       this.ev = []; this.choosing = null; this.rerolls = 1; this.dead = false; this.won = false; this.revived = false; this.shake = 0;
-      this.startChapter(o.chapter || 0);
+      this.baseMode = Object.assign({}, this.mode); this.startChapter(o.chapter || 0);
     }
     r(a, b) { return a + this.rand() * (b - a); }
     pickOne(a) { return a[Math.floor(this.rand() * a.length)]; }
@@ -40,7 +40,8 @@
     get mult() { return (1 + Math.min(this.combo, 50) * .04) * (this.feverT > 0 ? 2 : 1); }
 
     startChapter(n) {
-      this.ch = n; this.phase = 'wave'; this.chT = 0; this.boss = null;
+      this.ch = n; this.phase = 'wave'; this.rule = BR.lapOf(this.endless ? this.lap : 0); if (this.endless) { const m = this.baseMode, l = this.rule; Object.assign(this.mode, { hp: m.hp * l.hp, bullet: m.bullet * l.bullet, rate: m.rate * l.rate, extra: (m.extra || 0) + l.extra }); }
+      this.chT = 0; this.boss = null;
       this.waveT = n === 0 ? 3.2 : 2; this.treeT = n === 0 ? 11 : 6; this.ballT = 13; this.coinT = 1.6; this.ornT = 6; this.sleighAt = this.chap.len * .62;
       this.giftAt = this.chap.len * .42; this.goldAt = n === 0 ? [this.chap.len * .3] : [this.chap.len * .25]; if (n % 5 === 2 || n % 5 === 4) this.goldAt.push(this.chap.len * .7); if (this.mod && this.mod.gold) this.goldAt = [.12, .32, .52, .72, .86].map(x => x * this.chap.len); this.giftDone = false; this.lastForm = '';
       this.emit('chapter', { n, id: this.chap.id, lap: this.lap });
@@ -76,7 +77,7 @@
     moveTo(x, y) { const p = this.p; p.tx = clamp(x, 42, W - 42); p.ty = clamp(y, this.H * .28, this.H - 105); }
     /* ---------- 강화 ---------- */
     rollCards(avoid) {
-      const pool = Object.keys(BR.UPS).filter(k => k !== 'purse' && this.ups[k] < BR.UPS[k].max && !(k === 'heart' && this.lives >= this.maxLives) && !(avoid && avoid.includes(k)));
+      const pool = Object.keys(BR.UPS).filter(k => k !== 'purse' && this.ups[k] < BR.UPS[k].max && !(k === 'heart' && (this.lives >= this.maxLives || this.rule.wall)) && !(avoid && avoid.includes(k)));
       const out = Object.keys(BR.EVOS).filter(k => this.evoReady(k)).slice(0, 2).map(k => 'evo_' + k);
       while (out.length < 3 && pool.length) {
         const near = k => Object.keys(BR.EVOS).some(v => this.evoPart(v, k));
@@ -179,7 +180,7 @@
       if (k === 'ring') for (let i = 0; i < 8; i++) s(clamp(x, 170, W - 170) + Math.cos(i / 8 * TAU) * 80, -140 + Math.sin(i / 8 * TAU) * 80);
     }
     helpItem() {
-      const w = [['star', this.shield < 1 ? 5 : 2], ['heart', this.lives <= 1 ? 7 : this.lives < 3 ? 3 : 1], ['candy', 4], ['clock', 2], ['cocoa', this.feverT > 0 ? 0 : 3]];
+      const w = [['star', this.shield < 1 ? 5 : 2], ['heart', this.rule.wall ? 0 : this.lives <= 1 ? 7 : this.lives < 3 ? 3 : 1], ['candy', 4], ['clock', 2], ['cocoa', this.feverT > 0 ? 0 : 3]];
       let s = 0; w.forEach(x => s += x[1]); let r = this.rand() * s; for (const x of w) if ((r -= x[1]) <= 0) return x[0]; return 'candy';
     }
 
@@ -195,7 +196,7 @@
     revive() { this.dead = false; this.revived = true; this.lives = 2; this.p.inv = 3; this.p.hurtT = 0; this.bul.length = 0; this.beams.length = 0; this.balls.length = 0; this.mobs = this.mobs.filter(m => m === this.boss); this.p.x = this.p.tx = W / 2; this.p.y = this.p.ty = this.H - 330; this.obs = this.obs.filter(o => o.y < this.H * .4); this.emit('revive', {}); }
     hit(e, d, x, y) {
       if (e.gone || e.y < -30 && e !== this.boss) return;
-      if (e === this.boss && e.final && e.t > 40) d *= 1 + (e.t - 40) * .06;   // 마지막 보스전이 늘어지지 않게
+      if (e === this.boss && e.final && e.t > 40 && !this.rule.wall) d *= 1 + (e.t - 40) * .06;   // 마지막 보스전이 늘어지지 않게
       e.hp -= d; e.flash = .09; this.emit('hit', { x, y, boss: e === this.boss });
       if (e === this.boss) { this.addFever(.35); this.score += Math.round(d * .4 * this.mode.score); }
       if (e.hp <= 0) this.kill(e);
@@ -218,7 +219,7 @@
     bossIn() {
       const id = this.bossId, b = BR.BOSSES[id];
       this.phase = 'boss'; const hp = this.chap.bossHp * BR.TUNE.boss[this.ch % 5] * Math.pow(2.6, this.lap) * this.mode.hp;
-      this.boss = { type: 'boss', id, art: b.art, hp, max: hp, r: b.r, size: b.size, col: b.col, x: W / 2, y: -b.size * .7, bx: W / 2, t: 0, flash: 0, mv: 0, atk: null, wait: 1.6, vx: 0, vy: 0, final: this.ch % 5 === 4, fire: 0 };
+      this.boss = { type: 'boss', id, art: b.art, hp, max: hp, r: b.r, size: b.size, col: this.rule.col || b.col, x: W / 2, y: -b.size * .7, bx: W / 2, t: 0, flash: 0, mv: 0, atk: null, wait: 1.6, vx: 0, vy: 0, final: this.ch % 5 === 4, fire: 0 };
       this.mobs.push(this.boss); this.emit('boss', { id });
     }
     bossDown(b) {
@@ -235,7 +236,7 @@
       b.t += dt; const homeY = b.final ? Math.min(b.size * .43, this.H * .27) : Math.min(300, this.H * .235), ex = this.mode.extra || 0, rage = b.hp < b.max * (ex ? .7 : .5), v = this.bulSpd, lvl = this.tier;
       if (b.flee) { b.y -= 420 * dt; if (b.y < -300) { b.gone = true; this.boss = null; this.phase = 'clear'; this.clearT = 1.6; } return; }
       if (b.y < homeY && !b.charge) { b.y += (homeY - b.y) * Math.min(1, dt * 2.2) + 14 * dt; if (b.t < 1.6) return; }
-      if (!b.final && b.t > 48) { b.flee = true; this.emit('bossflee', { id: b.id }); return; }
+      if (!b.final && b.t > 48 && !this.rule.wall) { b.flee = true; this.emit('bossflee', { id: b.id }); return; }
       if (!b.charge) b.x = lerp(b.x, W / 2 + Math.sin(b.t * .7) * (b.final ? 70 : 175), Math.min(1, dt * 1.6));
       if (rage && !b.raged) { b.raged = true; this.clearBullets(b.x, b.y, 9999); b.wait = 1.2; b.atk = null; this.shake = 12; this.emit('rage', { x: b.x, y: b.y }); }
       if (b.final && !b.mad && b.hp < b.max * .25) { b.mad = true; this.clearBullets(b.x, b.y, 9999); this.beams.length = 0; b.wait = 1; b.atk = null; this.shake = 22; this.emit('rage', { x: b.x, y: b.y, mad: true }); }

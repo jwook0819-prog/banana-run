@@ -21,6 +21,9 @@ Verse8 × VARCO Christmas Game Jam 2026 출품 준비작.
 - 쉬움을 깨면 보통, 보통을 깨면 어려움이 열린다(`save.clearLv`). 산타 공방의 높은 단계도 같은 값으로 열린다(`BR.SHOP`의 `gate`)
 - 최종보스 그림(`boss_titan`, `boss_dragon`, `boss_krampus`)은 Canva의 AI 이미지 생성으로 만들고 배경을 지웠다. 원본은 `assets/sprites/*.png`(894px)
 
+## 무한 모드의 바퀴
+- 챕터 5개가 한 바퀴. 바퀴별 난이도와 보스 색은 `BR.LAPS` 한 곳에서 정한다. 2바퀴 맹독, 3바퀴 용암, 4바퀴부터 심연(깨지 못하게 만든 벽)
+
 ## 정(애착)
 - 캐릭터마다 이름, 정(10단계), 꾸미기, 속마음, 추억이 따로 쌓인다. 숫자는 `js/config.js`의 `BR.BOND`, 대사는 `js/lines.js`
 - 정은 줄지 않고 능력치에도 영향이 없다. 설계 이유는 `docs/PLAN-3.0-UX.md`

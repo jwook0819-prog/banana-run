@@ -31,6 +31,7 @@ button:focus-visible,input:focus-visible{outline:calc(var(--u)*5) solid #4aa8ff;
 #road{position:absolute;left:28%;right:28%;top:calc(var(--sat) + var(--u)*116);height:calc(var(--u)*14);border-radius:99px;background:rgba(20,10,60,.55);border:calc(var(--u)*2) solid rgba(255,255,255,.6)}
 #road i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,#38d978,#ffd23d)}
 #road b{position:absolute;right:calc(var(--u)*-18);top:50%;width:calc(var(--u)*46);height:calc(var(--u)*46);transform:translateY(-50%);background:center/contain no-repeat}
+#lap{position:absolute;left:0;right:0;top:calc(var(--sat) + var(--u)*182);text-align:center;font-size:calc(var(--u)*26);color:#ffe98a;-webkit-text-stroke:calc(var(--u)*7) #2a1050;paint-order:stroke fill;white-space:nowrap}
 #bossbar{position:absolute;left:14%;right:14%;top:calc(var(--sat) + var(--u)*112);text-align:center;font-size:calc(var(--u)*28);-webkit-text-stroke:calc(var(--u)*7) #4a1240;paint-order:stroke fill}
 #bossbar div{height:calc(var(--u)*24);margin-top:calc(var(--u)*4);border-radius:99px;background:rgba(30,6,40,.75);border:calc(var(--u)*3) solid #fff;overflow:hidden}
 #bossbar i{display:block;height:100%;width:100%;transform-origin:left;background:linear-gradient(#ff8a9d,#e8304a)}
