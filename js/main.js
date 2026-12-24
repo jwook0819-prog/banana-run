@@ -13,6 +13,7 @@
     const vv = g.visualViewport, vw = Math.max(1, vv ? vv.width : innerWidth), vh = Math.max(1, vv ? vv.height : innerHeight), ratio = clamp(vh / vw, 1.5, 2.3); let w = vw, h = vw * ratio;
     if (h > vh) { h = vh; w = h / ratio; } if (vh / vw < 1.5) { h = vh; w = h / (16 / 9); }
     H = Math.round(W * h / w); unit = w / W; stage.style.cssText = 'left:' + (vw - w) / 2 + 'px;top:' + (vh - h) / 2 + 'px;width:' + w + 'px;height:' + h + 'px;--u:' + unit + 'px';
+    stage.className = H < 1220 ? 'mid tiny' : H < 1430 ? 'mid' : '';   // 짧은 화면은 메인 메뉴를 촘촘하게
     Rd.fit(w, h, H); if (R) { R.H = H; R.moveTo(R.p.tx, R.p.ty); R.p.y = Math.min(R.p.y, H - 105); }
   }
   addEventListener('resize', fit); if (g.visualViewport) g.visualViewport.addEventListener('resize', fit); fit();

@@ -61,7 +61,7 @@
     c_rudolph: ['루돌프 바나나', 'Rudolph Banana'], cd_rudolph: ['약한 유도탄, 대시가 빨라요', 'Seeking shots, faster dash'],
     c_mint: ['민트 바나나', 'Mint Banana'], cd_mint: ['처음부터 두 발씩 쏴요', 'Fires two shots from the start'],
     c_gold: ['황금 바나나', 'Golden Banana'], cd_gold: ['관통탄, 코인 1.5배', 'Piercing shots, 1.5x coins'],
-    feverSkill: ['피버: {n}', 'Fever: {n}'], select: ['선택', 'Select'], selected: ['선택됨', 'Selected'], unlock: ['{n}코인으로 해금', 'Unlock: {n}'],
+    feverSkill: ['피버: {n}', 'Fever: {n}'], st_atk: ['공격', 'Attack'], st_life: ['체력', 'Hearts'], st_dash: ['대시', 'Dash'], st_coin: ['코인', 'Coins'], sec: ['{n}초', '{n}s'], boost: ['능력치 올리기', 'Upgrade'], playAs: ['{n}로 달리기', 'Run as {n}'], unlock: ['{n}코인으로 해금', 'Unlock: {n}'],
     s_power: ['공격력', 'Power'], sd_power: ['공격력 +6%', '+6% damage'], s_life: ['최대 하트', 'Max Hearts'], sd_life: ['시작 하트 +1', '+1 starting heart'],
     s_magnet: ['자석', 'Magnet'], sd_magnet: ['당기는 범위 +20%', '+20% pickup range'], s_luck: ['코인 주머니', 'Coin Pouch'], sd_luck: ['얻는 코인 +10%', '+10% coins'],
     buy: ['구매', 'Buy'], maxed: ['완료', 'MAX'], needCoins: ['코인이 {n}개 부족해요', '{n} more coins needed'],

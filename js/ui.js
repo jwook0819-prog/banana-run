@@ -37,19 +37,44 @@
   const click = k => BR.snd.play(k || 'ui');
 
   /* ---------- 타이틀 ---------- */
-  function title() {
-    const d = D(), c = BR.CHARS[d.char];
-    show('title', '<div id="title"><div class="t-top">' + purse() + '<nav><button class="round" data-a="mute" aria-label="' + t('mute') + '">' + SPK(d.set.mute) + '</button><button class="round" data-a="settings" aria-label="' + t('settings') + '">' + GEAR + '</button></nav></div>' +
-      '<h1 class="logo"><span>' + t('logo1') + '</span><em>' + t('logo2') + '</em></h1><div class="t-bot"><p>' + (d.best ? t('best') + ' ' + fmt(d.best) : t('story')) + '</p>' +
-      '<div class="t-diff"><div class="seg">' + ['easy', 'normal', 'hard'].map(k => '<button data-a="diff:' + k + '" aria-pressed="' + (d.set.diff === k) + '">' + t(k) + '</button>').join('') + '</div></div>' +
-      '<button class="btn main" data-a="play">' + t('play') + '</button><button class="btn gold daily" data-a="daily">' + ICON.mission + '<span>' + t('daily') + '<small>' + t('y_' + BR.dailyMod(day()).id) + (d.daily.day === day() && d.daily.best ? ' · ' + t('dailyBest', { n: fmt(d.daily.best) }) : '') + '</small></span></button><div class="t-menu">' +
-      '<button data-a="rank">' + ICON.trophy + t('rankS') + '</button>' +
-      '<button data-a="chars"><img src="' + I(c.art + '_front') + '" alt="">' + t('chars') + '</button><button data-a="shop" class="' + (canShop() ? 'dot' : '') + '">' + ICON.shop + t('shop') + '</button>' +
-      '<button data-a="missions">' + ICON.mission + t('missions') + '</button><button data-a="calendar" class="' + (BR.save.canClaim() ? 'dot' : '') + '"><img src="' + I('item_gift') + '" alt="">' + t('calendar') + '</button></div></div></div>', {
-      play: () => { click(); BR.main.play(); }, daily: () => { click(); toast(t('dailyNote')); BR.main.play(0, true); }, rank: () => { click(); ranking('all'); }, mute: () => { d.set.mute = !d.set.mute; BR.save.write(); BR.snd.apply(); title(); click(); }, settings: () => { click(); settings(title); },
-      diff: v => { d.set.diff = v; BR.save.write(); click(); title(); }, chars: () => { click(); chars(); }, shop: () => { click(); shop(); }, missions: () => { click(); missions(); }, calendar: () => { click('door'); calendar(); }
-    });
+  /* 가운데는 "내 캐릭터 무대": 고른 캐릭터, 능력치 막대, 전체 캐릭터 줄. look = 구경 중인 잠긴 캐릭터 */
+  let look = null, bars = {};
+  /* 능력치: b 캐릭터 기본, s 공방 강화가 더한 몫, max 막대 끝(가장 센 캐릭터 + 공방 최대) */
+  function statsOf(i) {
+    const c = BR.CHARS[i], d = D(), sh = d.shop, S = BR.SHOP, dps = x => x.shots * x.dmg / x.gap, top = f => Math.max(...BR.CHARS.map(f)), n1 = v => String(Math.round(v * 100) / 100);
+    const atk = dps(c), lives = BR.MODES[d.set.diff].lives, coinMul = 1 + sh.luck * S.luck.step;
+    return [
+      { k: 'atk', col: '#ff5a6e', b: atk, s: atk * sh.power * S.power.step, max: top(dps) * (1 + S.power.max * S.power.step), v: Math.round(atk * (1 + sh.power * S.power.step)) },
+      { k: 'life', col: '#ff8ab0', b: lives, s: sh.life, x: c.shield, max: 4 + S.life.max + 1, v: lives + sh.life, cmp: lives + sh.life + c.shield, tail: c.shield ? '+<img src="' + I('item_star') + '" alt="' + t('it_star') + '">' : '' },
+      { k: 'dash', col: '#4ac8ff', b: 1 / c.dash, s: 0, max: top(x => 1 / x.dash), v: t('sec', { n: c.dash }), cmp: 1 / c.dash },
+      { k: 'coin', col: '#ffc62e', b: c.coin, s: c.coin * (coinMul - 1), max: top(x => x.coin) * (1 + S.luck.max * S.luck.step), v: 'x' + n1(c.coin * coinMul), cmp: c.coin * coinMul }
+    ];
   }
+  function title() {
+    const d = D(), i = look == null ? d.char : look, c = BR.CHARS[i], own = d.own[i], st = statsOf(i), mine = statsOf(d.char), hop = bars.i !== i;
+    const cmp = (a, b) => own ? '' : (x => x > .001 ? '<u class="up">▲</u>' : x < -.001 ? '<u class="dn">▼</u>' : '')((a.cmp == null ? a.v : a.cmp) - (b.cmp == null ? b.v : b.cmp));
+    show('title', '<div id="title"><i class="hill"></i><div class="t-top"><div class="t-l">' + purse() + (d.best ? '<div class="purse">' + ICON.trophy + '<span>' + fmt(d.best) + '</span></div>' : '') + '</div><nav><button class="round" data-a="mute" aria-label="' + t('mute') + '">' + SPK(d.set.mute) + '</button><button class="round" data-a="settings" aria-label="' + t('settings') + '">' + GEAR + '</button></nav></div>' +
+      '<h1 class="logo"><span>' + t('logo1') + '</span><em>' + t('logo2') + '</em></h1><div class="t-main"><div class="stagebox"><div class="who' + (own ? '' : ' lock') + (hop ? ' hop' : '') + '"><img src="' + I(c.art + '_front') + '" alt="' + t('c_' + c.id) + '" draggable="false"></div>' +
+      '<div class="stat"><h2>' + t('c_' + c.id) + '</h2><p>' + t('cd_' + c.id) + '</p>' + st.map((x, n) => '<div class="sb"><b>' + t('st_' + x.k) + '</b><span><i style="background:' + x.col + '"></i><i class="plus"></i>' + (x.x ? '<i class="shd"></i>' : '') + '</span><em>' + cmp(x, mine[n]) + x.v + (x.tail || '') + '</em></div>').join('') +
+      '<div class="fv"><img src="' + I('item_cocoa') + '" alt="">' + t('feverSkill', { n: t('fv_' + c.fever) }) + '</div>' +
+      (own ? '<button class="btn gold up' + (canShop() ? ' dot' : '') + '" data-a="shop">' + ICON.shop + t('boost') + '</button>' : '<button class="btn gold up buy" data-a="buy:' + i + '"><s style="width:' + Math.min(100, d.coins / c.cost * 100) + '%"></s>' + coin + '<span>' + (d.coins >= c.cost ? t('unlock', { n: fmt(c.cost) }) : fmt(d.coins) + ' / ' + fmt(c.cost)) + '</span></button>') + '</div></div>' +
+      '<div class="cast">' + BR.CHARS.map((q, n) => '<button data-a="look:' + n + '" class="' + (d.own[n] ? '' : 'lock') + (n === d.char ? ' mine' : '') + (!d.own[n] && d.coins >= q.cost ? ' dot' : '') + '" aria-pressed="' + (n === i) + '" aria-label="' + t('c_' + q.id) + '"><img src="' + I(q.art + '_front') + '" alt="">' + (d.own[n] ? '' : '<small>' + coin + fmt(q.cost) + '</small>') + '</button>').join('') + '</div>' +
+      '<div class="t-bot">' + (d.best ? '' : '<p>' + t('story') + '</p>') +
+      '<div class="t-diff"><div class="seg">' + ['easy', 'normal', 'hard'].map(k => '<button data-a="diff:' + k + '" aria-pressed="' + (d.set.diff === k) + '">' + t(k) + '</button>').join('') + '</div></div>' +
+      '<button class="btn main' + (own ? '' : ' as') + '" data-a="play">' + (own ? t('play') : t('playAs', { n: t('c_' + BR.CHARS[d.char].id) })) + '</button><button class="btn gold daily" data-a="daily">' + ICON.mission + '<span>' + t('daily') + '<small>' + t('y_' + BR.dailyMod(day()).id) + (d.daily.day === day() && d.daily.best ? ' · ' + t('dailyBest', { n: fmt(d.daily.best) }) : '') + '</small></span></button><div class="t-menu">' +
+      '<button data-a="rank">' + ICON.trophy + t('rankS') + '</button><button data-a="shop" class="' + (canShop() ? 'dot' : '') + '">' + ICON.shop + t('shop') + '</button>' +
+      '<button data-a="missions">' + ICON.mission + t('missions') + '</button><button data-a="calendar" class="' + (BR.save.canClaim() ? 'dot' : '') + '"><img src="' + I('item_gift') + '" alt="">' + t('calendar') + '</button></div></div></div></div>', {
+      play: () => { look = null; click(); BR.main.play(); }, daily: () => { look = null; click(); toast(t('dailyNote')); BR.main.play(0, true); }, rank: () => { click(); ranking('all'); }, mute: () => { d.set.mute = !d.set.mute; BR.save.write(); BR.snd.apply(); title(); click(); }, settings: () => { click(); settings(title); },
+      diff: v => { d.set.diff = v; BR.save.write(); click(); title(); }, shop: () => { click(); shop(); }, missions: () => { click(); missions(); }, calendar: () => { click('door'); calendar(); },
+      look: n => see(+n), buy: n => { const q = BR.CHARS[n]; if (!BR.save.spend(q.cost)) { click('deny'); return toast(t('needCoins', { n: fmt(q.cost - d.coins) })); } d.own[n] = true; bars.i = -1; see(+n); click('evolve'); toast(t('c_' + q.id) + '!'); }
+    });
+    /* 막대는 직전 값에서 새 값으로 움직인다 */
+    const el = [...scr.querySelectorAll('.sb span')], set = w => el.forEach((e, n) => [...e.children].forEach((q, m) => { q.style.width = ((w[n] || [])[m] || 0) + '%'; })), to = st.map(x => [x.b, x.s, x.x || 0].map(v => v / x.max * 100));
+    set(bars.w || []); bars = { i, w: to }; requestAnimationFrame(() => requestAnimationFrame(() => set(to))); setTimeout(() => { if (cur === 'title' && el[0] && el[0].isConnected) set(to); }, 120);
+    /* 캐릭터를 옆으로 밀어서 바꾸기 */
+    const w = scr.querySelector('.who'); let x0 = null; w.onpointerdown = e => { x0 = e.clientX; try { w.setPointerCapture(e.pointerId); } catch (err) {} }; w.onpointerup = e => { if (x0 == null) return; const dx = e.clientX - x0, N = BR.CHARS.length; x0 = null; see((i + (dx > 24 ? N - 1 : 1)) % N); };
+  }
+  function see(n) { const d = D(); if (d.own[n]) { look = null; d.char = n; BR.save.write(); } else look = n; click(); title(); }
   const day = () => BR.rank.utcDay();
   /* ---------- 세계 랭킹 ---------- */
   let rkReq = 0;
@@ -89,17 +114,10 @@
   const canShop = () => Object.keys(BR.SHOP).some(k => { const s = BR.SHOP[k], l = D().shop[k]; return l < s.max && D().coins >= s.cost[l]; });
   const closeTo = fn => ({ close: () => { click('uiback'); fn(); } });
 
-  function chars() {
-    const d = D();
-    show('chars', sheet(t('chars'), '<div class="heroes">' + BR.CHARS.map((c, i) => '<div class="' + (d.char === i ? 'on' : '') + (d.own[i] ? '' : ' lock') + '"><img class="p" src="' + I(c.art + '_front') + '" alt=""><b>' + t('c_' + c.id) + '</b><small>' + t('cd_' + c.id) + '<br>' + t('feverSkill', { n: t('fv_' + c.fever) }) + '</small>' +
-      (d.own[i] ? '<button class="btn ' + (d.char === i ? 'green' : '') + '" data-a="sel:' + i + '">' + t(d.char === i ? 'selected' : 'select') + '</button>' : '<button class="btn gold" data-a="buy:' + i + '">' + coin + fmt(c.cost) + '</button>') + '</div>').join('') + '</div>', purse()), Object.assign(closeTo(title), {
-      sel: i => { d.char = +i; BR.save.write(); click(); chars(); },
-      buy: i => { const c = BR.CHARS[i]; if (!BR.save.spend(c.cost)) { click('deny'); return toast(t('needCoins', { n: fmt(c.cost - d.coins) })); } d.own[i] = true; d.char = +i; BR.save.write(); click('buy'); chars(); }
-    }), title);
-  }
+  const gain = (k, l) => k === 'life' ? '+' + l : '+' + Math.round(l * BR.SHOP[k].step * 100) + '%';
   function shop() {
     const d = D(), IC = { power: UP_ART.dmg, life: 'item_heart', luck: 'item_gold' };
-    show('shop', sheet(t('shop'), Object.keys(BR.SHOP).map(k => { const s = BR.SHOP[k], l = d.shop[k]; return '<div class="row"><div style="width:calc(var(--u)*84);height:calc(var(--u)*84)">' + (IC[k] ? '<img style="width:100%" src="' + I(IC[k]) + '" alt="">' : ICON.magnet) + '</div><div class="g"><b>' + t('s_' + k) + '</b><small>' + t('sd_' + k) + '</small><div class="pips">' + '<i class="on"></i>'.repeat(l) + '<i></i>'.repeat(s.max - l) + '</div></div>' + (l >= s.max ? '<button class="btn" disabled>' + t('maxed') + '</button>' : '<button class="btn gold" data-a="buy:' + k + '">' + coin + fmt(s.cost[l]) + '</button>') + '</div>'; }).join(''), purse()), Object.assign(closeTo(title), {
+    show('shop', sheet(t('shop'), Object.keys(BR.SHOP).map(k => { const s = BR.SHOP[k], l = d.shop[k]; return '<div class="row"><div style="width:calc(var(--u)*84);height:calc(var(--u)*84)">' + (IC[k] ? '<img style="width:100%" src="' + I(IC[k]) + '" alt="">' : ICON.magnet) + '</div><div class="g"><b>' + t('s_' + k) + '</b><small>' + t('sd_' + k) + '</small><small class="now">' + gain(k, l) + (l < s.max ? ' → <b>' + gain(k, l + 1) + '</b>' : '') + '</small><div class="pips">' + '<i class="on"></i>'.repeat(l) + '<i></i>'.repeat(s.max - l) + '</div></div>' + (l >= s.max ? '<button class="btn" disabled>' + t('maxed') + '</button>' : '<button class="btn gold" data-a="buy:' + k + '">' + coin + fmt(s.cost[l]) + '</button>') + '</div>'; }).join(''), purse()), Object.assign(closeTo(title), {
       buy: k => { const c = BR.SHOP[k].cost[d.shop[k]]; if (!BR.save.spend(c)) { click('deny'); return toast(t('needCoins', { n: fmt(c - d.coins) })); } d.shop[k]++; BR.save.write(); click('buy'); shop(); }
     }), title);
   }
