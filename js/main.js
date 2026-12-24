@@ -18,37 +18,43 @@
   addEventListener('resize', fit); if (g.visualViewport) g.visualViewport.addEventListener('resize', fit); fit();
 
   /* ---------- 그림 준비 ---------- */
-  async function need(list, bar) { let n = 0; if (bar) UI.loading(0); await Promise.all(list.map(k => Rd.load(k).then(() => { n++; if (bar) UI.loading(n / list.length); }))); if (bar) UI.loading(null); }
+  async function need(list, bar) { let n = 0; if (bar) UI.loading(0); await Promise.race([new Promise(r => setTimeout(r, 15000)), Promise.all(list.map(k => Rd.load(k).then(() => { n++; if (bar) UI.loading(n / list.length); })))]); if (bar) UI.loading(null); }
   const core = () => [...Rd.COMMON, ...Rd.charArt(save.char), BR.CHARS[save.char].art + '_front', ...Rd.chapterArt(0)];
 
   /* ---------- 판 ---------- */
-  async function play(chapter) {
+  async function play(chapter, daily) {
     if (state === 'loading') return; Snd.unlock(); state = 'loading'; await need(core(), true);
-    R = new BR.Run({ char: save.char, diff: set.diff, shop: Object.assign({}, save.shop), H, chapter: chapter || 0 }); settled = false; banked = null; Rd.clear(); keys.clear(); drag = null; paused = false; acc = 0; freeze = 0;
+    const day = BR.rank.utcDay(); today = daily ? day : '';
+    R = new BR.Run(daily ? { char: save.char, diff: 'normal', shop: {}, H: 1480, rand: BR.rng(BR.dailySeed(day)), mod: BR.dailyMod(day) } : { char: save.char, diff: set.diff, shop: Object.assign({}, save.shop), H, chapter: chapter || 0, dud: save.dud });
+    R.H = H; R.p.y = R.p.ty = H - 330; BR.rank.start(!!daily); settled = false; banked = null; Rd.clear(); keys.clear(); drag = null; paused = false; acc = 0; freeze = 0;
     state = 'play'; UI.hide(); UI.showHud(true); cv.focus && cv.blur(); Snd.play('start'); BR.main.R = R; tips = save.learned ? [] : [[.6, 4.6, touch ? 'hintMove' : 'hintMoveKey'], [5.4, 8.6, 'hintFire'], [9.4, 14, touch ? 'hintDash' : 'hintDashKey']]; UI.hint('');
     need(Rd.chapterArt(1));
   }
-  let tips = [], touch = matchMedia('(pointer:coarse)').matches;
+  let today = '', slowmo = 0, tips = [], touch = matchMedia('(pointer:coarse)').matches;
   /* 이번 판 기록을 저장에 더한다. 이어 달리면 늘어난 만큼만 더한다 */
   function settle() {
     if (!R) return false; const b = banked || { t: 0, kills: 0, bosses: 0, trees: 0, coins: 0 }, s = save.stats; if (!b.counted && R.t > 5) s.runs++;
     s.time += Math.floor(R.t) - Math.floor(b.t); s.kills += R.kills - b.kills; s.bosses += R.bosses - b.bosses; s.trees += R.trees - b.trees; if (R.coins > b.coins) BR.save.earn(R.coins - b.coins);
     if (R.won && !b.won) { s.clears++; if (R.diff === 'hard') s.hardClears++; } banked = { t: R.t, kills: R.kills, bosses: R.bosses, trees: R.trees, coins: R.coins, won: R.won, counted: b.counted || R.t > 5 };
-    const nb = Math.floor(R.score) > save.best; if (nb) save.best = Math.floor(R.score); save.bestTime = Math.max(save.bestTime, Math.floor(R.t)); save.bestCh = Math.max(save.bestCh, R.ch); if (R.t > 14) save.learned = 1;
+    const sc = Math.floor(R.score); let nb; if (today) { if (save.daily.day !== today) save.daily = { day: today, best: 0 }; nb = sc > save.daily.best; if (nb) save.daily.best = sc; } else { nb = sc > save.best; if (nb) save.best = sc; save.dud = R.dud; } save.bestTime = Math.max(save.bestTime, Math.floor(R.t)); save.bestCh = Math.max(save.bestCh, R.ch); if (R.t > 14) save.learned = 1;
     BR.save.checkAch().forEach(a => UI.toast(BR.t('achDone', { t: BR.t('a_' + a.id), n: a.pay }))); BR.save.rollMissions(); BR.save.write(); return nb;
   }
   function finish(win) {
-    state = 'over'; const nb = settle(); settled = true; if (win) Snd.music('silent'); UI.hint('');
-    const go = () => { if (state !== 'over') return; UI.showHud(false); Snd.music('silent'); UI.over(R, { win, newBest: nb, revive: !win && !R.revived && save.coins >= BR.REVIVE_COST }, {
-      again: () => play(), home, share, endless: () => { UI.hide(); UI.showHud(true); R.goEndless(); state = 'play'; settled = false; chapterSound(); },
+    state = 'over'; const old = today ? (save.daily.day === today ? save.daily.best : 0) : save.best, nb = settle(), nudge = [], T = BR.t, F = n => Math.floor(n).toLocaleString('en-US');
+    if (!win && R.boss && R.boss.hp > 0) nudge.push(T('nBoss', { b: T('boss_' + R.boss.id), n: Math.max(1, Math.ceil(R.boss.hp / R.boss.max * 100)) }));
+    if (!nb && old > R.score) nudge.push(T('nBest', { n: F(old - R.score + 1) }));
+    const hi = BR.CHARS.findIndex((c, i) => !save.own[i]); if (hi > 0 && nudge.length < 2 && BR.CHARS[hi].cost > save.coins) nudge.push(T('nHero', { b: T('c_' + BR.CHARS[hi].id), n: F(BR.CHARS[hi].cost - save.coins) }));
+    const RR = R, dailyRun = !!today, score = Math.floor(R.score); let rk = null; BR.rank.submit(R, save.nick).then(x => Object.assign(x, { score }), () => 'off').then(x => { rk = x; if (R === RR && state === 'over' && UI.cur === 'over') UI.rankLine(rk, dailyRun); }); settled = true; if (win) Snd.music('silent'); UI.hint('');
+    const go = () => { if (state !== 'over') return; UI.showHud(false); Snd.music('silent'); UI.over(R, { win, newBest: nb, nudge, revive: !win && !today && !R.revived && save.coins >= BR.REVIVE_COST }, {
+      again: () => play(0, dailyRun), home, share, endless: () => { UI.hide(); UI.showHud(true); R.goEndless(); state = 'play'; settled = false; chapterSound(); },
       revive: () => { if (!BR.save.spend(BR.REVIVE_COST)) return; UI.hide(); UI.showHud(true); R.revive(); drain(); state = 'play'; settled = false; chapterSound(); }
-    }); if (win) { let n = 0; const id = setInterval(() => { if (state !== 'over' || ++n > 14) return clearInterval(id); Rd.party(); }, 550); } }; setTimeout(go, win ? 2600 : 1150);
+    }); if (rk) UI.rankLine(rk, dailyRun); if (win) { let n = 0; const id = setInterval(() => { if (state !== 'over' || ++n > 14) return clearInterval(id); Rd.party(); }, 550); } }; setTimeout(go, win ? 2600 : 1150);
   }
   function home() { if (R && !settled) settle(); Snd.play('uiback'); R = null; BR.main.R = null; state = 'title'; paused = false; UI.showHud(false); UI.title(); Snd.music('silent'); Snd.amb('fire'); }
   function chapterSound() { Snd.amb(R.chap.amb); Snd.music(R.phase === 'boss' ? 'boss' : R.chap.music); }
   function setPause(v) {
-    if (state !== 'play' || R.choosing || v === paused) return; paused = v; keys.clear(); drag = null; acc = 0;
-    if (v) { Snd.play('uiback'); UI.pause(R, { resume: () => setPause(false), restart: () => { settle(); settled = true; play(); }, quit: home }); } else { UI.hide(); Snd.play('ui'); R.p.inv = Math.max(R.p.inv, .8); }
+    if (state !== 'play' || R.choosing || R.lucky || v === paused) return; paused = v; keys.clear(); drag = null; acc = 0;
+    if (v) { Snd.play('uiback'); UI.pause(R, { resume: () => setPause(false), restart: () => { settle(); settled = true; play(0, !!today); }, quit: home }); } else { UI.hide(); Snd.play('ui'); R.p.inv = Math.max(R.p.inv, .8); }
   }
   async function share() {
     const text = BR.t('shareText', { n: Math.floor(R ? R.score : save.best).toLocaleString('en-US') }), url = location.origin + location.pathname;
@@ -75,8 +81,12 @@
       case 'fever': UI.banner(t('fever'), t('fv_' + e.skill), 'gold'); Snd.play('fever'); vibe(40); break;
       case 'tree': UI.banner(t('treeLit'), '', 'gold'); Snd.play('tree'); track('tree', 1); vibe([30, 30, 30]); freeze = .08; break;
       case 'sleigh': UI.toast(t('sleigh')); Snd.play('sleigh'); break; case 'ballwarn': Snd.play('ballwarn'); break;
+      case 'levelup': Snd.play('levelup'); vibe(15); break; case 'goldin': UI.toast(t('goldin')); Snd.play('goldin'); break; case 'goldflee': UI.toast(t('goldflee')); break;
+      case 'goldkill': Snd.play('goldkill'); vibe([30, 20, 50]); freeze = .1; break; case 'streak': Snd.play('streak', { lv: e.lv }); break;
+      case 'evolve': UI.banner(t('e_' + e.id), t('evoTag'), 'gold'); Snd.play('evolve'); Snd.duck(); vibe([40, 30, 80]); slowmo = .7; if (!save.evos.includes(e.id)) { save.evos.push(e.id); BR.save.write(); } break;
+      case 'lucky': drag = null; keys.clear(); Snd.duck(); vibe(30); UI.lucky(R.lucky, () => { if (!R) return; R.closeLucky(); UI.hide(); Snd.play('pick'); acc = 0; }); break;
       case 'bosswarn': UI.banner(t('boss_' + e.id), t('bossWarn'), 'warn'); Snd.play('bosswarn'); Snd.duck(); vibe([80, 60, 80]); break; case 'boss': Snd.music('boss'); break;
-      case 'bossdown': UI.banner(e.win ? t('clear') : t('bossDown'), e.win ? '' : t('boss_' + e.id), 'gold'); Snd.play(e.win ? 'win' : 'bossdown'); Snd.music(e.win ? 'silent' : R.chap.music); track('boss', 1); vibe([60, 40, 120]); freeze = .16; if (!e.win && e.id === 'king' && R.ch === 0) setTimeout(() => UI.toast(t('kingFlee')), 900); break;
+      case 'bossdown': UI.banner(e.win ? t('clear') : t('bossDown'), e.win ? '' : t('boss_' + e.id), 'gold'); Snd.play(e.win ? 'win' : 'bossdown'); Snd.music(e.win ? 'silent' : R.chap.music); track('boss', 1); vibe([60, 40, 120]); freeze = .16; slowmo = 1; if (!e.win && e.id === 'king' && R.ch === 0) setTimeout(() => UI.toast(t('kingFlee')), 900); break;
       case 'bossflee': UI.banner(t('bossFlee'), t('boss_' + e.id)); break; case 'choose': askPick(); break; case 'dead': Snd.play('dead'); Snd.music(''); finish(false); break; case 'win': finish(true); break;
       default: Snd.play(e.k);
     }
@@ -87,7 +97,7 @@
   /* ---------- 입력 ---------- */
   const keys = new Set(); let drag = null, tapAt = 0, tapX = 0, tapY = 0, padPrev = 0, padNav = 0;
   const dirKeys = () => { const k = c => keys.has(c); return [(k('ArrowRight') || k('KeyD')) - (k('ArrowLeft') || k('KeyA')), (k('ArrowDown') || k('KeyS')) - (k('ArrowUp') || k('KeyW'))]; };
-  const live = () => state === 'play' && !paused && !R.choosing;
+  const live = () => state === 'play' && !paused && !R.choosing && !R.lucky;
   function dash(dx, dy) { if (!live()) return; if (dx == null) { const [x, y] = dirKeys(); dx = x; dy = y; if (!x && !y && drag) { dx = R.p.tx - R.p.x; dy = R.p.ty - R.p.y; if (Math.hypot(dx, dy) < 12) { dx = R.p.vx; dy = R.p.vy; } } } if (R.dash(dx, dy) && drag) { drag.px = null; } }
   addEventListener('pointerdown', e => {
     Snd.unlock(); if (e.pointerType === 'touch') touch = true; UI.keys = false; if (!live() || e.target.closest('button')) return; e.preventDefault();
@@ -106,7 +116,7 @@
   addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
   const NAV = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; Snd.unlock(); const c = e.code;
+    if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target && e.target.type === 'text') { if (e.code === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); const b = document.querySelector('[data-a=nick]'); b && b.click(); } return; } Snd.unlock(); const c = e.code;
     if (c === 'KeyM' && !e.repeat) { set.mute = !set.mute; BR.save.write(); Snd.apply(); if (UI.cur === 'title') UI.title(); return; }
     if (live()) { if (NAV[c]) { keys.add(c); touch = false; e.preventDefault(); } if ((c === 'Space' || c.startsWith('Shift')) && !e.repeat) { e.preventDefault(); dash(); } if ((c === 'KeyP' || c === 'Escape') && !e.repeat) setPause(true); return; }
     if (UI.cur === 'pick' && /^Digit[1-3]$/.test(c)) { const b = document.querySelectorAll('.card')[+c[5] - 1]; b && b.click(); return; }
@@ -128,19 +138,19 @@
     if (live()) {
       Rd.perf(ms); if (freeze > 0) freeze -= dt; else {
         let [x, y] = dirKeys(); if (pd && (pd[0] || pd[1])) [x, y] = pd; if (x || y) { const l = Math.max(1, Math.hypot(x, y)), v = 690 * dt; R.moveTo(R.p.x + x / l * 40 + x / l * v, R.p.y + y / l * 40 + y / l * v); wasKey = true; } else if (wasKey) { R.moveTo(R.p.x, R.p.y); wasKey = false; }
-        acc += dt; let n = 0; while (acc >= 1 / 60 && n++ < 7 && live()) { R.step(1 / 60); acc -= 1 / 60; drain(); } if (acc > .1) acc = 0;
+        slowmo = Math.max(0, slowmo - dt); acc += dt * (slowmo > 0 ? .38 : 1); let n = 0; while (acc >= 1 / 60 && n++ < 7 && live()) { R.step(1 / 60); acc -= 1 / 60; drain(); } if (acc > .1) acc = 0;
       }
       if (tips.length) { const q = tips[0]; if (R.t > q[1]) { tips.shift(); UI.hint(''); } else if (R.t > q[0] && !q.on) { q.on = true; UI.hint(BR.t(q[2])); } }
     }
-    if (R) { Rd.frame(R, dt, time, paused || !!R.choosing || state !== 'play'); if (state === 'play') UI.hud(R); }
+    if (R) { Rd.frame(R, dt, time, paused || !!R.choosing || !!R.lucky || state !== 'play'); if (state === 'play') UI.hud(R); }
   }
   let wasKey = false;
-  const away = () => { if (state === 'play' && !paused && R && !R.choosing) setPause(true); if (state === 'play' && R && !settled && document.hidden) BR.save.write(); };
+  const away = () => { if (state === 'play' && !paused && R && !R.choosing && !R.lucky) setPause(true); if (state === 'play' && R && !settled && document.hidden) BR.save.write(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { away(); Snd.pause(); } else { Snd.resume(); last = performance.now(); } }); addEventListener('blur', () => { keys.clear(); if (!document.hidden && state === 'play' && R.t > 1) away(); }); addEventListener('pagehide', () => { if (state === 'play' && R && !settled) { settle(); } });
   /* 판 도중 화면이 꺼지지 않게 */
   let lock = null; setInterval(async () => { const want = live() && !document.hidden; try { if (want && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } else if (!want && lock) { lock.release(); lock = null; } } catch (e) {} }, 1500);
 
   BR.main = { play, home, R: null, state: () => state, paused: () => paused, setPause };
-  if (DEV) { BR.dev = { step(n) { for (let i = 0; i < n && R && !R.dead && !R.choosing; i++) R.step(1 / 60); drain(); }, run: () => R, play }; }
+  if (DEV) { BR.dev = { step(n) { for (let i = 0; i < n && R && !R.dead && !R.choosing && !R.lucky; i++) R.step(1 / 60); drain(); }, run: () => R, play }; }
   UI.title(); Snd.music('silent'); Snd.amb('fire'); requestAnimationFrame(n => { last = n; loop(n); }); (g.requestIdleCallback || setTimeout)(() => need(core()));
 })(window);

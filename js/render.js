@@ -10,7 +10,7 @@
   function load(n) {
     if (waiting[n]) return waiting[n];
     return waiting[n] = new Promise(res => {
-      let tries = 0; const go = () => { const im = new Image(); im.onload = () => { const ok = () => { img[n] = im; res(true); }; im.decode ? im.decode().then(ok, ok) : ok(); }; im.onerror = () => { if (++tries < 3) setTimeout(go, 600 * tries); else { delete waiting[n]; res(false); } }; im.src = DIR + n + '.webp'; }; go();
+      let tries = 0; const go = () => { const im = new Image(); im.onload = () => { const ok = () => { img[n] = im; res(true); }; if (!im.decode || document.hidden) ok(); else { setTimeout(ok, 1500); im.decode().then(ok, ok); }   /* 가려진 화면에서는 decode가 끝나지 않는다 */ }; im.onerror = () => { if (++tries < 3) setTimeout(go, 600 * tries); else { delete waiting[n]; res(false); } }; im.src = DIR + n + '.webp'; }; go();
     });
   }
   const chapterArt = i => { const c = BR.CHAPTERS[i % 5]; return ['bg_road_' + c.bg, ...Object.values(BR.MOB_ART[c.id]), BR.TREE_ART[c.id], BR.BOSSES[c.boss].art]; };
@@ -129,7 +129,7 @@
     for (const it of R.items) {
       const bob = Math.sin(it.t * 4) * 5, k = it.kind;
       if (k === 'coin') { shadow(it.x, it.y + 30, 17, .16); put('item_coin', it.x, it.y, 54, { sx: Math.abs(Math.cos(it.t * 3.2)) * .75 + .25 }); continue; }
-      const col = { heart: '#ff5a7a', star: '#5ad1ff', candy: '#ff8ad8', clock: '#c79bff', cocoa: '#ffb36b', ornament: '#ff6b6b', gift: '#ffe26b', gold: '#ffe26b' }[k], sz = k === 'gift' ? 122 : 78; ctx.drawImage(glow(col, 70), it.x - sz, it.y - sz, sz * 2, sz * 2); shadow(it.x, it.y + sz * .5, sz * .3, .2); put('item_' + k, it.x, it.y + bob, sz, k === 'gift' ? { rot: Math.sin(it.t * 7) * .09 } : null);
+      const col = { heart: '#ff5a7a', star: '#5ad1ff', candy: '#ff8ad8', clock: '#c79bff', cocoa: '#ffb36b', ornament: '#ff6b6b', gift: '#ffe26b', gold: '#ffe26b', lucky: '#ffb300' }[k], sz = k === 'gift' ? 122 : k === 'lucky' ? 150 : 78; if (k === 'lucky') ctx.drawImage(glow('#ffd23d', 120), it.x - 190, it.y - 190, 380, 380); ctx.drawImage(glow(col, 70), it.x - sz, it.y - sz, sz * 2, sz * 2); shadow(it.x, it.y + sz * .5, sz * .3, .2); put('item_' + (k === 'lucky' ? 'gift' : k), it.x, it.y + bob, sz, k === 'gift' || k === 'lucky' ? { rot: Math.sin(it.t * 7) * .09 } : null);
     }
     for (const b of R.balls) if (b.warn <= 0) { shadow(b.x, b.y + 58, 56, .3); put('hazard_snowball', b.x, b.y, 160, { rot: b.rot }); }
     if (R.sleigh) { const s = R.sleigh; shadow(s.x, s.y + 150, 90, .12); put('event_sleigh', s.x, s.y + Math.sin(time * 5) * 8, 230, { flip: s.vx < 0 }); burst(s.x - Math.sign(s.vx) * 90, s.y + 20, 1, ['#ffe26b', '#fff'], 60, { r: 5, k: 'star', g: 60, life: .8 }); }
@@ -138,12 +138,13 @@
       shadow(e.x, e.y + e.size * (air ? .62 : .44), e.size * .26, .2); const kick = e.kick > 0 ? 1.1 : 1, br = 1 + Math.sin(time * (boss ? 3 : 6) + (e.ph || 0)) * .03;
       if (boss) { const a = e.atk && e.atk.t < 0 ? 1 + e.atk.t * -.24 : 1; if (e.raged) ctx.drawImage(glow('#ff3355', 120), e.x - e.size * .75, e.y - e.size * .75, e.size * 1.5, e.size * 1.5); put(e.art, e.x, e.y + Math.sin(time * 2.2) * 8, e.size, { white: w || (e.atk && e.atk.t < 0 && Math.floor(time * 16) % 2 === 0), sx: br * a, sy: (2 - br) * a }); }
       else {
+        if (e.gold) { const q = 150 + Math.sin(time * 6) * 14; ctx.drawImage(glow('#ffc400', 120), e.x - q, e.y - q, q * 2, q * 2); if (!w) burst(e.x + (Math.random() - .5) * 110, e.y + (Math.random() - .5) * 90, Math.random() < .3 ? 2 : 0, ['#ffe26b', '#fff'], 50, { r: 6, k: 'star', g: 40, life: .7 }); }
         const flip = (e.type === 'cross' || e.type === 'slide') && e.vx < 0; put(e.art, e.x, e.y + (air ? Math.sin(time * 7 + e.ph) * 6 : 0), e.size, { white: w, sx: br * kick, sy: (2 - br) * kick, flip, rot: e.type === 'dive' && e.st === 2 ? .25 * Math.sign(e.vx) : 0 });
         if (e.hp < e.max) { const bw = 62; ctx.fillStyle = 'rgba(40,10,40,.75)'; ctx.fillRect(e.x - bw / 2 - 2, e.y - e.size * .56 - 2, bw + 4, 10); ctx.fillStyle = '#ff5a7a'; ctx.fillRect(e.x - bw / 2, e.y - e.size * .56, bw * Math.max(0, e.hp / e.max), 6); }
       }
     }
     const sc = shotSprite(R.c.shot, false), sb = shotSprite('#ff8ad8', true);
-    for (const s of R.shots) { if (s.snow) { ctx.fillStyle = '#4f7fc4'; ctx.beginPath(); ctx.arc(s.x, s.y, 13, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, 10, 0, TAU); ctx.fill(); } else if (Math.abs(s.vx) > 90) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vx, -s.vy)); ctx.drawImage(s.big ? sb : sc, -20, -30, 40, 76); ctx.restore(); } else ctx.drawImage(s.big ? sb : sc, s.x - 20, s.y - 30, 40, 76); }
+    for (const s of R.shots) { if (s.comet) { ctx.drawImage(glow('#8fdcff', 90), s.x - 90, s.y - 60, 180, 220); put('hazard_snowball', s.x, s.y, 120, { rot: time * 9 }); } else if (s.snow) { ctx.fillStyle = '#4f7fc4'; ctx.beginPath(); ctx.arc(s.x, s.y, 13, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, 10, 0, TAU); ctx.fill(); } else if (Math.abs(s.vx) > 90) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vx, -s.vy)); ctx.drawImage(s.big ? sb : sc, -20, -30, 40, 76); ctx.restore(); } else ctx.drawImage(s.big ? sb : sc, s.x - 20, s.y - 30, 40, 76); }
     for (const b of R.buddies) { shadow(b.x, b.y + 40, 26, .22); put('buddy_snowman', b.x, b.y - Math.abs(Math.sin(time * 8 + b.x * .01)) * 6, 92, { sy: b.kick > 0 ? .88 : 1, sx: b.kick > 0 ? 1.1 : 1 }); }
     player(R, time, dt, still);
     const bs = bulletSprite(pal, set.clear), bz = set.clear ? 66 : 60; for (const b of R.bul) { const z = b.t < .12 ? bz * (.4 + b.t * 5) : bz; ctx.drawImage(bs, b.x - z / 2, b.y - z / 2, z, z); }
@@ -179,6 +180,11 @@
       case 'hurt': flash = .4; flashCol = '#ff3355'; ring(e.x, e.y, 40, 300, '#ff5a7a', .45, 16); burst(e.x, e.y, 20, ['#ffe26b', '#fff', '#ff5a7a'], 400, { r: 9 }); break;
       case 'dash': ring(e.x, e.y, 20, 100, '#fff', .28, 8); burst(e.x, e.y + 50, 10, ['#fff', '#dff0ff'], 220, { r: 9, g: 0, life: .4 }); break;
       case 'bell': ring(e.x, e.y, 30, e.rad, '#ffd23d', .5, 14); ring(e.x, e.y, 10, e.rad * .75, '#fff', .45, 6); break;
+      case 'levelup': ring(R.p.x, R.p.y, 30, 200, '#8fff9d', .45, 12); burst(R.p.x, R.p.y, 14, ['#8fff9d', '#fff', '#ffe26b'], 300, { r: 8, k: 'star' }); text(R.p.x, R.p.y - 120, BR.t('levelup'), '#b8ffbf', 40); break;
+      case 'evolve': flash = .5; flashCol = '#ffe26b'; for (let i = 0; i < 3; i++) ring(R.p.x, R.p.y, 30, 300 + i * 220, ['#ffd23d', '#fff', '#ff4d5e'][i], .6 + i * .15, 22); burst(R.p.x, R.p.y, 60, CONF, 680, { r: 10, k: 'star', life: 1.1 }); break;
+      case 'streak': text(W / 2, H * .36, e.n + '  ' + BR.t('streak' + e.lv), ['#fff', '#ffe26b', '#ff9a3d', '#ff5a7a'][e.lv], 50 + e.lv * 8); break;
+      case 'goldkill': flash = .25; flashCol = '#ffe26b'; ring(e.x, e.y, 30, 260, '#ffd23d', .5, 18); burst(e.x, e.y, 36, ['#ffe26b', '#ffb300', '#fff'], 520, { r: 10, k: 'star', life: .9 }); break;
+      case 'meteor': ring(e.x, e.y, 30, e.rad, '#ff9a3d', .35, 18); burst(e.x, e.y, 16, ['#ff9a3d', '#ffe26b', '#fff'], 380, { r: 10 }); break;
       case 'giftbomb': burst(e.x, e.y, 9, CONF, 270, { r: 8, k: 'paper' }); ring(e.x, e.y, 10, 74, '#ffe26b', .28, 9); break;
       case 'fever': flash = .3; flashCol = '#ffe26b'; ring(R.p.x, R.p.y, 40, 520, '#ffd23d', .6, 20); burst(R.p.x, R.p.y, 30, CONF, 520, { r: 9, k: 'star' }); break;
       case 'tree': flash = .5; flashCol = '#fff6c9'; ring(R.p.x, R.p.y, 40, 900, '#38d978', .8, 26); ring(R.p.x, R.p.y, 20, 700, '#ff4d5e', .8, 18); burst(W / 2, H * .4, 70, CONF, 720, { r: 10, k: 'star', life: 1.2 }); break;

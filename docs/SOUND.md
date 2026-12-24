@@ -31,6 +31,10 @@
 | `dash` | 대시 | Quick icy whoosh with a tiny bell jingle, very short |
 | `hurt` `block` | 피격, 실드 | Cartoon bonk with a soft thud / Ice shield shattering, bright and short |
 | `coin` `near` `kill` | 코인, 아슬, 처치 | Tiny bright coin chime / tiny glass ping whoosh / soft snowball pop |
+| `evolve` | 합체 강화 | Magical fusion power-up: rising sparkle, deep boom, bright bells |
+| `reveal` `jackpot` | 행운 상자 공개, 대박 | Single bright reveal chime / Joyful jackpot fanfare with sleigh bells, 1.5 seconds |
+| `goldin` `goldkill` | 황금 몬스터 등장, 처치 | Twinkling golden arrival / Shower of gold sparkles |
+| `levelup` `streak` | 레벨 업, 연속 처치 | Short cheerful level-up chime / Quick rising bell combo |
 | `bell` | 징글벨 강화 | One clear golden hand bell ring with a soft shockwave |
 | `bgm_jingle` `bgm_boss` 외 | 음악 | 음악 이름: jingle, deck, wish, rest, carol, silent, boss |
 

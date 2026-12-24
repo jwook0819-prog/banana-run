@@ -19,6 +19,10 @@
   const SPK = m => '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/>' + (m ? '<path d="M16 9l6 6M22 9l-6 6" stroke="#e8304a" stroke-width="2.500" stroke-linecap="round"/>' : '<path d="M16 8c2 2 2 6 0 8M18.500 5.500c4 4 4 9 0 13" fill="none" stroke="#e8304a" stroke-width="2.200" stroke-linecap="round"/>') + '</svg>';
   const UP_ART = { multi: 'item_candy', dmg: 'hazard_snowball', buddy: 'buddy_snowman', guard: 'item_star', fever: 'item_cocoa', heart: 'item_heart', purse: 'item_gold' };
   const UP_COL = { multi: '#ff8ad8', rate: '#ff9a3d', dmg: '#5aa9ff', pierce: '#2fb6d9', homing: '#7a5cff', buddy: '#38a4e8', bell: '#e0a010', dash: '#1f9d57', magnet: '#8a5a44', guard: '#3a7bff', fever: '#d9642b', heart: '#ff5a7a', purse: '#c98a10' };
+  ICON.trophy = svg(`<path d="M14 5h20v13c0 7-4 11-10 11s-10-4-10-11z" fill="#ffd23d" ${O}/><path d="M14 9H6c0 8 3 12 9 12M34 9h8c0 8-3 12-9 12" fill="none" ${O}/><path d="M21 29h6v7h-6z" fill="#e0a010" ${O}/><path d="M13 36h22v7H13z" fill="#e8304a" ${O}/>`);
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const evoIcon = k => '<span class="fuse">' + upIcon(BR.EVOS[k].a) + upIcon(BR.EVOS[k].b) + '</span>';
+  const evoNeed = k => t('evoNeed', { a: t('u_' + BR.EVOS[k].a), b: t('u_' + BR.EVOS[k].b) });
   const upIcon = k => ICON[k] || '<img src="' + I(UP_ART[k]) + '" alt="">';
   const coin = '<img src="' + I('item_coin') + '" alt="">';
   const D = () => BR.save.d;
@@ -38,12 +42,49 @@
     show('title', '<div id="title"><div class="t-top">' + purse() + '<nav><button class="round" data-a="mute" aria-label="' + t('mute') + '">' + SPK(d.set.mute) + '</button><button class="round" data-a="settings" aria-label="' + t('settings') + '">' + GEAR + '</button></nav></div>' +
       '<h1 class="logo"><span>' + t('logo1') + '</span><em>' + t('logo2') + '</em></h1><div class="t-bot"><p>' + (d.best ? t('best') + ' ' + fmt(d.best) : t('story')) + '</p>' +
       '<div class="t-diff"><div class="seg">' + ['easy', 'normal', 'hard'].map(k => '<button data-a="diff:' + k + '" aria-pressed="' + (d.set.diff === k) + '">' + t(k) + '</button>').join('') + '</div></div>' +
-      '<button class="btn main" data-a="play">' + t('play') + '</button><div class="t-menu">' +
+      '<button class="btn main" data-a="play">' + t('play') + '</button><button class="btn gold daily" data-a="daily">' + ICON.mission + '<span>' + t('daily') + '<small>' + t('y_' + BR.dailyMod(day()).id) + (d.daily.day === day() && d.daily.best ? ' · ' + t('dailyBest', { n: fmt(d.daily.best) }) : '') + '</small></span></button><div class="t-menu">' +
+      '<button data-a="rank">' + ICON.trophy + t('rankS') + '</button>' +
       '<button data-a="chars"><img src="' + I(c.art + '_front') + '" alt="">' + t('chars') + '</button><button data-a="shop" class="' + (canShop() ? 'dot' : '') + '">' + ICON.shop + t('shop') + '</button>' +
       '<button data-a="missions">' + ICON.mission + t('missions') + '</button><button data-a="calendar" class="' + (BR.save.canClaim() ? 'dot' : '') + '"><img src="' + I('item_gift') + '" alt="">' + t('calendar') + '</button></div></div></div>', {
-      play: () => { click(); BR.main.play(); }, mute: () => { d.set.mute = !d.set.mute; BR.save.write(); BR.snd.apply(); title(); click(); }, settings: () => { click(); settings(title); },
+      play: () => { click(); BR.main.play(); }, daily: () => { click(); toast(t('dailyNote')); BR.main.play(0, true); }, rank: () => { click(); ranking('all'); }, mute: () => { d.set.mute = !d.set.mute; BR.save.write(); BR.snd.apply(); title(); click(); }, settings: () => { click(); settings(title); },
       diff: v => { d.set.diff = v; BR.save.write(); click(); title(); }, chars: () => { click(); chars(); }, shop: () => { click(); shop(); }, missions: () => { click(); missions(); }, calendar: () => { click('door'); calendar(); }
     });
+  }
+  const day = () => BR.rank.utcDay();
+  /* ---------- 세계 랭킹 ---------- */
+  let rkReq = 0;
+  function ranking(kind) {
+    const n = ++rkReq, d = D(), body = h => { const b = scr.querySelector('#rkBody'); if (b && n === rkReq) b.innerHTML = h; };
+    show('rank', sheet(t('rank'), '<div class="nick"><label for="nick">' + t('nick') + '</label><input id="nick" type="text" maxlength="12" autocomplete="off" value="' + esc(d.nick) + '"><button class="btn green" data-a="nick">' + t('save') + '</button></div><div class="seg tabs">' + ['all', 'week', 'day'].map(k => '<button data-a="tab:' + k + '" aria-pressed="' + (k === kind) + '">' + t('rk_' + k) + '</button>').join('') + '</div><div id="rkBody" aria-live="polite"><p class="muted center pad">' + t('rankWait') + '</p></div>'), Object.assign(closeTo(title), {
+      tab: k => { click(); ranking(k); }, retry: () => { click(); ranking(kind); },
+      nick: () => { const v = scr.querySelector('#nick').value.trim().slice(0, 12); if (!v) return click('deny'); d.nick = v; BR.save.write(); click('buy'); toast(t('saved')); if (BR.rank.on) BR.rank.rename(v).then(x => { d.nick = x; BR.save.write(); if (cur === 'rank') ranking(kind); }).catch(() => {}); }
+    }), title);
+    const row = (e, r) => '<div class="rk' + (e.me ? ' me' : '') + (r < 4 ? ' m' + r : '') + '"><i>' + r + '</i><img src="' + I((BR.CHARS[e.char] || BR.CHARS[0]).art + '_front') + '" alt=""><b>' + esc(e.nickname) + '</b><span>' + fmt(e.score) + '</span></div>';
+    if (!BR.rank.on) return body('<p class="muted center pad">' + t('rankOff') + '</p>');
+    BR.rank.board(kind).then(b => {
+      let r = 0, last = null; const rows = b.top.map((e, i) => { if (e.score !== last) { r = i + 1; last = e.score; } return row(e, r); }).join('');
+      body(b.top.length ? '<p class="muted center">' + t('players', { n: fmt(Math.max(b.total, b.top.length)) }) + '</p>' + rows + (b.mine && !b.top.some(e => e.me) ? '<div class="gap"></div>' + row(b.mine, b.mine.rank) : '') : '<p class="muted center pad">' + t('rankEmpty') + '</p>');
+    }).catch(() => body('<p class="muted center pad">' + t('rankOff') + '</p><button class="btn wide" data-a="retry">' + t('retry') + '</button>'));
+  }
+  /* 결과 화면의 순위 줄 */
+  function rankLine(o, daily) {
+    const b = scr.querySelector('#rkLine'); if (!b) return; if (!o) { b.textContent = t('rankWait'); return; } if (o === 'off') { b.remove(); return; }
+    const x = daily ? o.day : o.all; b.className = 'rkline hot'; b.innerHTML = ICON.trophy + '<span><b>' + t(daily ? 'rankDay' : 'rankIs', { n: fmt(x.rank) }) + '</b><small>' + (x.above ? (x.above.me ? t('nBest', { n: fmt(x.above.score - o.score) }) : t('rankUp', { who: '\u2068' + esc(x.above.nickname) + '\u2069', n: fmt(x.above.score - o.score + 1) })) : t('rankTop')) + '</small></span>';
+  }
+  /* ---------- 행운 상자: 멈춘 결과를 하나씩 보여 준다 ---------- */
+  function lucky(L, done) {
+    let i = 0, over = false; const timers = [], wait = (f, ms) => timers.push(setTimeout(f, ms));
+    show('lucky', '<div class="dim lucky n' + L.n + '" data-a="skip"><h2>' + t('lucky') + '</h2><div class="box"><img src="' + I('item_gift') + '" alt=""></div><div class="slots">' + L.got.map(() => '<div class="slot"><span></span><b>&nbsp;</b></div>').join('') + '</div><p class="purse" style="visibility:hidden">' + coin + '<span>+' + L.coins + '</span></p><button class="btn main" data-a="go" hidden>' + t('tapOn') + '</button></div>', { skip: () => { if (!over && i > 0) while (i < L.n) open(true); }, go: () => { if (!over) return; timers.forEach(clearTimeout); done(); } });
+    const slots = [...scr.querySelectorAll('.slot')], pool = Object.keys(BR.UPS).filter(k => k !== 'purse');
+    slots.forEach((s, j) => { s.hidden = j > 0; });
+    let spin = 0; const roll = setInterval(() => { if (cur !== 'lucky' || over) return clearInterval(roll); const s = slots[i]; if (s && !s.classList.contains('hit')) { s.firstChild.innerHTML = upIcon(pool[spin % pool.length]); BR.snd.play('tick', { chain: spin++ }); } }, 75);
+    function open(fast) {
+      const s = slots[i], k = L.got[i]; if (!s) return; s.hidden = false; s.classList.add('hit'); s.style.setProperty('--cc', UP_COL[k]); s.firstChild.innerHTML = upIcon(k); s.lastChild.textContent = t('u_' + k); BR.snd.play('reveal', { n: i * 2 }); i++;
+      if (i < L.n) { slots[i].hidden = false; if (!fast) wait(() => open(), 520); return; }
+      over = true; scr.querySelector('.lucky .purse').style.visibility = 'visible'; if (L.n > 1) { scr.querySelector('.lucky h2').textContent = t('lucky' + L.n); scr.querySelector('.lucky').classList.add('jack'); BR.snd.play('jackpot'); BR.render.party(); BR.render.party(); }
+      wait(() => { const b = scr.querySelector('[data-a=go]'); if (b && cur === 'lucky') { b.hidden = false; if (UI.keys) b.focus(); } }, fast ? 150 : 350);
+    }
+    wait(() => open(), 900);
   }
   const canShop = () => Object.keys(BR.SHOP).some(k => { const s = BR.SHOP[k], l = D().shop[k]; return l < s.max && D().coins >= s.cost[l]; });
   const closeTo = fn => ({ close: () => { click('uiback'); fn(); } });
@@ -66,6 +107,7 @@
   function missions() {
     const d = D(), s = d.stats, prog = (v, n) => '<div class="bar"><i style="width:' + Math.min(100, v / n * 100) + '%"></i></div>';
     show('missions', sheet(t('missions'), d.mis.map(m => '<div class="row"><div class="g"><b>' + mTxt(m) + '</b>' + prog(m.done, m.n) + '<small>' + fmt(m.done) + ' / ' + fmt(m.n) + '</small></div><div class="purse">' + coin + m.pay + '</div></div>').join('') +
+      '<h2 style="margin-top:calc(var(--u)*24)">' + t('evoDex') + ' ' + d.evos.length + '/' + Object.keys(BR.EVOS).length + '</h2>' + Object.keys(BR.EVOS).map(k => '<div class="row dex' + (d.evos.includes(k) ? '' : ' no') + '">' + evoIcon(k) + '<div class="g"><b>' + (d.evos.includes(k) ? t('e_' + k) : '? ? ?') + '</b><small>' + (d.evos.includes(k) ? t('ed_' + k) : evoNeed(k)) + '</small></div></div>').join('') +
       '<h2 style="margin-top:calc(var(--u)*24)">' + t('ach') + ' ' + d.ach.length + '/' + BR.ACH.length + '</h2>' + BR.ACH.map(a => '<div class="row"><div class="g"><b>' + t('a_' + a.id) + '</b>' + prog(s[a.k], a.n) + '</div>' + (d.ach.includes(a.id) ? '<span class="tag">' + t('maxed') + '</span>' : '<div class="purse">' + coin + a.pay + '</div>') + '</div>').join('') +
       '<h2 style="margin:calc(var(--u)*24) 0 0">' + t('records') + '</h2><div class="grid">' + [['r_runs', fmt(s.runs)], ['r_time', BR.fmtTime(s.time)], ['r_kills', fmt(s.kills)], ['r_bosses', fmt(s.bosses)], ['r_trees', fmt(s.trees)], ['r_clears', fmt(s.clears)]].map(x => '<div><small>' + t(x[0]) + '</small>' + x[1] + '</div>').join('') + '</div>'), closeTo(title), title);
   }
@@ -86,11 +128,12 @@
   function setLang(l) { BR.lang = l; document.documentElement.lang = l; document.title = t('title'); $('#btnDash span').textContent = t('dash'); $('#btnDash').setAttribute('aria-label', t('dash')); $('#btnPause').setAttribute('aria-label', t('pause')); }
 
   /* ---------- 판 안의 화면 ---------- */
+  const evoOf = (R, k) => Object.keys(BR.EVOS).find(v => { const e = BR.EVOS[v]; return !R.evo[v] && ((e.b === k && !R.ups[k] && R.ups[e.a] > 0) || (e.a === k && R.ups[k] < 2 && (R.ups[k] > 0 || R.ups[e.b] > 0))); });
   function pick(R, onPick, onReroll) {
     const at = performance.now(), ok = () => performance.now() - at > 350;   // 드래그하던 손가락이 바로 카드를 누르지 않게
-    show('pick', '<div class="dim pick"><h2>' + t('pick') + '</h2><p>' + t('pickSub') + '</p><div class="cards">' + R.choosing.map((k, i) => '<button class="card" style="--cc:' + UP_COL[k] + '" data-a="pick:' + i + '"><span class="ico">' + upIcon(k) + '</span><span><b>' + t('u_' + k) + (k === 'heart' || k === 'purse' ? '' : '<span class="lv">' + (R.ups[k] ? t('lv', { n: R.ups[k] + 1 }) : t('isNew')) + '</span>') + '</b><small>' + t('d_' + k) + '</small></span></button>').join('') + '</div>' + (R.rerolls > 0 ? '<button class="btn" data-a="re">' + t('reroll') + '</button>' : '') + '</div>', { pick: i => { if (ok()) onPick(+i); }, re: () => { if (ok()) { click(); onReroll(); } } });
+    show('pick', '<div class="dim pick"><h2>' + t('pick') + '</h2><p>' + t('pickSub') + '</p><div class="cards">' + R.choosing.map((k, i) => k.startsWith('evo_') ? '<button class="card evo" style="--cc:#e0a010" data-a="pick:' + i + '"><span class="ico">' + evoIcon(k.slice(4)) + '</span><span><b>' + t('e_' + k.slice(4)) + '<span class="lv">' + t('evoTag') + '</span></b><small>' + t('ed_' + k.slice(4)) + '</small></span></button>' : '<button class="card" style="--cc:' + UP_COL[k] + '" data-a="pick:' + i + '"><span class="ico">' + upIcon(k) + '</span><span><b>' + t('u_' + k) + (k === 'heart' || k === 'purse' ? '' : '<span class="lv">' + (R.ups[k] ? t('lv', { n: R.ups[k] + 1 }) : t('isNew')) + '</span>') + '</b><small>' + t('d_' + k) + '</small>' + (evoOf(R, k) ? '<small class="part">' + t('evoHint') + ': ' + t('e_' + evoOf(R, k)) + '</small>' : '') + '</span></button>').join('') + '</div>' + (R.rerolls > 0 ? '<button class="btn" data-a="re">' + t('reroll') + '</button>' : '') + '</div>', { pick: i => { if (ok()) onPick(+i); }, re: () => { if (ok()) { click(); onReroll(); } } });
   }
-  const upsList = R => { const a = Object.keys(R.ups).filter(k => R.ups[k] && k !== 'heart' && k !== 'purse'); return a.length ? '<div class="ups">' + a.map(k => '<span>' + upIcon(k) + t('u_' + k) + ' ' + R.ups[k] + '</span>').join('') + '</div>' : ''; };
+  const upsList = R => { const a = Object.keys(R.ups).filter(k => R.ups[k] && k !== 'heart' && k !== 'purse'); return a.length ? '<div class="ups">' + Object.keys(R.evo).map(k => '<span class="ev">' + evoIcon(k) + t('e_' + k) + '</span>').join('') + a.map(k => '<span>' + upIcon(k) + t('u_' + k) + ' ' + R.ups[k] + '</span>').join('') + '</div>' : ''; };
   function pause(R, a) {
     show('pause', '<div class="dim"><section class="sheet" role="dialog" aria-label="' + t('pause') + '"><div class="body center" style="padding-top:calc(var(--u)*30)"><h2>' + t('pause') + '</h2><p class="muted">' + t('score') + ' ' + fmt(R.score) + '</p>' + upsList(R) + '<div class="acts"><button class="btn main w" data-a="resume">' + t('resume') + '</button><button class="btn" data-a="settings">' + t('settings') + '</button><button class="btn" data-a="mute">' + t(D().set.mute ? 'unmute' : 'mute') + '</button><button class="btn" data-a="restart">' + t('restart') + '</button><button class="btn" data-a="quit">' + t('quit') + '</button></div></div></section></div>', Object.assign({
       settings: () => { click(); settings(() => pause(R, a)); }, mute: () => { D().set.mute = !D().set.mute; BR.save.write(); BR.snd.apply(); pause(R, a); }
@@ -99,13 +142,13 @@
   function over(R, o, a) {
     const g0 = BR.gradeOf(R.score), next = BR.GRADES.slice().reverse().find(x => x[0] > R.score), lap = R.lap ? ' +' + R.lap : '';
     show('over', '<div class="dim over"><h2 class="' + (o.win ? 'win' : '') + '">' + t(o.win ? 'clear' : 'over') + '</h2>' + (o.win ? '<p style="color:#fff">' + t('clearSub') + '</p><div class="haul">' + ['item_ornament', 'item_gift', 'tree_danger', 'item_gift', 'item_candy'].map(n => '<img src="' + I(n) + '" alt="">').join('') + '</div>' : '') + '<section class="sheet"><div class="res"><div class="hero ' + (o.win ? '' : 'sad') + '"><img src="' + I(R.c.art + '_front') + '" alt=""><span class="grade">' + g0 + '</span></div><div>' + (o.newBest ? '<span class="tag">' + t('newBest') + '</span>' : '<small class="muted">' + t('best') + ' ' + fmt(D().best) + '</small>') + '<div class="big">' + fmt(R.score) + '</div><small class="muted">' + (next ? t('nextUp', { n: fmt(next[0] - R.score) }) : t('topRank')) + '</small></div></div><div class="grid">' +
-      [['reach', t('ch_' + R.chap.id) + lap], ['time', BR.fmtTime(R.t)], ['coins', '+' + fmt(R.coins)], ['kills', fmt(R.kills)], ['combo', fmt(R.maxCombo)], ['grazes', fmt(R.grazes)]].map(x => '<div' + (String(x[1]).length > 7 ? ' class="long"' : '') + '><small>' + t(x[0]) + '</small>' + x[1] + '</div>').join('') + '</div></section><div class="acts">' +
+      [['reach', t('ch_' + R.chap.id) + lap], ['time', BR.fmtTime(R.t)], ['coins', '+' + fmt(R.coins)], ['kills', fmt(R.kills)], ['combo', fmt(R.maxCombo)], ['grazes', fmt(R.grazes)]].map(x => '<div' + (String(x[1]).length > 7 ? ' class="long"' : '') + '><small>' + t(x[0]) + '</small>' + x[1] + '</div>').join('') + '</div>' + (o.nudge.length ? '<div class="nudge">' + o.nudge.map(x => '<p>' + x + '</p>').join('') + '</div>' : '') + '</section><div id="rkLine" class="rkline">' + t('rankWait') + '</div><div class="acts">' +
       (o.win ? '<button class="btn main w" data-a="endless">' + t('endless') + '</button>' : '') + (o.revive ? '<button class="btn gold w" data-a="revive">' + coin + t('revive', { n: BR.REVIVE_COST }) + '</button>' : '') +
       '<button class="btn ' + (o.win ? 'green' : 'main') + ' w" data-a="again">' + t('again') + '</button><button class="btn" data-a="home">' + t('home') + '</button><button class="btn" data-a="share">' + t('share') + '</button></div></div>', a, a.home);
   }
 
   /* ---------- HUD ---------- */
-  const el = { hud: $('#hud'), hearts: $('#hearts'), orns: $('#orns'), score: $('#score'), combo: $('#combo'), coins: $('#coins span'), road: $('#road'), roadI: $('#road i'), roadB: $('#road b'), bb: $('#bossbar'), bbN: $('#bossbar span'), bbI: $('#bossbar i'), fever: $('#fever'), feverI: $('#fever i'), dash: $('#btnDash'), cd: $('#btnDash circle'), hint: $('#hint'), banner: $('#banner'), toast: $('#toast') };
+  const el = { hud: $('#hud'), xp: $('#xp i'), hearts: $('#hearts'), orns: $('#orns'), score: $('#score'), combo: $('#combo'), coins: $('#coins span'), road: $('#road'), roadI: $('#road i'), roadB: $('#road b'), bb: $('#bossbar'), bbN: $('#bossbar span'), bbI: $('#bossbar i'), fever: $('#fever'), feverI: $('#fever i'), dash: $('#btnDash'), cd: $('#btnDash circle'), hint: $('#hint'), banner: $('#banner'), toast: $('#toast') };
   const seen = {}, put = (k, v, fn) => { if (seen[k] !== v) { seen[k] = v; fn(v); } };
   const OC = ['#ff4d5e', '#ffd23d', '#38d978', '#4aa8ff', '#ff8ae0'];
   function hud(R) {
@@ -117,6 +160,7 @@
     if (boss) put('bhp', Math.round(R.boss.hp / R.boss.max * 200), v => el.bbI.style.transform = 'scaleX(' + Math.max(0, v / 200) + ')');
     else { put('road', Math.round(Math.min(1, R.phase === 'wave' ? R.chT / R.chap.len : 1) * 100), v => el.roadI.style.width = v + '%'); put('roadb', R.chap.boss, v => el.roadB.style.backgroundImage = 'url(' + I(BR.BOSSES[v].art) + ')'); }
     put('fv', Math.round((R.feverT > 0 ? R.feverT / R.feverMax : R.fever / 100) * 100), v => el.feverI.style.transform = 'scaleX(' + v / 100 + ')'); put('fvon', R.feverT > 0, v => el.fever.classList.toggle('on', v));
+    put('xp', Math.round(Math.min(1, R.xp / R.xpNeed) * 50), v => el.xp.style.transform = 'scaleX(' + v / 50 + ')');
     const cd = R.p.dashCd > 0 ? R.p.dashCd / R.p.dashMax : 0; put('cd', Math.round(cd * 60), v => { el.cd.style.strokeDashoffset = 283 * (v / 60); el.dash.classList.toggle('wait', v > 0); });
   }
   let toastT = 0, toasts = [];
@@ -126,7 +170,7 @@
   function hint(s) { el.hint.textContent = s || el.hint.textContent; el.hint.classList.toggle('on', !!s); }
 
   const UI = BR.ui = {
-    keys: false, title, pick, pause, over, hide, hud, toast, banner, hint, setLang, missionText: mTxt, get cur() { return cur; },
+    keys: false, title, pick, lucky, ranking, rankLine, pause, over, hide, hud, toast, banner, hint, setLang, missionText: mTxt, get cur() { return cur; },
     showHud(v) { el.hud.hidden = !v; for (const k in seen) delete seen[k]; if (!v) { el.banner.innerHTML = ''; hint(''); } },
     loading(p) { let l = scr.querySelector('.load'); if (p == null) { l && l.remove(); return; } if (!l) { l = document.createElement('div'); l.className = 'load'; scr.append(l); } l.textContent = t('loading') + ' ' + Math.round(p * 100) + '%'; },
     back() { if (back) { back(); return true; } return false; },
