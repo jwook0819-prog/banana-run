@@ -27,11 +27,11 @@
     if (state === 'loading') return; Snd.unlock(); state = 'loading'; await need(core(), true);
     const daily = kind === 'daily', day = BR.rank.utcDay(); today = daily ? day : '';
     R = new BR.Run(daily ? { char: save.char, diff: 'normal', shop: {}, H: 1480, rand: BR.rng(BR.dailySeed(day)), mod: BR.dailyMod(day) } : { char: save.char, diff: kind === 'endless' ? 'normal' : set.diff, endless: kind === 'endless', shop: Object.assign({}, save.shop), H, chapter: chapter || 0, dud: save.dud });
-    R.H = H; R.p.y = R.p.ty = H - 330; BR.rank.start(daily ? 'daily' : R.board); settled = false; banked = null; Rd.clear(); keys.clear(); drag = null; paused = false; acc = 0; freeze = 0;
+    R.H = H; R.p.y = R.p.ty = H - 330; BR.rank.start(daily ? 'daily' : R.board); settled = false; banked = null; best0 = today ? (save.daily.day === today ? save.daily.best : 0) : save.bests[R.board]; Rd.clear(); keys.clear(); drag = null; paused = false; acc = 0; freeze = 0;
     state = 'play'; UI.hide(); UI.showHud(true); cv.focus && cv.blur(); Snd.play('start'); BR.main.R = R; bondRun = null; sayAt = -99; speak('start', true); tips = save.learned ? [] : [[.6, 4.6, touch ? 'hintMove' : 'hintMoveKey'], [5.4, 8.6, 'hintFire']]; UI.hint('');
     [0, 1].forEach(n => need(Rd.chapterArt((chapter || 0) + n, R.board)));
   }
-  let bondRun = null, sayAt = -99;
+  let bondRun = null, sayAt = -99, best0 = 0;   // best0 = 출발할 때의 최고 기록
   /* 캐릭터가 달리면서 하는 말(너무 자주 하지 않게) */
   const speak = (k, force) => { if (!R || (!force && time - sayAt < 7)) return; sayAt = time; Rd.say(BR.line(R.charI, k)); };
   let today = '', slowmo = 0, tips = [], touch = matchMedia('(pointer:coarse)').matches;
@@ -44,7 +44,8 @@
     BR.save.checkAch().forEach(a => UI.toast(BR.t('achDone', { t: BR.t('a_' + a.id), n: a.pay }))); BR.save.write(); return nb;
   }
   function finish(win) {
-    state = 'over'; const lv0 = save.clearLv, old = today ? (save.daily.day === today ? save.daily.best : 0) : save.bests[R.board], nb = settle(), nudge = [], T = BR.t, F = n => Math.floor(n).toLocaleString('en-US');
+    state = 'over'; const lv0 = save.clearLv, old = best0, nb = Math.floor(R.score) > old, nudge = [], T = BR.t, F = n => Math.floor(n).toLocaleString('en-US');
+    settle();
     if (!win && R.boss && R.boss.hp > 0) nudge.push(T('nBoss', { b: T('boss_' + R.boss.id), n: Math.max(1, Math.ceil(R.boss.hp / R.boss.max * 100)) }));
     const open = win && !today && save.clearLv > lv0 ? BR.BOARDS[save.clearLv] : ''; if (open) nudge.push(T('opened', { n: T(open) }));
     const line = BR.line(R.charI, win ? 'win' : nb && old > 0 ? 'best' : !win && R.boss && R.boss.hp < R.boss.max * .35 ? 'close' : 'lose'), bond = bondRun;
@@ -152,7 +153,7 @@
     if (R) { Rd.frame(R, dt, time, paused || !!R.choosing || !!R.lucky || state !== 'play'); if (state === 'play') UI.hud(R); }
   }
   let wasKey = false;
-  const away = () => { if (state === 'play' && !paused && R && !R.choosing && !R.lucky) setPause(true); if (state === 'play' && R && !settled && document.hidden) BR.save.write(); };
+  const away = () => { if (state === 'play' && !paused && R && !R.choosing && !R.lucky) setPause(true); if (state === 'play' && R && !settled && document.hidden) settle(); };   // 가려진 채 앱이 꺼져도 여기까지의 코인과 기록은 남는다
   document.addEventListener('visibilitychange', () => { if (document.hidden) { away(); Snd.pause(); } else { Snd.resume(); last = performance.now(); } }); addEventListener('blur', () => { keys.clear(); if (!document.hidden && state === 'play' && R.t > 1) away(); }); addEventListener('pagehide', () => { if (state === 'play' && R && !settled) { settle(); } });
   /* 판 도중 화면이 꺼지지 않게 */
   let lock = null; setInterval(async () => { const want = live() && !document.hidden; try { if (want && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } else if (!want && lock) { lock.release(); lock = null; } } catch (e) {} }, 1500);

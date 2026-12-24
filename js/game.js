@@ -187,15 +187,15 @@
     /* ---------- 피해 ---------- */
     clearBullets(x, y, rad) { const n = this.bul.length; this.bul = this.bul.filter(b => { if (hyp(b.x - x, b.y - y) > rad) return true; this.emit('fizz', { x: b.x, y: b.y }); return false; }); return n - this.bul.length; }
     hurt(cause) {
-      const p = this.p; if (p.inv > 0 || this.dead) return;
+      const p = this.p; if (p.inv > 0 || this.dead || this.won) return;   // 이긴 판은 더 다치지 않는다
       if (this.shield > 0) { this.shield--; p.inv = 1.2; this.clearBullets(p.x, p.y, 170); this.shake = 8; this.emit('block', { x: p.x, y: p.y }); return; }
       this.lives--; p.inv = 2; p.hurtT = .6; this.shake = 16; this.combo = Math.floor(this.combo / 2); this.cause = cause; this.clearBullets(p.x, p.y, 280);
       this.emit('hurt', { x: p.x, y: p.y, left: this.lives });
       if (this.lives <= 0) { this.lives = 0; this.dead = true; this.emit('dead', {}); }
     }
-    revive() { this.dead = false; this.revived = true; this.lives = 2; this.p.inv = 3; this.p.hurtT = 0; this.bul.length = 0; this.beams.length = 0; this.balls.length = 0; this.mobs = this.mobs.filter(m => m === this.boss); this.p.x = this.p.tx = W / 2; this.p.y = this.p.ty = this.H - 330; this.obs = this.obs.filter(o => o.y < this.H * .4); this.emit('revive', {}); }
+    revive() { this.dead = false; this.choosing = this.lucky = null; this.revived = true; this.lives = 2; this.p.inv = 3; this.p.hurtT = 0; this.bul.length = 0; this.beams.length = 0; this.balls.length = 0; this.mobs = this.mobs.filter(m => m === this.boss); this.p.x = this.p.tx = W / 2; this.p.y = this.p.ty = this.H - 330; this.obs = this.obs.filter(o => o.y < this.H * .4); this.emit('revive', {}); }
     hit(e, d, x, y) {
-      if (e.gone || e.y < -30 && e !== this.boss) return;
+      if (this.dead || e.gone || e.y < -30 && e !== this.boss) return;
       if (e === this.boss && e.final && e.t > 40 && !this.rule.wall) d *= 1 + (e.t - 40) * .06;   // 마지막 보스전이 늘어지지 않게
       e.hp -= d; e.flash = .09; this.emit('hit', { x, y, boss: e === this.boss });
       if (e === this.boss) { this.addFever(.35); this.score += Math.round(d * .4 * this.mode.score); }
@@ -380,7 +380,7 @@
       this.balls = this.balls.filter(b => b.y < H + 120);
       for (const b of this.beams) { if (b.warn > 0) { if ((b.warn -= ed) <= 0) this.emit('beamfire', { x: b.x }); continue; } b.t -= ed; if (!this.dead && Math.abs(b.x - p.x) < b.w * .5 + p.r * .6) this.hurt('beam'); }
       this.beams = this.beams.filter(b => b.warn > 0 || b.t > 0);
-      this.itemStep(dt);
+      if (!this.dead) this.itemStep(dt);
     }
     itemStep(dt) {
       const p = this.p, H = this.H, range = 125 * (1 + this.ups.magnet * .6) * (1 + (this.shop.magnet || 0) * BR.SHOP.magnet.step);
@@ -390,7 +390,7 @@
         if (d < range * (big ? 1.15 : 1) || it.pull >= 1 && this.phase === 'clear') it.fly = true;
         if (it.fly) { it.sp = Math.min(1500, (it.sp || 260) + 1900 * dt); it.x += (p.x - it.x) / (d || 1) * Math.min(d, it.sp * dt); it.y += (p.y - it.y) / (d || 1) * Math.min(d, it.sp * dt); }
         else it.y += BR.RUN * (it.kind === 'gift' || it.kind === 'lucky' ? .5 : .66) * dt;
-        if (d < it.r + 30) { it.gone = true; this.take(it); if (this.choosing || this.lucky) break; }
+        if (d < it.r + 30 && !(this.won && (it.kind === 'gift' || it.kind === 'lucky'))) { it.gone = true; this.take(it); if (this.choosing || this.lucky) break; }
         if (it.y > H + 60) { it.gone = true; if (it.kind === 'gift' || it.kind === 'lucky') this.items.push(this.mkItem(it.kind, this.r(160, W - 160), -80, { r: 48 })); }
       }
       this.items = this.items.filter(i => !i.gone);
