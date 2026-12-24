@@ -264,4 +264,45 @@ html[lang=en] .logo em{font-size:calc(var(--u)*112)}
 .mid .cast button{height:calc(var(--u)*92)}.mid .cast img{height:calc(var(--u)*78)}.mid .cast small img{height:calc(var(--u)*26)}
 .tiny .stat p,.tiny .fv,.tiny .t-bot>p{display:none}.tiny .who img{width:calc(var(--u)*270)}.tiny .who::before{top:calc(50% + var(--u)*106)}.tiny .t-main{top:calc(var(--sat) + var(--u)*296)}
 .row .now{color:var(--green)}.row .now b{display:inline;font-size:inherit}
+/* ---------- 3.0: 만남과 정 ---------- */
+.bubble{position:relative;background:#fff;color:var(--ink);border-radius:calc(var(--u)*30);padding:calc(var(--u)*16) calc(var(--u)*24);font-size:calc(var(--u)*30);line-height:1.35;text-align:center;word-break:keep-all;box-shadow:0 calc(var(--u)*5) 0 rgba(40,10,70,.25)}
+.bubble::after{content:"";position:absolute;left:50%;bottom:calc(var(--u)*-15);border:calc(var(--u)*16) solid transparent;border-top-color:#fff;border-bottom:0;transform:translateX(-50%)}
+.meet{justify-content:center;gap:calc(var(--u)*16)}
+.meet .bubble{font-size:calc(var(--u)*36);max-width:94%;animation:up .4s cubic-bezier(.2,1.4,.5,1)}
+.meet .big-c{height:calc(var(--u)*380);animation:idle 1.1s infinite alternate ease-in-out}
+.meet .body{padding-top:calc(var(--u)*24)}.meet .muted{margin-top:calc(var(--u)*14)}
+.chips{display:flex;gap:calc(var(--u)*12);margin-bottom:calc(var(--u)*20)}.chips button{flex:1;min-height:calc(var(--u)*76);border-radius:99px;background:#f6e8d0;font-size:calc(var(--u)*30)}
+.tiny .meet .big-c{height:calc(var(--u)*280)}
+.who{z-index:2}.who .bubble{position:absolute;z-index:3;left:calc(var(--u)*-6);right:calc(var(--u)*-6);bottom:calc(50% + var(--u)*140);font-size:calc(var(--u)*27);padding:calc(var(--u)*12) calc(var(--u)*14);animation:bub 4.5s both;pointer-events:none}
+@keyframes bub{0%{opacity:0;transform:scale(.5)}6%,88%{opacity:1;transform:none}100%{opacity:0}}
+.who img.boing{animation:boing .45s}@keyframes boing{30%{transform:scale(1.12,.88)}60%{transform:scale(.94,1.1) translateY(calc(var(--u)*-24))}}
+.who .fl{position:absolute;width:calc(var(--u)*46);bottom:55%;animation:fl 1.1s both;filter:none}@keyframes fl{from{opacity:1}to{opacity:0;transform:translateY(calc(var(--u)*-170)) scale(1.3)}}
+.heartbar{display:flex;align-items:center;gap:calc(var(--u)*8);color:inherit}
+.heartbar img{width:calc(var(--u)*48)!important;height:auto;flex:none;animation:none!important;filter:none!important}
+.heartbar b{font-weight:400;font-size:calc(var(--u)*34)}
+.heartbar span{flex:1;height:calc(var(--u)*18);border-radius:99px;background:rgba(120,40,70,.25);overflow:hidden}
+.heartbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff5a7a,#ff9ab8)}
+.heartbar em{font-style:normal;color:#d02850}
+.who .heartbar{position:absolute;left:calc(var(--u)*10);right:calc(var(--u)*10);top:calc(50% + var(--u)*160);padding:calc(var(--u)*6) calc(var(--u)*18) calc(var(--u)*6) calc(var(--u)*8);background:#fff;border-radius:99px;box-shadow:0 calc(var(--u)*5) 0 rgba(40,10,70,.35)}
+.tiny .who .heartbar{top:calc(50% + var(--u)*112)}.tiny .who .bubble{bottom:calc(50% + var(--u)*100)}
+.n0 .cast,.n0 .t-diff,.n0 .t-menu,.n0 .stat .up,.n1 .daily{display:none}
+/* 결과 화면에서는 알림이 캐릭터의 말을 가리지 않게 맨 위로 */
+#stage:has(.over) #toast{top:calc(var(--sat) + var(--u)*8)}
+.mid .n1 .t-bot .main{grid-column:1/-1}
+.over .bubble{background:#fff3c4;margin-bottom:calc(var(--u)*18);font-size:calc(var(--u)*31)}.over .bubble::after{left:16%;border-top-color:#fff3c4}
+.bondrow{margin-top:calc(var(--u)*14);padding:calc(var(--u)*10) calc(var(--u)*16);border-radius:calc(var(--u)*22);background:#ffe9ef}
+.bondrow i{animation:grow .9s .35s both cubic-bezier(.2,.9,.4,1)}@keyframes grow{from{width:var(--from)}}
+.bondrow.up{background:#ffd9e4;animation:pulse .5s 6 alternate}.bondrow p{text-align:center;color:#c01f48}
+.got{display:flex;flex-wrap:wrap;gap:calc(var(--u)*8);justify-content:center}.got span:not(.petic){display:flex;align-items:center;gap:calc(var(--u)*6);background:#fff;border-radius:99px;padding:calc(var(--u)*4) calc(var(--u)*16) calc(var(--u)*4) calc(var(--u)*8);font-size:calc(var(--u)*26);margin-top:calc(var(--u)*6)}
+.got img,.got svg{width:calc(var(--u)*44);height:calc(var(--u)*44)}
+.petic{position:relative;display:inline-block;line-height:0}.petic i{position:absolute;top:46%;width:17%;height:17%;border-radius:50%;background:radial-gradient(#2a1020 45%,#fff 52%)}.petic i:nth-of-type(1){left:29%}.petic i:nth-of-type(2){right:29%}
+.tg{display:grid;grid-template-columns:36% 1fr;gap:calc(var(--u)*18);align-items:center}.tg>img{width:100%}.tg small{color:#86606e;font-size:calc(var(--u)*26)}
+.pen{width:calc(var(--u)*64);height:calc(var(--u)*64);vertical-align:middle;margin-left:calc(var(--u)*8)}.pen svg{width:70%}
+.body h3{font-weight:400;font-size:calc(var(--u)*34);margin:calc(var(--u)*24) 0 calc(var(--u)*10)}
+.rack{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(var(--u)*8)}
+.rack button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(var(--u)*126);border-radius:calc(var(--u)*22);background:#f6e8d0;border:calc(var(--u)*5) solid transparent;padding:calc(var(--u)*6) 0}
+.rack [aria-pressed=true]{border-color:var(--green);background:#e4f5df}.rack img,.rack svg{width:calc(var(--u)*66);height:calc(var(--u)*66)}
+.rack em{font-style:normal;font-size:calc(var(--u)*22);line-height:1.15;word-break:keep-all}.rack .lock{opacity:.6}.rack .lock img,.rack .lock svg{filter:grayscale(1) brightness(.6)}
+.secret,.memo{background:#fff;border-radius:calc(var(--u)*22);padding:calc(var(--u)*16) calc(var(--u)*20);margin-top:calc(var(--u)*10);line-height:1.4;font-size:calc(var(--u)*29);word-break:keep-all}.secret.lock{background:#f1e3cc;color:#86606e;text-align:center}
+.memo{display:flex;gap:calc(var(--u)*16);align-items:center}.memo small{color:#86606e;font-size:calc(var(--u)*25)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}#banner>div{animation:hold 2.3s both!important;animation-duration:2.3s!important}@keyframes hold{0%,90%{opacity:1}100%{opacity:0}}}

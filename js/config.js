@@ -2,7 +2,7 @@
 'use strict';
 (function (g) {
   const BR = g.BR = g.BR || {};
-  BR.VERSION = '2.3.0';
+  BR.VERSION = '3.0.0';
 
   BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
   BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
@@ -108,6 +108,14 @@
     { id: 'coin1000', k: 'coinTotal', n: 1000, pay: 60 }, { id: 'coin5000', k: 'coinTotal', n: 5000, pay: 200 },
     { id: 'tree5', k: 'trees', n: 5, pay: 50 }, { id: 'clear', k: 'clears', n: 1, pay: 200 }, { id: 'hard', k: 'hardClears', n: 1, pay: 400 }
   ];
+
+  /* 정(情): 캐릭터마다 따로 쌓이고 줄지 않는다. need[n] = n+1단계에 필요한 누적 값 */
+  BR.BOND = {
+    need: [0, 20, 60, 120, 200, 310, 450, 630, 850, 1120], perSec: .1, boss: 5, win: 20, day: 10,
+    gifts: { 2: { trail: 'star' }, 3: { pet: 'orn' }, 4: { trail: 'heart' }, 5: { story: 1 }, 6: { pet: 'star' }, 7: { trail: 'candy' }, 8: { story: 2 }, 9: { pet: 'gift' }, 10: { trail: 'rainbow', story: 3 } }
+  };
+  BR.bondLv = xp => { let l = 1; while (l < 10 && xp >= BR.BOND.need[l]) l++; return l; };
+  BR.bondAt = (kind, id) => +Object.keys(BR.BOND.gifts).find(l => BR.BOND.gifts[l][kind] === id);
 
   BR.GRADES = [[120000, 'S'], [70000, 'A'], [30000, 'B'], [10000, 'C'], [0, 'D']];
   BR.gradeOf = s => BR.GRADES.find(x => s >= x[0])[1];

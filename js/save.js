@@ -20,7 +20,7 @@
     const vol = (v, d) => typeof v === 'number' && isFinite(v) ? BR.clamp(v, 0, 1) : d;
     return {
       v: 2, coins: int(o.coins, 0, 0, BIG), best: int(o.best, 0, 0, BIG), bestTime: int(o.bestTime, 0, 0, 86400), bestCh: int(o.bestCh, 0, 0, 9999),
-      own, char: ch, shop, stats, nick: typeof o.nick === 'string' ? o.nick.slice(0, 12) : '', dud: int(o.dud, 0, 0, 99), evos: Array.isArray(o.evos) ? Object.keys(BR.EVOS).filter(k => o.evos.includes(k)) : [],
+      own, char: ch, bond: bonds(o, own, ch), shop, stats, nick: typeof o.nick === 'string' ? o.nick.slice(0, 12) : '', dud: int(o.dud, 0, 0, 99), evos: Array.isArray(o.evos) ? Object.keys(BR.EVOS).filter(k => o.evos.includes(k)) : [],
       daily: { day: typeof obj(o.daily).day === 'string' ? o.daily.day : '', best: int(obj(o.daily).best, 0, 0, BIG) }, ach: Array.isArray(o.ach) ? o.ach.filter(id => BR.ACH.some(a => a.id === id)) : [],
       cal: { n: int(cal.n, 0, 0, BIG), day: typeof cal.day === 'string' ? cal.day : '' },
       mis: validMissions(o.mis), misLv: int(o.misLv, 0, 0, 999), learned: int(o.learned, 0, 0, 1),
@@ -30,6 +30,15 @@
         lang: se.lang === 'en' || se.lang === 'ko' ? se.lang : null
       }
     };
+  }
+  /* 정: 캐릭터마다 이름, 만난 날, 함께한 기록 */
+  function bonds(o, own, ch) {
+    const old = !Array.isArray(o.bond), st = obj(o.stats), G = BR.BOND.gifts;
+    return BR.CHARS.map((c, i) => {
+      const b = old ? (i === ch ? { xp: Math.min(200, int(st.time, 0, 0, BIG) / 10), runs: st.runs, best: o.best } : {}) : obj(o.bond[i]), xp = int(b.xp, 0, 0, BIG), lv = BR.bondLv(xp), w = obj(b.wear), str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+      const wear = k => Object.keys(G).some(l => +l <= lv && G[l][k] === w[k]) ? w[k] : '';
+      return { name: str(b.name, 8), met: str(b.met, 10), last: str(b.last, 10), xp, runs: int(b.runs, 0, 0, BIG), days: int(b.days, 0, 0, BIG), best: int(b.best, 0, 0, BIG), bosses: int(b.bosses, 0, 0, BIG), wear: { trail: wear('trail'), pet: wear('pet') }, log: Array.isArray(b.log) ? b.log.filter(x => Array.isArray(x) && BR.STR['lg_' + x[0]] && typeof x[1] === 'string').slice(0, 12).map(x => [x[0], x[1].slice(0, 10)]) : [] };
+    });
   }
   function validMissions(a) {
     if (!Array.isArray(a) || a.length !== 3) return null;
@@ -57,7 +66,7 @@
     d: null,
     load() {
       const s = parse(raw(KEY)) || mem;
-      this.d = normalize(s || migrate());
+      const from = s || migrate(); this.d = normalize(from); if (!Object.keys(from).length) this.d.set.diff = 'easy';   // 처음 온 사람은 쉬움부터
       if (!this.d.mis) this.d.mis = makeMissions(this.d.misLv, Math.random);
       if (!this.d.nick) this.d.nick = 'Banana' + (100 + Math.floor(Math.random() * 900));
       this.write(); return this.d;
@@ -71,6 +80,18 @@
     claim() {
       if (!this.canClaim()) return 0;
       const pay = BR.CALENDAR[this.d.cal.n % 7]; this.d.cal.n++; this.d.cal.day = this.today(); this.earn(pay); this.write(); return pay;
+    },
+    /* 며칠 만에 왔나(처음이면 0) */
+    away(i) { const l = this.d.bond[i].last; return l ? Math.max(0, Math.round((Date.parse(this.today()) - Date.parse(l)) / 864e5)) || 0 : 0; },
+    meet(i, name) { const b = this.d.bond[i]; b.name = name.slice(0, 8); if (!b.met) { b.met = this.today(); b.log.push(['met', b.met]); } this.write(); },
+    /* 한 판(또는 이어 달린 만큼)의 정을 더한다. 줄어드는 일은 없다 */
+    bondAdd(i, x) {
+      const b = this.d.bond[i], K = BR.BOND, day = this.today(), from = b.xp, lv0 = BR.bondLv(from), gifts = []; let add = Math.floor(x.t * K.perSec) + x.bosses * K.boss + (x.win ? K.win : 0);
+      if (x.run) { b.runs++; if (b.last !== day) { b.days++; add += K.day; } b.last = day; }
+      b.xp += add; b.bosses += x.bosses; if (x.score > b.best) b.best = x.score; const lv = BR.bondLv(b.xp), note = k => { if (!b.log.some(l => l[0] === k)) b.log.push([k, day]); };
+      if (x.bosses) note('boss'); if (x.win) note('clear'); if (x.win && x.hard) note('hard'); if (b.runs >= 10) note('run10'); if (lv >= 5) note('lv5'); if (lv >= 10) note('lv10');
+      for (let l = lv0 + 1; l <= lv; l++) { const q = K.gifts[l]; gifts.push(Object.assign({ lv: l }, q)); if (q.trail) b.wear.trail = q.trail; if (q.pet) b.wear.pet = q.pet; }
+      return { add, from, to: b.xp, lv0, lv, gifts };
     },
     /* 미션 진행. 완료한 미션 목록을 돌려준다 */
     mission(k, v, peak) {
