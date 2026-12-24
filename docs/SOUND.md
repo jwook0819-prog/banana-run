@@ -31,6 +31,8 @@
 | `dash` | 대시 | Quick icy whoosh with a tiny bell jingle, very short |
 | `hurt` `block` | 피격, 실드 | Cartoon bonk with a soft thud / Ice shield shattering, bright and short |
 | `coin` `near` `kill` | 코인, 아슬, 처치 | Tiny bright coin chime / tiny glass ping whoosh / soft snowball pop |
+| `item_heart` `item_star` `item_candy` `item_clock` `item_cocoa` | 아이템별 사용 소리 | Warm heartbeat and chime / Magic ice shield forming / Sugary power-up / Clock ticking then time slowing down / Hot cocoa bubbling, cozy |
+| `buffend` | 지속 효과 끝 | Very short soft power-down |
 | `evolve` | 합체 강화 | Magical fusion power-up: rising sparkle, deep boom, bright bells |
 | `reveal` `jackpot` | 행운 상자 공개, 대박 | Single bright reveal chime / Joyful jackpot fanfare with sleigh bells, 1.5 seconds |
 | `goldin` `goldkill` | 황금 몬스터 등장, 처치 | Twinkling golden arrival / Shower of gold sparkles |

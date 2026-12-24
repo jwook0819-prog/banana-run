@@ -44,13 +44,51 @@
   const BULB = ['#ff4d5e', '#ffd23d', '#38d978', '#4aa8ff', '#ff8ae0'];
 
   /* ---------- 이펙트 ---------- */
-  const parts = [], rings = [], texts = [], prints = []; let flash = 0, flashCol = '#fff', edge = 0, bannerFx = 0;
+  const parts = [], rings = [], texts = [], prints = [], pops = [], flies = []; let flash = 0, flashCol = '#fff', edge = 0, bannerFx = 0;
   function burst(x, y, n, cols, sp, o) {
     o = o || {}; n = Math.round(n * quality * (reduced ? .5 : 1)); const room = 320 - parts.length; if (n > room) n = room;
     for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = sp * (.35 + Math.random() * .85); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up || 0), g: o.g == null ? 420 : o.g, r: (o.r || 7) * (.5 + Math.random() * .8), c: cols[i % cols.length], t: 0, life: (o.life || .6) * (.6 + Math.random() * .7), k: o.k || 'dot', rot: Math.random() * 6, vr: (Math.random() - .5) * 12 }); }
   }
   const ring = (x, y, r0, r1, col, t, w) => { if (rings.length < 30) rings.push({ x, y, r0, r1, col, t: 0, life: t || .45, w: w || 9 }); };
   function text(x, y, s, col, size) { if (texts.length > 14) texts.shift(); texts.push({ x: clamp(x, 80, W - 80), y, s, col, size: size || 30, t: 0 }); }
+
+  /* 아이템·강화를 쓴 순간: 머리 위에 그림과 이름이 크게 뜬다. 새것이 오면 앞의 것은 바로 물러난다 */
+  const upImg = k => { const n = 'up_' + k; if (!img[n] && !waiting[n]) { waiting[n] = true; const im = new Image(); im.onload = () => { img[n] = im; }; im.src = BR.ui.upSrc(k); } return n; };
+  function pop(n, label, sub, col, o) { o = o || {}; if (o.quiet && pops.length) return; pops.length = 0; pops.push(Object.assign({ n, label, sub, col, t: 0, life: label ? 1.35 : .7, size: label ? 112 : 92 }, o)); }
+  /* 그림이 목적지(HUD 칸 등)로 날아간다 */
+  function fly(n, x, y, tx, ty, size, o) { if (flies.length < 24) flies.push(Object.assign({ n, x, y, tx, ty, size, t: 0, life: .6, wait: 0, col: '#fff' }, o)); }
+  function drawPops(R, dt) {
+    for (let i = flies.length - 1; i >= 0; i--) {
+      const q = flies[i]; if (q.wait > 0) { q.wait -= dt; continue; } q.t += dt; const u = Math.min(1, q.t / q.life), e = u * u * (3 - 2 * u);
+      put(q.n, lerp(q.x, q.tx, e), lerp(q.y, q.ty, e) - Math.sin(u * Math.PI) * (q.arc || 0), Math.round(q.size), { rot: q.spin ? u * q.spin : 0, sx: lerp(1, q.end || .5, e), sy: lerp(1, q.end || .5, e) });
+      if (u >= 1) { flies.splice(i, 1); ring(q.tx, q.ty, 8, 54, q.col, .3, 8); burst(q.tx, q.ty, 8, [q.col, '#fff'], 190, { r: 6, k: 'star', g: 0, life: .35 }); }
+    }
+    for (let i = pops.length - 1; i >= 0; i--) {
+      const q = pops[i]; q.t += dt; const u = q.t / q.life; if (u >= 1) { pops.splice(i, 1); continue; }
+      const s = u < .16 ? .3 + u / .16 * .95 : 1.25 - Math.min(.25, (u - .16) * 2), a = u > .8 ? (1 - u) / .2 : 1, x = clamp(R.p.x, 200, W - 200), y = Math.max(330, R.p.y - 205 - u * 26), z = q.size;
+      ctx.globalAlpha = a * .85; const gl = glow(q.col, 110); ctx.drawImage(gl, x - z * 1.25 * s, y - z * 1.25 * s, z * 2.5 * s, z * 2.5 * s);
+      put(q.n, x, y, z, { sx: s, sy: s, rot: q.swing ? Math.sin(q.t * 26) * .35 * (1 - u) : Math.sin(q.t * 9) * .07, a });
+      if (q.label) { ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(54,14,50,.95)'; ctx.font = '46px Jua,sans-serif'; ctx.lineWidth = 11; ctx.strokeText(q.label, x, y + z * .5 + 22); ctx.fillStyle = q.col; ctx.fillText(q.label, x, y + z * .5 + 22); if (q.sub) { ctx.font = '27px Jua,sans-serif'; ctx.lineWidth = 8; ctx.strokeText(q.sub, x, y + z * .5 + 58); ctx.fillStyle = '#fff'; ctx.fillText(q.sub, x, y + z * .5 + 58); } }
+      ctx.globalAlpha = 1;
+    }
+  }
+  /* 지속 효과: 왼쪽 아래에 그림, 이름, 남은 시간을 보여 준다 */
+  function buffs(R, time) {
+    const a = []; if (R.candyT > 0) a.push(['item_candy', 'bf_candy', R.candyT, 7, '#ff5cc0']); if (R.slowT > 0) a.push(['item_clock', 'bf_clock', R.slowT, 4, '#9a6bff']);
+    a.forEach(([n, k, t, max, col], i) => {
+      const x = 38 + i * 222, y = H - 162, w = 208, h = 60, blink = t < 1.5 && Math.floor(time * 8) % 2 === 0; ctx.globalAlpha = blink ? .5 : 1;
+      ctx.fillStyle = 'rgba(24,10,60,.8)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 30) : ctx.rect(x, y, w, h); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x + 64, y + 40, 124, 9); ctx.fillStyle = col; ctx.fillRect(x + 64, y + 40, 124 * Math.min(1, t / max), 9);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '25px Jua,sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(BR.t(k), x + 64, y + 23); ctx.textAlign = 'right'; ctx.fillText(Math.ceil(t), x + 188, y + 23); put(n, x + 30, y + 30, 66); ctx.globalAlpha = 1;
+    });
+  }
+  /* 시계를 먹은 동안 길 위에 커다란 시계가 돈다 */
+  function bigClock(R, time) {
+    const x = W / 2, y = H * .42, r = 250, a = Math.min(1, R.slowT, (4 - R.slowT) * 4 + .2); ctx.globalAlpha = .3 * a; ctx.fillStyle = '#5a35c8'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = .5 * a;
+    ctx.strokeStyle = '#efe4ff'; ctx.fillStyle = 'rgba(120,80,230,.35)'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke(); ctx.lineCap = 'round';
+    for (let i = 0; i < 12; i++) { const q = i / 12 * TAU, l = i % 3 ? 22 : 42; ctx.lineWidth = i % 3 ? 7 : 12; ctx.beginPath(); ctx.moveTo(x + Math.cos(q) * (r - 24), y + Math.sin(q) * (r - 24)); ctx.lineTo(x + Math.cos(q) * (r - 24 - l), y + Math.sin(q) * (r - 24 - l)); ctx.stroke(); }
+    const hand = (q, l, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(q) * l, y - Math.cos(q) * l); ctx.stroke(); }; hand(-R.slowT * 1.6, 180, 13); hand(-R.slowT * .3, 115, 18); ctx.lineCap = 'butt'; ctx.globalAlpha = 1;
+  }
 
   /* ---------- 길 ---------- */
   function road(scroll, chap) {
@@ -97,6 +135,7 @@
 
   /* ---------- 플레이어 ---------- */
   let stride = 0, foot = 0, dir = 0, ghosts = [];
+  function bubble(two) { return made('bub' + two, 220, 220, x => { const c = two ? '255,214,90' : '110,205,255', q = x.createRadialGradient(110, 110, 50, 110, 110, 106); q.addColorStop(0, 'rgba(' + c + ',0)'); q.addColorStop(.72, 'rgba(' + c + ',.16)'); q.addColorStop(1, 'rgba(' + c + ',.6)'); x.fillStyle = q; x.beginPath(); x.arc(110, 110, 104, 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 4; x.stroke(); x.lineWidth = 9; x.lineCap = 'round'; x.strokeStyle = 'rgba(255,255,255,.8)'; x.beginPath(); x.arc(110, 110, 86, 3.5, 4.3); x.stroke(); }); }
   function player(R, time, dt, still) {
     const p = R.p, art = R.c.art; if (!still) stride += dt * (6.6 + (p.dashT > 0 ? 5 : 0));
     const f = Math.floor(stride) % 2; if (f !== foot) { foot = f; if (!R.dead) { BR.onStep && BR.onStep(); prints.push({ x: p.x + (f ? 14 : -14), y: p.y + 74, t: 0 }); if (R.chap.fall === 'snow') burst(p.x + (f ? 16 : -16), p.y + 74, 3, ['#ffffff', '#dfeaff'], 80, { r: 5, up: 50, life: .35 }); } }
@@ -104,14 +143,17 @@
     const u = stride % 1, bob = Math.sin(u * Math.PI) * 11, sq = 1 + Math.sin(u * TAU) * .025, size = 176;
     shadow(p.x, p.y + 78, 44 - bob * .8, .28);
     if (R.feverT > 0) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(time * 1.4); ctx.globalAlpha = .5 + .15 * Math.sin(time * 9); for (let i = 0; i < 8; i++) { ctx.rotate(TAU / 8); ctx.fillStyle = i % 2 ? '#ffe26b' : '#ff9f43'; ctx.beginPath(); ctx.moveTo(0, -56); ctx.lineTo(13, -128); ctx.lineTo(-13, -128); ctx.fill(); } ctx.restore(); }
-    if (p.dashT > 0) { ghosts.push({ x: p.x, y: p.y, n, t: 0 }); if (ghosts.length > 7) ghosts.shift(); }
+    if (R.candyT > 0 && !R.dead) { const z = 128 + Math.sin(time * 10) * 12; ctx.drawImage(glow('#ff5cc0', 130), p.x - z, p.y - z, z * 2, z * 2); }
+    if (R.evo.meteor && p.dashT > 0 && !still) burst(p.x, p.y + 30, 4, ['#ff7a2d', '#ffd23d', '#fff'], 200, { r: 14, g: -60, life: .4 }); else if (R.ups.dash && p.dashT > 0 && !still) burst(p.x, p.y + 50, 2, ['#5dffa0', '#fff'], 120, { r: 9, k: 'star', g: 0, life: .4 });
+    if (p.dashT > 0 || (R.feverT > 0 && R.c.fever === 'rush' && !still)) { ghosts.push({ x: p.x, y: p.y, n, t: 0 }); if (ghosts.length > 7) ghosts.shift(); }
     ghosts = ghosts.filter(q => (q.t += dt) < .22); ghosts.forEach(q => put(q.n, q.x, q.y, size, { a: .4 * (1 - q.t / .22) }));
     const blink = p.inv > 0 && !(p.dashT > 0) && Math.floor(time * 14) % 2 === 0;
     if (!R.dead) put(n, p.x, p.y - bob, size, { a: blink ? .45 : 1, sx: sq, sy: 2 - sq, rot: clamp(p.vx / 5200, -.12, .12), white: p.hurtT > .45 });
     else put(art + '_front', p.x, p.y + 30, size, { rot: 1.45 });
-    if (R.shield > 0 && !R.dead) for (let i = 0; i < R.shield; i++) { ctx.strokeStyle = i ? 'rgba(255,220,110,.9)' : 'rgba(120,215,255,.9)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(p.x, p.y, 92 + i * 9, time * 2 * (i ? -1 : 1), time * 2 * (i ? -1 : 1) + 5); ctx.stroke(); }
-    /* 맞는 곳은 이 작은 점뿐 */
-    if (!R.dead) { ctx.fillStyle = '#5a1030'; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 6.5, 0, TAU); ctx.fill(); }
+    /* 보호막: 비눗방울 + 남은 횟수만큼 도는 별 */
+    if (R.shield > 0 && !R.dead) { const z = 218 + Math.sin(time * 4) * 6; ctx.drawImage(bubble(R.shield > 1), p.x - z / 2, p.y - z / 2, z, z); for (let i = 0; i < R.shield; i++) { const q = time * 2.4 + i * Math.PI; put('item_star', p.x + Math.cos(q) * 104, p.y + Math.sin(q) * 104, 46); } }
+    /* 파워 사탕: 사탕 세 개가 돈다 */
+    if (R.candyT > 0 && !R.dead && (R.candyT > 1.5 || Math.floor(time * 8) % 2)) for (let i = 0; i < 3; i++) { const q = -time * 4 + i * TAU / 3; put('item_candy', p.x + Math.cos(q) * 88, p.y + 18 + Math.sin(q) * 40, 48, { rot: time * 5 }); }
   }
   /* ---------- 한 장 ---------- */
   let shX = 0, shY = 0;
@@ -123,9 +165,11 @@
     /* 예고 표시 */
     for (const b of R.balls) if (b.warn > 0) { const a = .22 + .18 * Math.sin(time * 16); ctx.fillStyle = 'rgba(255,50,80,' + a + ')'; ctx.fillRect(b.x - 58, 0, 116, H); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#b3123a'; ctx.lineWidth = 6; for (let i = 0; i < 4; i++) { const y = 210 + i * 190 + (time * 260) % 190; ctx.beginPath(); ctx.moveTo(b.x - 24, y); ctx.lineTo(b.x, y + 22); ctx.lineTo(b.x + 24, y); ctx.stroke(); } }
     for (const e of R.mobs) if (e.type === 'dive' && e.st === 1) { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.ang - Math.PI / 2); ctx.fillStyle = 'rgba(255,50,80,' + (.16 + .3 * (1 - e.aim / .8)) + ')'; ctx.fillRect(-26, 20, 52, H); ctx.restore(); }
+    if (R.slowT > 0) bigClock(R, time);
     sides(R.scroll, chap, time);
     /* 나무 장애물: 빨간 고리로 장식과 구분 */
     for (const o of R.obs) { ctx.strokeStyle = 'rgba(255,40,70,.85)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(o.x, o.y + 6, 52, 21, 0, 0, TAU); ctx.stroke(); ctx.fillStyle = 'rgba(255,40,70,.2)'; ctx.fill(); put(o.art, o.x, o.y - 48, 150); }
+    if (R.ups.magnet && !R.dead) for (const it of R.items) if (it.fly) { ctx.strokeStyle = 'rgba(255,70,90,.55)'; ctx.lineWidth = 5; ctx.setLineDash([12, 10]); ctx.lineDashOffset = time * 90; ctx.beginPath(); ctx.moveTo(it.x, it.y); ctx.lineTo(R.p.x, R.p.y); ctx.stroke(); ctx.setLineDash([]); }
     for (const it of R.items) {
       const bob = Math.sin(it.t * 4) * 5, k = it.kind;
       if (k === 'coin') { shadow(it.x, it.y + 30, 17, .16); put('item_coin', it.x, it.y, 54, { sx: Math.abs(Math.cos(it.t * 3.2)) * .75 + .25 }); continue; }
@@ -143,11 +187,10 @@
         if (e.hp < e.max) { const bw = 62; ctx.fillStyle = 'rgba(40,10,40,.75)'; ctx.fillRect(e.x - bw / 2 - 2, e.y - e.size * .56 - 2, bw + 4, 10); ctx.fillStyle = '#ff5a7a'; ctx.fillRect(e.x - bw / 2, e.y - e.size * .56, bw * Math.max(0, e.hp / e.max), 6); }
       }
     }
-    const sc = shotSprite(R.c.shot, false), sb = shotSprite('#ff8ad8', true);
-    for (const s of R.shots) { if (s.comet) { ctx.drawImage(glow('#8fdcff', 90), s.x - 90, s.y - 60, 180, 220); put('hazard_snowball', s.x, s.y, 120, { rot: time * 9 }); } else if (s.snow) { ctx.fillStyle = '#4f7fc4'; ctx.beginPath(); ctx.arc(s.x, s.y, 13, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, 10, 0, TAU); ctx.fill(); } else if (Math.abs(s.vx) > 90) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vx, -s.vy)); ctx.drawImage(s.big ? sb : sc, -20, -30, 40, 76); ctx.restore(); } else ctx.drawImage(s.big ? sb : sc, s.x - 20, s.y - 30, 40, 76); }
-    for (const b of R.buddies) { shadow(b.x, b.y + 40, 26, .22); put('buddy_snowman', b.x, b.y - Math.abs(Math.sin(time * 8 + b.x * .01)) * 6, 92, { sy: b.kick > 0 ? .88 : 1, sx: b.kick > 0 ? 1.1 : 1 }); }
+    const sc = shotSprite(R.ups.pierce ? '#6fdcff' : R.c.shot, false), sb = shotSprite('#ff8ad8', true), big = 1 + R.ups.dmg * .09;   // 강화가 탄 모양에 보인다: 공격력=크기, 관통=얼음색, 유도=별 꼬리
+    for (const s of R.shots) { if (s.comet) { ctx.drawImage(glow('#8fdcff', 90), s.x - 90, s.y - 60, 180, 220); put('hazard_snowball', s.x, s.y, 120, { rot: time * 9 }); } else if (s.snow) { ctx.fillStyle = '#4f7fc4'; ctx.beginPath(); ctx.arc(s.x, s.y, 13, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, 10, 0, TAU); ctx.fill(); } else { if (s.big) put('item_candy', s.x, s.y, 58, { rot: time * 14 }); else { ctx.save(); ctx.translate(s.x, s.y); if (Math.abs(s.vx) > 90) ctx.rotate(Math.atan2(s.vx, -s.vy)); ctx.scale(big, big); ctx.drawImage(sc, -20, -30, 40, 76); ctx.restore(); } if (R.ups.homing && quality > .5 && Math.random() < .3) burst(s.x, s.y + 34, 2, ['#ffe26b', '#fff'], 30, { r: 6, k: 'star', g: 0, life: .3 }); } }
+    for (const b of R.buddies) { if (R.evo.choir) ctx.drawImage(glow('#ffd23d', 60), b.x - 74, b.y - 74, 148, 148); shadow(b.x, b.y + 40, 26, .22); put('buddy_snowman', b.x, b.y - Math.abs(Math.sin(time * 8 + b.x * .01)) * 6, 92, { sy: b.kick > 0 ? .88 : 1, sx: b.kick > 0 ? 1.1 : 1 }); }
     player(R, time, dt, still);
-    const bs = bulletSprite(pal, set.clear), bz = set.clear ? 66 : 60; for (const b of R.bul) { const z = b.t < .12 ? bz * (.4 + b.t * 5) : bz; ctx.drawImage(bs, b.x - z / 2, b.y - z / 2, z, z); }
     /* 이펙트 */
     for (let i = rings.length - 1; i >= 0; i--) { const q = rings[i]; q.t += dt; const u = q.t / q.life; if (u >= 1) { rings.splice(i, 1); continue; } ctx.globalAlpha = 1 - u; ctx.strokeStyle = q.col; ctx.lineWidth = q.w * (1 - u) + 1; ctx.beginPath(); ctx.arc(q.x, q.y, lerp(q.r0, q.r1, 1 - (1 - u) * (1 - u)), 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1;
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -157,8 +200,11 @@
     weather(chap.fall, time, dt, still ? 0 : BR.RUN);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (let i = texts.length - 1; i >= 0; i--) { const q = texts[i]; q.t += dt; if (q.t > .85) { texts.splice(i, 1); continue; } const u = q.t / .85, s = u < .14 ? .6 + u / .14 * .55 : 1.15 - Math.min(.15, (u - .14)); ctx.globalAlpha = u > .65 ? (1 - u) / .35 : 1; ctx.font = Math.round(q.size * s) + 'px Jua,sans-serif'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(54,14,50,.92)'; ctx.strokeText(q.s, q.x, q.y - u * 46); ctx.fillStyle = q.col; ctx.fillText(q.s, q.x, q.y - u * 46); } ctx.globalAlpha = 1;
-    ctx.setTransform(S, 0, 0, S, 0, 0);
-    if (R.feverT > 0) frameGlow('255,190,40', .34 + .1 * Math.sin(time * 8)); else if (R.slowT > 0) frameGlow('150,110,255', .3);
+    if (!R.dead) drawPops(R, dt);
+    /* 적 총알은 어떤 효과에도 가리지 않게 맨 위에 그린다 */
+    const bs = bulletSprite(pal, set.clear), bz = set.clear ? 66 : 60; for (const b of R.bul) { const z = b.t < .12 ? bz * (.4 + b.t * 5) : bz; ctx.drawImage(bs, b.x - z / 2, b.y - z / 2, z, z); }
+    ctx.setTransform(S, 0, 0, S, 0, 0); buffs(R, time);
+    if (R.feverT > 0) frameGlow({ freeze: '70,230,210', rush: '255,110,40' }[R.c.fever] || '255,190,40', .34 + .1 * Math.sin(time * 8)); else if (R.slowT > 0) frameGlow('150,110,255', .5); else if (R.candyT > 0) frameGlow('255,92,192', .3);
     edge = R.lives === 1 && !R.dead ? Math.min(1, edge + dt * 3) : Math.max(0, edge - dt * 3); if (edge > 0) frameGlow('255,30,70', edge * (.26 + .14 * Math.sin(time * 5)));
     if (flash > 0) { ctx.globalAlpha = Math.min(reduced ? .15 : .55, flash); ctx.fillStyle = flashCol; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; flash = Math.max(0, flash - dt * 2.4); }
   }
@@ -172,27 +218,39 @@
       case 'kill': burst(e.x, e.y, 14, ['#fff', '#ffe26b', PAL[R.chap.id].b], 330, { r: 9, k: 'star' }); burst(e.x, e.y, 8, ['#ffffff'], 170, { r: 14, g: -40, life: .4 }); ring(e.x, e.y, 20, 92, '#fff', .3, 10); break;
       case 'coin': burst(e.x, e.y, 3, ['#ffe26b', '#fff'], 150, { r: 5, k: 'star', g: 0, life: .3 }); break;
       case 'score': if (e.label !== 'near' && e.v >= 60) text(e.x, e.y, '+' + e.v, '#fff', e.v > 1500 ? 48 : 28); break;
-      case 'near': text(R.p.x, R.p.y - 96, BR.t('near'), '#8ff0ff', 28); ring(R.p.x, R.p.y, 20, 58, '#8ff0ff', .25, 5); break;
-      case 'item': { burst(e.x, e.y, 12, ['#ffe26b', '#fff', '#ff8ad8'], 260, { r: 8, k: 'star', g: 80 }); ring(R.p.x, R.p.y, 30, 110, '#ffe26b', .35, 8); break; }
+      case 'near': if (!pops.length) text(R.p.x, R.p.y - 96, BR.t('near'), '#8ff0ff', 28); ring(R.p.x, R.p.y, 20, 58, '#8ff0ff', .25, 5); break;
+      case 'item': {
+        const k = e.kind, p = R.p, col = { heart: '#ff6b8a', star: '#7ad8ff', candy: '#ff8ad8', clock: '#c9a8ff', cocoa: '#ffb36b', ornament: '#ffe26b' }[k] || '#ffe26b';
+        burst(e.x, e.y, 14, [col, '#fff', col], 320, { r: 9, k: 'star', g: 80 }); ring(p.x, p.y, 30, 150, col, .4, 12); if (!BR.STR['it_' + k]) break;
+        pop('item_' + k, BR.t('it_' + k, { n: e.n }), BR.t('is_' + k + (e.full ? 'full' : '')), col, k === 'ornament' ? { life: .95, size: 84 } : null);
+        if (k === 'heart') { flash = .22; flashCol = '#ff9ab0'; for (let i = 0; i < 5; i++) fly('item_heart', p.x + (i - 2) * 44, p.y + 40, p.x + (i - 2) * 58, p.y - 150 - (i % 2) * 40, 46, { life: .5 + i * .05, end: .7, col }); if (!e.full) fly('item_heart', p.x, p.y - 200, 40 + (R.lives - 1) * 47, 40, 92, { wait: .45, col }); }
+        if (k === 'star') { flash = .22; flashCol = '#bdefff'; ring(p.x, p.y, 260, 100, '#7ad8ff', .4, 18); }
+        if (k === 'candy') { flash = .22; flashCol = '#ffb0e4'; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; fly('item_candy', p.x + Math.cos(a) * 230, p.y + Math.sin(a) * 230, p.x, p.y, 58, { life: .35, spin: 6, end: .8, col }); } }
+        if (k === 'clock') { flash = .35; flashCol = '#b99cff'; for (let i = 0; i < 3; i++) ring(p.x, p.y, 40, 500 + i * 260, ['#c9a8ff', '#fff', '#8a5cff'][i], .6 + i * .15, 18); }
+        if (k === 'cocoa') { burst(p.x, p.y - 30, 20, ['#fff', '#ffe2c4'], 130, { r: 17, g: -170, life: 1 }); fly('item_cocoa', p.x, p.y - 200, 52, H - 54, 92, { wait: .4, col }); }
+        if (k === 'ornament') fly('item_ornament', p.x, p.y - 180, 30 + (e.n - 1) * 27, 82, 70, { wait: .2, end: .35, col });
+        break;
+      }
       case 'fizz': burst(e.x, e.y, 3, ['#fff', PAL[R.chap.id].b], 120, { r: 5, g: 0, life: .3 }); break;
-      case 'shield': ring(R.p.x, R.p.y, 130, 88, '#7ad8ff', .35, 9); break;
-      case 'block': flash = .25; flashCol = '#8fdcff'; ring(e.x, e.y, 50, 190, '#8fdcff', .4, 14); burst(e.x, e.y, 18, ['#bdefff', '#fff', '#5ab8ff'], 380, { r: 9, k: 'paper' }); text(e.x, e.y - 110, BR.t('blocked'), '#bdefff', 36); break;
+      case 'shield': ring(R.p.x, R.p.y, 200, 100, '#7ad8ff', .4, 14); if (e.by) pop(upImg(e.by), BR.t('u_' + e.by), BR.t('it_star'), '#7ad8ff', { life: 1 }); break;
+      case 'block': flash = .25; flashCol = '#8fdcff'; ring(e.x, e.y, 50, 190, '#8fdcff', .4, 14); burst(e.x, e.y, 18, ['#bdefff', '#fff', '#5ab8ff'], 380, { r: 9, k: 'paper' }); burst(e.x, e.y, 14, ['#fff', '#bdefff'], 520, { r: 12, k: 'star', g: 200 }); pop('item_star', BR.t('blocked'), '', '#bdefff', { life: .9, size: 100 }); break;
       case 'hurt': flash = .4; flashCol = '#ff3355'; ring(e.x, e.y, 40, 300, '#ff5a7a', .45, 16); burst(e.x, e.y, 20, ['#ffe26b', '#fff', '#ff5a7a'], 400, { r: 9 }); break;
       case 'dash': ring(e.x, e.y, 20, 100, '#fff', .28, 8); burst(e.x, e.y + 50, 10, ['#fff', '#dff0ff'], 220, { r: 9, g: 0, life: .4 }); break;
-      case 'bell': ring(e.x, e.y, 30, e.rad, '#ffd23d', .5, 14); ring(e.x, e.y, 10, e.rad * .75, '#fff', .45, 6); break;
+      case 'bell': pop(upImg('bell'), '', '', '#ffd23d', { swing: 1, quiet: 1, size: R.evo.cathedral ? 140 : 100 }); ring(e.x, e.y, 30, e.rad, '#ffd23d', .5, 14); ring(e.x, e.y, 10, e.rad * .75, '#fff', .45, 6); break;
       case 'levelup': ring(R.p.x, R.p.y, 30, 200, '#8fff9d', .45, 12); burst(R.p.x, R.p.y, 14, ['#8fff9d', '#fff', '#ffe26b'], 300, { r: 8, k: 'star' }); text(R.p.x, R.p.y - 120, BR.t('levelup'), '#b8ffbf', 40); break;
       case 'evolve': flash = .5; flashCol = '#ffe26b'; for (let i = 0; i < 3; i++) ring(R.p.x, R.p.y, 30, 300 + i * 220, ['#ffd23d', '#fff', '#ff4d5e'][i], .6 + i * .15, 22); burst(R.p.x, R.p.y, 60, CONF, 680, { r: 10, k: 'star', life: 1.1 }); break;
       case 'streak': text(W / 2, H * .36, e.n + '  ' + BR.t('streak' + e.lv), ['#fff', '#ffe26b', '#ff9a3d', '#ff5a7a'][e.lv], 50 + e.lv * 8); break;
       case 'goldkill': flash = .25; flashCol = '#ffe26b'; ring(e.x, e.y, 30, 260, '#ffd23d', .5, 18); burst(e.x, e.y, 36, ['#ffe26b', '#ffb300', '#fff'], 520, { r: 10, k: 'star', life: .9 }); break;
       case 'meteor': ring(e.x, e.y, 30, e.rad, '#ff9a3d', .35, 18); burst(e.x, e.y, 16, ['#ff9a3d', '#ffe26b', '#fff'], 380, { r: 10 }); break;
-      case 'giftbomb': burst(e.x, e.y, 9, CONF, 270, { r: 8, k: 'paper' }); ring(e.x, e.y, 10, 74, '#ffe26b', .28, 9); break;
+      case 'giftbomb': fly('item_gift', e.x, e.y - 210, e.x, e.y, 74, { life: .16, end: 1, col: '#ffe26b' }); burst(e.x, e.y, 9, CONF, 270, { r: 8, k: 'paper' }); ring(e.x, e.y, 10, 74, '#ffe26b', .28, 9); break;
       case 'fever': flash = .3; flashCol = '#ffe26b'; ring(R.p.x, R.p.y, 40, 520, '#ffd23d', .6, 20); burst(R.p.x, R.p.y, 30, CONF, 520, { r: 9, k: 'star' }); break;
       case 'tree': flash = .5; flashCol = '#fff6c9'; ring(R.p.x, R.p.y, 40, 900, '#38d978', .8, 26); ring(R.p.x, R.p.y, 20, 700, '#ff4d5e', .8, 18); burst(W / 2, H * .4, 70, CONF, 720, { r: 10, k: 'star', life: 1.2 }); break;
       case 'slam': ring(e.x, e.y, 60, 320, '#fff', .4, 18); burst(e.x, e.y + 60, 20, ['#fff', '#ffe9c9'], 380, { r: 12 }); break;
       case 'rage': flash = .3; flashCol = '#ff3355'; ring(e.x, e.y, 60, 600, '#ff3355', .6, 22); break;
       case 'bossdown': flash = .6; flashCol = '#fff'; for (let i = 0; i < 3; i++) ring(e.x, e.y, 30, 360 + i * 200, ['#fff', '#ffd23d', '#ff4d5e'][i], .6 + i * .15, 22); burst(e.x, e.y, 80, CONF, 760, { r: 11, k: 'paper', life: 1.3 }); break;
       case 'revive': flash = .5; flashCol = '#fff'; ring(R.p.x, R.p.y, 30, 500, '#38d978', .6, 20); break;
-      case 'picked': ring(R.p.x, R.p.y, 30, 260, '#ffd23d', .45, 14); burst(R.p.x, R.p.y, 18, CONF, 340, { r: 8, k: 'star' }); break;
+      case 'picked': { ring(R.p.x, R.p.y, 30, 260, '#ffd23d', .45, 14); burst(R.p.x, R.p.y, 18, CONF, 340, { r: 8, k: 'star' }); if (e.up.startsWith('evo_')) break;
+        pop(upImg(e.up), BR.t('u_' + e.up), BR.t('d_' + e.up), '#ffe26b', { life: 1.6 }); if (e.up === 'heart') fly('item_heart', R.p.x, R.p.y - 200, 40 + (R.lives - 1) * 47, 40, 92, { wait: .5, col: '#ff6b8a' }); if (e.up === 'purse') burst(R.p.x, R.p.y - 60, 26, ['#ffe26b', '#ffb300'], 460, { r: 11, k: 'star' }); break; }
     }
   }
   const party = () => { for (let i = 0; i < 2; i++) burst(80 + Math.random() * (W - 160), H * (.1 + Math.random() * .35), 26, CONF, 420, { r: 10, k: i ? 'paper' : 'star', life: 1.4, g: 260 }); };
@@ -202,6 +260,6 @@
     fit(w, h, stageH) { H = stageH; const dpr = Math.min(g.devicePixelRatio || 1, dprCap); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); S = cv.width / W; cache = new Map(); this.size = [w, h, stageH]; },
     /* 느린 기기: 먼저 이펙트를 줄이고, 그래도 느리면 해상도를 낮춘다 */
     perf(ms) { if (ms > 250) return; if (ms > 37) { slowN++;   /* 절전 모드의 30장은 느린 것으로 보지 않는다 */ fastT = 0; } else { slowN = Math.max(0, slowN - .5); fastT += ms; } if (slowN > 50) { slowN = 0; if (quality > .5) quality = .5; else if (dprCap > 1) { dprCap = Math.max(1, dprCap - .5); this.fit(...this.size); } } if (fastT > 20000 && quality < 1) { quality = 1; fastT = 0; } },
-    clear() { parts.length = rings.length = texts.length = prints.length = 0; ghosts = []; flash = 0; edge = 0; }, info: () => ({ quality, dprCap, S, parts: parts.length })
+    clear() { pops.length = flies.length = parts.length = rings.length = texts.length = prints.length = 0; ghosts = []; flash = 0; edge = 0; }, info: () => ({ quality, dprCap, S, parts: parts.length })
   };
 })(window);
