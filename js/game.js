@@ -336,8 +336,7 @@
         if (bShoot) { b.kick = .16; this.shots.push({ x: b.x, y: b.y - 34, vx: 0, vy: -820, d: this.dmgNow() * .75, pierce: 0, home: this.evo.choir ? 3 : 1, r: 12, snow: true }); }
       });
       if (u.bell) { this.bellT -= dt; if (this.bellT <= 0) { this.bellT = 7.6 - u.bell * 1.2; const rad = (165 + u.bell * 35) * (this.evo.cathedral ? 2 : 1); if (this.evo.cathedral) this.addFever(6); this.clearBullets(p.x, p.y, rad); this.areaHit(p.x, p.y, rad, 24 * u.bell * this.power); this.emit('bell', { x: p.x, y: p.y, rad }); } }
-      if (u.guard && this.shield < 1 && !this.rule.wall) {   // 벽(4바퀴~)에서는 저절로 차는 실드도 없다
-        this.guardT -= dt; if (this.guardT <= 0) { this.guardT = this.guardGap(); this.gainShield('guard'); } }
+      if (u.guard && this.shield < 1) { this.guardT -= dt; if (this.guardT <= 0) { this.guardT = this.guardGap(); this.gainShield('guard'); } }
 
       this.director(dt);
       const slow = this.feverT > 0 && this.c.fever === 'freeze' ? 0 : this.slowT > 0 ? .45 : 1, ed = dt * slow;

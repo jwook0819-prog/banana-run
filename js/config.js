@@ -2,19 +2,17 @@
 'use strict';
 (function (g) {
   const BR = g.BR = g.BR || {};
-  BR.VERSION = '3.5.1';
+  BR.VERSION = '3.5.2';
 
   BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
   BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
 
   BR.DIFFS = ['easy', 'normal', 'hard'];   // 앞 난이도를 클리어해야 다음이 열린다(save.clearLv)
   BR.MODES = {
-    easy: { hp: .45, bullet: .58, rate: .45, score: .8, lives: 3 },
-    normal: { hp: .8, bullet: .8, rate: .7, score: 1, lives: 3 },
-    hard: { hp: 1.05, bullet: .98, rate: .95, score: 2, lives: 3, extra: 1 }   // extra: 보스 공격 횟수·탄 수, 눈덩이, 화면의 총알 수가 늘어난다
-  };   // 하트(목숨)는 난이도와 무관하게 고정, 공방 강화로만 늘어난다.
-  /* 목표(tools/bot.js, 공방 없이): 쉬움은 초보 봇 75% 이상, 보통은 보통 봇 50~65%, 어려움은 숙련 봇 5% 안팎(공방을 올리면 절반).
-     맞는 범위(game.js p.r)나 하트 수를 바꾸면 반드시 다시 잰다. */
+    easy: { hp: .62, bullet: .74, rate: .66, score: .8, lives: 3 },
+    normal: { hp: 1, bullet: 1, rate: 1, score: 1, lives: 3 },
+    hard: { hp: 1.38, bullet: 1.2, rate: 1.38, score: 2, lives: 3, extra: 1 }   // extra: 보스 공격 횟수·탄 수, 눈덩이, 화면의 총알 수가 늘어난다
+  };   // 하트(목숨)는 난이도와 무관하게 고정, 공방 강화로만 늘어난다
 
   /* 배경음악 출처(CC BY 4.0: 설정 > 음악 출처에 반드시 보여야 한다) */
   BR.BGM_CREDITS = [['Jingle Bells', 'jingle', 'ch_winter'], ['Deck the Halls B', 'deck', 'ch_spring'], ['We Wish you a Merry Christmas', 'wish', 'ch_summer'], ['Up on a Housetop', 'rest', 'ch_autumn'], ['Dance of the Sugar Plum Fairies', 'carol', 'ch_night'], ['Sugar Plum Dark Mix', 'boss', 'cr_boss'], ['Silent Night', 'silent', 'cr_silent']];
@@ -61,9 +59,9 @@
      hp·bullet·rate = 체력·총알 속도·발사 빈도 배수, extra = 보스 공격 추가 횟수, col = 빛깔, ramp = 보스에 입힐 어두운·중간·밝은 색, keep = 남길 원래 색 비율, wall = 보스가 도망가지도 약해지지도 않고 하트가 안 나온다 */
   BR.LAPS = [
     { hp: 1, bullet: 1, rate: 1, extra: 0 },
-    { hp: 5.2, bullet: 1.7, rate: 2.8, extra: 4, col: '#7dff5a', keep: .22, ramp: [[8, 26, 34], [38, 158, 52], [236, 255, 150]] },
-    { hp: 7.5, bullet: 2.05, rate: 3.4, extra: 4, col: '#ff8a2b', keep: .2, ramp: [[44, 8, 10], [226, 84, 14], [255, 236, 130]] },
-    { hp: 14, bullet: 2.3, rate: 4, extra: 5, col: '#ff2348', keep: .06, ramp: [[8, 2, 14], [122, 8, 34], [255, 120, 96]], wall: true }
+    { hp: 5.5, bullet: 1.58, rate: 2.6, extra: 4, col: '#7dff5a', keep: .22, ramp: [[8, 26, 34], [38, 158, 52], [236, 255, 150]] },
+    { hp: 3.4, bullet: 1.4, rate: 2.1, extra: 4, col: '#ff8a2b', keep: .2, ramp: [[44, 8, 10], [226, 84, 14], [255, 236, 130]] },
+    { hp: 6, bullet: 1.5, rate: 2.4, extra: 5, col: '#ff2348', keep: .06, ramp: [[8, 2, 14], [122, 8, 34], [255, 120, 96]], wall: true }
   ];
   BR.lapOf = lap => BR.LAPS[Math.min(lap, BR.LAPS.length - 1)];
   BR.MEGA = { t: 7, size: 2.3, r: 120 };   // 거대 변신: 지속 시간, 그림 배율, 부수는 반경
