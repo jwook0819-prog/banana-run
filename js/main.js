@@ -97,7 +97,7 @@
       case 'shield': if (e.by) Snd.play('shield'); break;
       case 'bosswarn': UI.banner((R.rule.col ? t('lap_' + Math.min(R.lap, 3)) + ' ' : '') + t('boss_' + e.id), t('bossWarn'), 'warn'); Snd.play('bosswarn'); Snd.duck(); vibe([80, 60, 80]); break; case 'boss': Snd.music('boss'); speak('boss', true); break;
       case 'bossdown': speak('down', true); UI.banner(e.win ? t('clear') : t('bossDown'), e.win ? '' : t('boss_' + e.id), 'gold'); Snd.play(e.win ? 'win' : 'bossdown'); Snd.music(e.win ? 'silent' : R.chap.music); track('boss', 1); vibe([60, 40, 120]); freeze = .16; slowmo = 1; if (!e.win && e.id === 'king' && R.ch === 0) setTimeout(() => UI.toast(t('kingFlee')), 900); break;
-      case 'bossflee': UI.banner(t('bossFlee'), t('boss_' + e.id)); break; case 'choose': askPick(); break; case 'dead': Snd.play('dead'); Snd.music(''); finish(false); break; case 'win': finish(true); break;
+      case 'choose': askPick(); break; case 'dead': Snd.play('dead'); Snd.music(''); finish(false); break; case 'win': finish(true); break;
       default: Snd.play(e.k);
     }
   }

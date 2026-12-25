@@ -43,7 +43,7 @@
       this.ch = n; this.phase = 'wave'; this.rule = BR.lapOf(this.endless ? this.lap : 0); if (this.endless) { const m = this.baseMode, l = this.rule; Object.assign(this.mode, { hp: m.hp * l.hp, bullet: m.bullet * l.bullet, rate: m.rate * l.rate, extra: (m.extra || 0) + l.extra }); }
       this.chT = 0; this.boss = null;
       this.waveT = n === 0 ? 3.2 : 2; this.treeT = n === 0 ? 11 : 6; this.ballT = 13; this.coinT = 1.6; this.ornT = 6; this.sleighAt = this.chap.len * .62;
-      this.giftAt = this.chap.len * .42; this.goldAt = n === 0 ? [this.chap.len * .3] : [this.chap.len * .25]; if (n % 5 === 2 || n % 5 === 4) this.goldAt.push(this.chap.len * .7); if (this.mod && this.mod.gold) this.goldAt = [.12, .32, .52, .72, .86].map(x => x * this.chap.len); this.giftDone = false; this.lastForm = ''; this.partyAt = this.chap.len * this.r(.46, .56);
+      this.giftAt = this.chap.len * .42; this.goldAt = n === 0 ? [this.chap.len * .3] : [this.chap.len * .25]; if (n % 5 === 3) this.goldAt.push(this.chap.len * .7); if (this.mod && this.mod.gold) this.goldAt = [.22, .52, .82].map(x => x * this.chap.len); this.giftDone = false; this.lastForm = ''; this.partyAt = this.chap.len * this.r(.46, .56);
       this.emit('chapter', { n, id: this.chap.id, lap: this.lap });
     }
     addScore(n, x, y, label) { const v = Math.round(n * this.mult * this.mode.score); this.score += v; if (x != null) this.emit('score', { x, y, v, label }); return v; }
@@ -235,9 +235,7 @@
     }
     bossStep(b, dt) {
       b.t += dt; const homeY = b.final ? Math.min(b.size * .43, this.H * .27) : Math.min(300, this.H * .235), ex = this.mode.extra || 0, rage = b.hp < b.max * (ex ? .7 : .5), v = this.bulSpd, lvl = this.tier;
-      if (b.flee) { b.y -= 420 * dt; if (b.y < -300) { b.gone = true; this.boss = null; this.phase = 'clear'; this.clearT = 1.6; } return; }
       if (b.y < homeY && !b.charge) { b.y += (homeY - b.y) * Math.min(1, dt * 2.2) + 14 * dt; if (b.t < 1.6) return; }
-      if (!b.final && b.t > 48 && !this.rule.wall) { b.flee = true; this.emit('bossflee', { id: b.id }); return; }
       if (!b.charge) b.x = lerp(b.x, W / 2 + Math.sin(b.t * .7) * (b.final ? 70 : 175), Math.min(1, dt * 1.6));
       if (rage && !b.raged) { b.raged = true; this.clearBullets(b.x, b.y, 9999); b.wait = 1.2; b.atk = null; this.shake = 12; this.emit('rage', { x: b.x, y: b.y }); }
       if (b.final && !b.mad && b.hp < b.max * .25) { b.mad = true; this.clearBullets(b.x, b.y, 9999); this.beams.length = 0; b.wait = 1; b.atk = null; this.shake = 22; this.emit('rage', { x: b.x, y: b.y, mad: true }); }
