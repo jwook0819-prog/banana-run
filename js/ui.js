@@ -277,7 +277,7 @@
     show('over', '<div class="dim over"><h2 class="' + (o.win ? 'win' : '') + '">' + t(o.win ? 'clear' : 'over') + '</h2>' + '' + '<section class="sheet"><div class="bubble">' + esc(o.line) + '</div><div class="res"><div class="hero"><img src="' + I(R.c.art + '_front') + '" alt="">' + (g0 === 'D' ? '' : '<span class="grade">' + g0 + '</span>') + '</div><div>' + (o.newBest ? '<span class="tag">' + t('newBest') + '</span>' : '<small class="muted">' + t('best') + ' ' + fmt(o.best) + '</small>') + '<div class="big">' + fmt(R.score) + '</div><small class="muted">' + (next ? t('nextUp', { n: fmt(next[0] - R.score) }) : t('topRank')) + '</small></div></div><div class="grid">' +
       [['reach', t('ch_' + R.chap.id) + lap], ['time', BR.fmtTime(R.t)], ['coins', '+' + fmt(R.coins)]].map(x => '<div' + (String(x[1]).length > 7 ? ' class="long"' : '') + '><small>' + t(x[0]) + '</small>' + x[1] + '</div>').join('') + '</div>' + bondRow(R.charI, o.bond) + (o.nudge.length ? '<div class="nudge">' + o.nudge.map(x => '<p>' + x + '</p>').join('') + '</div>' : '') + '</section><div id="rkLine" class="rkline">' + t('rankWait') + '</div><div class="acts">' +
       (o.revive ? '<button class="btn gold w" data-a="revive">' + coin + t('revive', { n: BR.REVIVE_COST }) + '</button>' : '') +
-      '<button class="btn main w" data-a="home">' + t('home') + '</button><button class="btn" data-a="share">' + t('share') + '</button></div></div>', a, a.home);
+      '<button class="btn main" data-a="home">' + t('home') + '</button><button class="btn" data-a="share">' + t('share') + '</button></div></div>', a, a.home);
   }
 
   /* ---------- HUD ---------- */

@@ -3,7 +3,7 @@
 'use strict';
 (function (g) {
   const BR = g.BR;
-  let AC = null, out, sfxBus, musBus, ambBus, verb, noiseBuf, pinkBuf, brownBuf, voices = 0;
+  let AC = null, out, sfxBus, musBus, ambBus, verb, noiseBuf, pinkBuf, brownBuf, voices = 0, silentEl = null;
   const samples = {}, last = {}; let gainNow = 1, ambNow = null, ambId = '', music = null, musicId = '', duckT = 0;
   const vol = () => BR.save.d.set;
 
@@ -231,7 +231,17 @@
       if (samples['bgm_' + id]) { const s = AC.createBufferSource(); s.buffer = samples['bgm_' + id]; s.loop = true; s.connect(musBus); s.start(); music = { sample: s }; return; }
       music = { s: SONGS[id], t0: AC.currentTime + .15, i: 0, n: 0, c: 0 };
     },
-    unlock() { const first = !AC; init(); if (first && AC) { const a = ambId, m = musicId; ambId = musicId = ''; this.amb(a); this.music(m); } },
+    unlock() {
+      const first = !AC; init(); if (first && AC) { const a = ambId, m = musicId; ambId = musicId = ''; this.amb(a); this.music(m); }
+      /* 아이폰 무음 스위치가 켜져 있어도 소리가 나오게: 진짜 재생 세션을 한 번 깨운다 */
+      if (!silentEl) {
+        silentEl = document.createElement('audio');
+        silentEl.setAttribute('playsinline', ''); silentEl.setAttribute('webkit-playsinline', ''); silentEl.loop = true; silentEl.volume = .01;
+        silentEl.src = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAA==';
+        document.body.appendChild(silentEl);
+      }
+      silentEl.play().catch(() => {});
+    },
     pause() { if (AC && AC.state === 'running') AC.suspend().catch(() => {}); }, resume() { if (AC && AC.state !== 'running') AC.resume().catch(() => {}); },
     duck() { if (!AC) return; const t = AC.currentTime; musBus.gain.setTargetAtTime(vol().music * .35, t, .05); musBus.gain.setTargetAtTime(vol().music * 1.25, t + 1.1, .4); },
     names: () => Object.keys(FX), ambs: () => Object.keys(AMB), _ctx: () => AC, _tap: () => out, _voices: () => voices
