@@ -47,6 +47,8 @@
   }
   function tone(o) {
     const t = AC.currentTime + (o.at || 0), n = AC.createOscillator(); n.type = o.type || 'sine'; n.frequency.setValueAtTime(o.f, t); if (o.to) n.frequency.exponentialRampToValueAtTime(o.to, t + (o.glide || o.d));
+    if (o.detune) n.detune.setValueAtTime(o.detune, t);
+    if (o.vib) { const lfo = AC.createOscillator(), lfoG = AC.createGain(); lfo.frequency.value = o.vib; lfoG.gain.value = o.f * (o.vibDepth || .01); lfo.connect(lfoG); lfoG.connect(n.frequency); lfo.start(t); lfo.stop(t + (o.a || .004) + o.d + .02); }
     let src = n; if (o.lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; n.connect(f); src = f; }
     env(src, t, o.a || .004, o.d, o.v, o.bus, o.wet); voices++; n.onended = () => voices--; n.start(t); n.stop(t + (o.a || .004) + o.d + .02);
   }
@@ -185,11 +187,13 @@
   }
   BR._songs = SONGS;
   const lead = (m, t, d, st) => {
-    const f = midi(m), at = Math.max(0, t - AC.currentTime);
+    const f = midi(m), at = Math.max(0, t - AC.currentTime), boss = st === 'boss';
     if (st === 'box') { bell(f, .085, 1.5, at, musBus, .8); return; }
-    bell(f, st === 'boss' ? .062 : .075, .75, at, musBus, .4); tone({ f: f / 2, d: Math.min(.5, d), v: st === 'dark' || st === 'boss' ? .05 : .03, at, type: st === 'boss' ? 'sawtooth' : 'triangle', lp: 1500, bus: musBus });
+    bell(f, boss ? .062 : .075, .75, at, musBus, .4);
+    if (!boss) bell(f * 1.004, .026, .7, at, musBus, .3);   // 살짝 디튠한 2중창으로 코러스(합창) 느낌을 더함
+    tone({ f: f / 2, d: Math.min(.5, d), v: st === 'dark' || boss ? .05 : .03, at, type: boss ? 'sawtooth' : 'triangle', lp: 1500, bus: musBus, vib: 5.5, vibDepth: .0035 });
   };
-  const pluck = (m, t, v, d) => tone({ f: midi(m), d: d || .22, v, at: Math.max(0, t - AC.currentTime), type: 'triangle', bus: musBus, wet: .12 });
+  const pluck = (m, t, v, d) => { const f = midi(m), at = Math.max(0, t - AC.currentTime); tone({ f, d: d || .22, v: v * .72, at, type: 'triangle', bus: musBus, wet: .12 }); tone({ f, d: d || .22, v: v * .36, at, type: 'triangle', detune: 9, bus: musBus, wet: .12 }); };
   function comp(s, c, t, q) {     // 한 마디 반주
     const [r, k] = c, third = r + (k === 'm' ? 3 : 4), five = r + 7, st = s.style, at = b => t + b * q, pre = b => Math.max(0, at(b) - AC.currentTime);
     if (st === 'box') { [r + 12, five + 12, third + 24].forEach((m, i) => { const w = pre(i); tone({ f: midi(m), d: .9, v: .035, at: w, bus: musBus, wet: .5 }); }); return; }
