@@ -303,8 +303,9 @@ html[lang=en] .logo em{font-size:calc(var(--u)*112)}
 .who .heartbar{position:absolute;left:calc(var(--u)*10);right:calc(var(--u)*10);top:calc(50% + var(--u)*160);padding:calc(var(--u)*6) calc(var(--u)*18) calc(var(--u)*6) calc(var(--u)*8);background:#fff;border-radius:99px;box-shadow:0 calc(var(--u)*5) 0 rgba(40,10,70,.35)}
 .tiny .who .heartbar{top:calc(50% + var(--u)*112)}.tiny .who .bubble{bottom:calc(50% + var(--u)*100)}
 .n0 .cast,.n0 .t-diff,.n0 .t-menu,.n0 .stat .up{display:none}
-/* 결과 화면에서는 알림이 캐릭터의 말을 가리지 않게 맨 위로 */
-#stage:has(.over) #toast{top:calc(var(--sat) + var(--u)*8)}
+/* 결과 화면·메뉴 창에서는 알림이 캐릭터의 말이나 창 제목을 가리지 않게 맨 위로
+   (예: 이름 짓고 바로 난이도 선택 창이 뜰 때 "이름 지었어요" 토스트가 제목/닫기 버튼과 겹치던 문제) */
+#stage:has(.over) #toast,#stage:has(.dim) #toast{top:calc(var(--sat) + var(--u)*8)}
 .over .bubble{background:#fff3c4;margin-bottom:calc(var(--u)*18);font-size:calc(var(--u)*31)}.over .bubble::after{left:16%;border-top-color:#fff3c4}
 .bondrow{margin-top:calc(var(--u)*14);padding:calc(var(--u)*10) calc(var(--u)*16);border-radius:calc(var(--u)*22);background:#ffe9ef}
 .bondrow i{animation:grow .9s .35s both cubic-bezier(.2,.9,.4,1)}@keyframes grow{from{width:var(--from)}}

@@ -2,7 +2,7 @@
 'use strict';
 (function (g) {
   const BR = g.BR = g.BR || {};
-  BR.VERSION = '3.4.0';
+  BR.VERSION = '3.4.1';
 
   BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
   BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
