@@ -82,7 +82,7 @@
     df_endless: ['끝없이, 전 세계와 대결', 'No end. Beat the world'], rankIn: ['{m} {n}위', '{m} #{n}'], tabEvo: ['합체', 'Fusion'], tabWear: ['꾸미기', 'Style'], tabMemo: ['추억', 'Memories'],
     u_purse: ['코인 자루', 'Coin Sack'], d_purse: ['코인 +40', '+40 coins'],
     c_santa: ['산타 바나나', 'Santa Banana'], cd_santa: ["실드 1개로 출발", "Starts with a shield"],
-    c_rudolph: ['루돌프 바나나', 'Rudolph Banana'], cd_rudolph: ["유도탄, 빠른 필살기", "Seeking, fast ultimate"],
+    c_rudolph: ['순록 바나나', 'Reindeer Banana'], cd_rudolph: ["유도탄, 빠른 필살기", "Seeking, fast ultimate"],
     c_mint: ['민트 바나나', 'Mint Banana'], cd_mint: ["두 발씩 쏴요", "Fires two shots"],
     c_gold: ['황금 바나나', 'Golden Banana'], cd_gold: ["관통탄, 코인 1.5배", "Piercing, 1.5x coins"],
     feverSkill: ["필살기: {n}", "Ultimate: {n}"], st_atk: ['공격', 'Attack'], st_life: ['체력', 'Hearts'], st_ult: ["필살", "Ultimate"], st_coin: ['코인', 'Coins'], sec: ['{n}초', '{n}s'], boost: ["강화", "Upgrade"], playAs: ['{n} 출발!', 'Go, {n}!'], unlock: ["{n} 해금", "Unlock {n}"],
