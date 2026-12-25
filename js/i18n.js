@@ -88,16 +88,16 @@
     feverSkill: ["필살기: {n}", "Ultimate: {n}"], st_atk: ['공격', 'Attack'], st_life: ['체력', 'Hearts'], st_ult: ["필살", "Ultimate"], st_coin: ['코인', 'Coins'], sec: ['{n}초', '{n}s'], boost: ["강화", "Upgrade"], playAs: ['{n} 출발!', 'Go, {n}!'], unlock: ["{n} 해금", "Unlock {n}"],
     s_power: ['공격력', 'Power'], sd_power: ['공격력 +8%', '+8% damage'], s_life: ['최대 하트', 'Max Hearts'], sd_life: ['시작 하트 +1', '+1 starting heart'],
     s_magnet: ['자석', 'Magnet'], sd_magnet: ['당기는 범위 +20%', '+20% pickup range'], s_luck: ['코인 주머니', 'Coin Pouch'], sd_luck: ['얻는 코인 +10%', '+10% coins'],
-    s_guard: ['튼튼한 실드', 'Sturdy Shield'], sd_guard: ['실드 회복 +8%', '+8% shield recharge'], s_fever: ['필살기 숙련', 'Ultimate Mastery'], sd_fever: ['게이지 모으는 속도 +16%', '+16% gauge gain'],
+    s_guard: ['튼튼한 실드', 'Sturdy Shield'], sd_guard: ['실드 카드 회복 +8%', '+8% shield card recharge'], s_fever: ['필살기 숙련', 'Ultimate Mastery'], sd_fever: ['게이지 모으는 속도 +16%', '+16% gauge gain'],
     buy: ['구매', 'Buy'], maxed: ['완료', 'MAX'], needCoins: ['코인이 {n}개 부족해요', '{n} more coins needed'],
     calSub: ["하루 한 칸, 7일째 큰 선물!", "One a day, big gift on day 7!"], claim: ["받기", "Claim"], claimed: ["받기 완료", "Claimed"], day: ['{n}일', 'Day {n}'],
     m_kill: ['적 {n}마리 처치', 'Defeat {n} enemies'], m_near: ['총알 {n}번 아슬하게 피하기', 'Graze {n} bullets'], m_coin: ['코인 {n}개 줍기', 'Collect {n} coins'],
-    m_tree: ['트리 {n}번 점등', 'Light {n} tree(s)'], m_boss: ['보스 {n}번 처치', 'Defeat {n} boss(es)'], m_ult: ["필살기 {n}번 쓰기", "Use your ultimate {n} times"], m_combo: ['콤보 {n} 달성', 'Reach a {n} combo'],
+    m_tree: ['거대 변신 {n}번', 'Go MEGA {n} time(s)'], m_boss: ['보스 {n}번 처치', 'Defeat {n} boss(es)'], m_ult: ["필살기 {n}번 쓰기", "Use your ultimate {n} times"], m_combo: ['콤보 {n} 달성', 'Reach a {n} combo'],
     missionDone: ["미션 완료! {n}", "Mission done! {n}"], achDone: ['업적: {t}  코인 +{n}', 'Achievement: {t}  +{n} coins'],
     ach: ['업적', 'Achievements'],
     a_first: ['첫 달리기', 'First run'], a_run10: ['10판 달리기', '10 runs'], a_run50: ['50판 달리기', '50 runs'], a_boss1: ['첫 보스 처치', 'First boss'], a_boss20: ['보스 20번 처치', '20 bosses'],
     a_kill100: ['적 100마리', '100 enemies'], a_kill1000: ['적 1,000마리', '1,000 enemies'], a_coin1000: ['누적 코인 1,000', '1,000 coins earned'], a_coin5000: ['누적 코인 5,000', '5,000 coins earned'],
-    a_tree5: ['트리 5번 점등', '5 trees lit'], a_clear: ['크리스마스를 되찾다', 'Christmas saved'], a_hard: ['어려움 클리어', 'Hard cleared'],
+    a_tree5: ['거대 변신 5번', 'Go MEGA 5 times'], a_clear: ['크리스마스를 되찾다', 'Christmas saved'], a_hard: ['어려움 클리어', 'Hard cleared'],
     over: ['아이쿠!', 'OUCH!'], clear: ["크리스마스를 되찾았다!", "CHRISTMAS SAVED!"], clearSub: ['모두의 선물이 제자리로 돌아왔어요', 'Every present is back where it belongs'],
     score: ['점수', 'Score'], time: ['시간', 'Time'], reach: ['도착', 'Reached'], kills: ['처치', 'Defeated'], combo: ['최고 콤보', 'Best combo'], grazes: ['아슬', 'Grazes'], newBest: ['신기록!', 'NEW BEST!'],
     again: ["한 판 더!", "Again!"], home: ["홈", "Home"], share: ["공유", "Share"], revive: ["이어하기 {n}", "Continue {n}"], endless: ["무한 모드", "Endless"],
@@ -110,7 +110,7 @@
     diffNote: ['다음 판부터 적용', 'Applies next run'], on: ['켬', 'On'], off: ['끔', 'Off'], credits: ['글꼴 Jua · Black Han Sans (OFL)', 'Fonts Jua · Black Han Sans (OFL)'], set_credit: ['음악 출처', 'Music credits'],
     cr_boss: ['보스', 'Boss'], cr_silent: ['결과 · 엔딩', 'Results · Ending'], cr_edit: ['게임에 맞게 잘라 반복해요', 'Trimmed and looped for this game'],
     ult: ['필살기', 'ULTIMATE'], loading: ['선물 싣는 중', 'Loading presents'], mute: ['소리 끄기', 'Sound off'], unmute: ['소리 켜기', 'Sound on'],
-    r_runs: ['달린 판', 'Runs'], r_time: ['총 시간', 'Total time'], r_kills: ['처치', 'Defeated'], r_bosses: ['보스', 'Bosses'], r_clears: ['클리어', 'Clears'], r_trees: ['트리 점등', 'Trees lit']
+    r_runs: ['달린 판', 'Runs'], r_time: ['총 시간', 'Total time'], r_kills: ['처치', 'Defeated'], r_bosses: ['보스', 'Bosses'], r_clears: ['클리어', 'Clears'], r_trees: ['거대 변신', 'MEGA forms']
   };
   BR.STR = S;
   BR.lang = 'ko';
