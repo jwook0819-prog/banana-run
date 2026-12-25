@@ -166,6 +166,7 @@
     }
     rollBalls(n) {
       const lanes = [90, 225, 360, 495, 630], hot = lanes.reduce((a, x) => Math.abs(x - this.p.x) < Math.abs(a - this.p.x) ? x : a, 360);
+      n = Math.min(n, lanes.length - 1);   // 레인을 전부 채우면 피할 곳이 없어지니 최소 한 줄은 항상 비워 둔다
       const pool = lanes.filter(x => x !== hot), xs = [hot];
       while (xs.length < n) xs.push(pool.splice(Math.floor(this.rand() * pool.length), 1)[0]);
       xs.forEach(x => this.balls.push({ x, y: -90, r: 56, warn: 1.05, rot: 0 })); this.emit('ballwarn', {});
