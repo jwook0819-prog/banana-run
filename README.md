@@ -31,7 +31,7 @@ Verse8 × VARCO Christmas Game Jam 2026 출품 준비작.
 ## 정(애착)
 - 캐릭터마다 이름, 정(10단계), 꾸미기, 속마음, 추억이 따로 쌓인다. 숫자는 `js/config.js`의 `BR.BOND`, 대사는 `js/lines.js`
 - 정은 줄지 않고 능력치에도 영향이 없다. 설계 이유는 `docs/PLAN-3.0-UX.md`
-- 저장은 이 기기의 브라우저에만 있다. 브라우저 기록을 지우면 사라진다
+- 저장: 기기 저장(`js/save.js`)에 더해, 게임 번호(`BR.VERSE`)가 있으면 Verse8 서버에도 저장한다(`js/cloud.js`, `server.js`의 `loadSave`·`putSave`). 두 기록이 다르면 마지막으로 같았던 때부터 달라진 만큼만 합친다. 번호가 없는 공개 주소에서는 이 기기의 브라우저에만 저장되어, 브라우저 기록을 지우면 사라진다
 
 ## 세계 랭킹
 - 서버: `server.js`(Verse8 Agent8 GameServer 2.x), 연결: `js/rank.js`, SDK 묶음: `js/vendor/gameserver.js`(@agent8/gameserver 2.0.1)
@@ -46,6 +46,3 @@ node tools/bot.js 40   # 봇으로 난이도 측정
 ```
 
 1.x 판은 태그 `v1-legacy`에 있다.
-
-## 진행 저장
-- 진행 저장: 기기 저장(`js/save.js`)에 더해, 게임 번호(`BR.VERSE`)가 있으면 Verse8 서버에도 저장한다(`js/cloud.js`, `server.js`의 `loadSave`·`putSave`). 두 기록이 다르면 마지막으로 같았던 때부터 달라진 만큼만 합친다.
