@@ -167,8 +167,8 @@
   const note = s => { const m = /^([A-G])([#b]?)(\d)$/.exec(s); return m ? 12 * (+m[3] + 1) + N[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) : null; };
   const CH = { C: [48, 'M'], D: [50, 'M'], E: [52, 'M'], F: [53, 'M'], G: [43, 'M'], A: [45, 'M'], Bb: [46, 'M'], Am: [45, 'm'], Dm: [50, 'm'], Em: [52, 'm'], Gm: [43, 'm'], Cm: [48, 'm'] };
   const SONGS = {
-    /* Jingle Bells — J. Pierpont, 1857 (1절 "Dashing through the snow" + 후렴) */
-    jingle: { bpm: 176, beats: 4, style: 'march', ch: 'C C G C C C G C C C C C F C D G C C C C F C G C', mel: 'G4:.75 E5:.25 D5:1 C5:1 G4:1 G4:.5 G4:.5 G4:.5 E5:.5 D5:.5 C5:.5 A4:1 A4:.75 F5:.25 E5:1 D5:1 B4:1 B4:.5 G5:.5 G5:.5 F5:.5 D5:.5 E5:1.5 G4:.25 G4:.25 E5:.5 D5:1 C5:1 G4:1 G4:.5 G4:.5 E5:.5 D5:.5 C5:1 A4:1 A4:.5 A4:.5 F5:.5 E5:.5 D5:.5 G5:.5 G5:.5 G5:.5 G5:.5 A5:.5 G5:.5 F5:.5 D5:.5 C5:.5 G4:1 E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4' },
+    /* Jolly Old Saint Nicholas — 작자 미상, 1881년 (저작권 만료, 캐롤 느낌의 쉬운 동요) */
+    jingle: { bpm: 80, beats: 4, style: 'march', ch: 'C C F C C C F C', mel: 'E5:.5 E5:.5 E5:.5 E5:.5 D5:.5 D5:.5 D5:1 C5:.5 C5:.5 C5:.5 C5:.5 E5:2 A4:.5 A4:.5 A4:.5 A4:.5 G4:.5 G4:.5 C5:1 B4:.5 C5:.5 D5:.5 E5:.5 D5:2 E5:.5 E5:.5 E5:.5 E5:.5 D5:.5 D5:.5 D5:1 C5:.5 C5:.5 C5:.5 C5:.5 E5:2 A4:.5 A4:.5 A4:.5 A4:.5 G4:.5 G4:.5 C5:1 D5:.5 C5:.5 D5:.5 E5:.5 C5:2' },
     /* Deck the Halls — 웨일스 민요 */
     deck: { bpm: 172, beats: 4, style: 'march', ch: 'C C G C C C G C G C Am G C C F C', mel: 'G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2 G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2 D5:1.5 E5:.5 F5:1 D5:1 E5:1.5 F5:.5 G5:1 D5:1 E5:.5 F#5:.5 G5:1 A5:.5 B5:.5 C6:1 B5:1 A5:1 G5:2 G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 A5:.5 A5:.5 A5:.5 A5:.5 G5:1.5 F5:.5 E5:1 D5:1 C5:2' },
     /* We Wish You a Merry Christmas — 영국 민요 */
