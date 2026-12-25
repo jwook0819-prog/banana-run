@@ -67,14 +67,16 @@ button:focus-visible,input:focus-visible{outline:calc(var(--u)*5) solid #4aa8ff;
 /* ---------- 화면 공통 ---------- */
 #screen{position:absolute;inset:0;pointer-events:none}
 #screen>*{pointer-events:auto}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--u)*12);min-height:calc(var(--u)*88);padding:calc(var(--u)*10) calc(var(--u)*30);border-radius:calc(var(--u)*30);background:#fff;color:var(--ink);font-size:calc(var(--u)*34);line-height:1.1;box-shadow:0 calc(var(--u)*8) 0 rgba(70,20,60,.35);transition:transform .08s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--u)*12);min-height:calc(var(--u)*88);padding:calc(var(--u)*10) calc(var(--u)*30);border-radius:calc(var(--u)*30);background:linear-gradient(180deg,#fff,#f0e8d8 85%);border:calc(var(--u)*3) solid rgba(20,4,40,.08);color:var(--ink);font-size:calc(var(--u)*34);line-height:1.1;box-shadow:0 calc(var(--u)*8) 0 rgba(70,20,60,.35);transition:transform .08s,box-shadow .08s;position:relative;isolation:isolate}
+.btn::before{content:'';position:absolute;left:7%;right:7%;top:9%;height:38%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,0));pointer-events:none;z-index:1}
 .btn:active{transform:translateY(calc(var(--u)*6));box-shadow:0 calc(var(--u)*2) 0 rgba(70,20,60,.35)}
-.btn.main{background:var(--red);color:#fff;box-shadow:0 calc(var(--u)*9) 0 var(--red2);font-size:calc(var(--u)*46);min-height:calc(var(--u)*112)}
+.btn.main{background:linear-gradient(180deg,#ff8290,var(--red) 70%);color:#fff;box-shadow:0 calc(var(--u)*9) 0 var(--red2);font-size:calc(var(--u)*46);min-height:calc(var(--u)*112)}
 .btn.main:active{box-shadow:0 calc(var(--u)*3) 0 var(--red2)}
-.btn.gold{background:var(--gold);box-shadow:0 calc(var(--u)*8) 0 #c98a10}
-.btn.green{background:var(--green);color:#fff;box-shadow:0 calc(var(--u)*8) 0 #0e6a37}
+.btn.gold{background:linear-gradient(180deg,#ffe48a,var(--gold) 70%);box-shadow:0 calc(var(--u)*8) 0 #c98a10}
+.btn.green{background:linear-gradient(180deg,#6fe6a0,var(--green) 70%);color:#fff;box-shadow:0 calc(var(--u)*8) 0 #0e6a37}
 .btn[disabled]{filter:grayscale(.7);opacity:.6;cursor:default}
-.btn img{height:calc(var(--u)*42)}
+.btn img{height:calc(var(--u)*42);position:relative;z-index:1}
+.btn>*{position:relative;z-index:1}
 .dim{position:absolute;inset:0;background:rgba(14,14,58,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--sat) + var(--u)*24) calc(var(--u)*26) calc(var(--sab) + var(--u)*24);animation:fade .2s}
 .dim.menu{background:linear-gradient(rgba(14,14,58,.6),rgba(14,14,58,.8)),url(../assets/img/title_keyart.webp) center/cover}
 .haul{display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--u)*6);margin-top:calc(var(--u)*10)}
@@ -163,7 +165,7 @@ html[lang=en] .logo em{font-size:calc(var(--u)*112)}
 .cal div:nth-child(2n){background:var(--red)}
 .cal div:last-child{grid-column:span 2}
 .cal img{height:calc(var(--u)*76);display:block;margin:calc(var(--u)*4) auto}
-.cal .got{filter:grayscale(.8);opacity:.5}
+.cal .done{filter:grayscale(.8);opacity:.5}
 .cal .now{outline:calc(var(--u)*7) solid var(--gold);animation:pulse .6s infinite alternate}
 .center{text-align:center}
 .wide{width:100%}

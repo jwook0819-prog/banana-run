@@ -52,7 +52,7 @@
     /* 필살기: 게이지가 다 차면 기다렸다가 버튼으로 쓴다 */
     addFever(n) {
       if (this.feverT > 0 || this.fever >= 100) return;
-      this.fever = Math.min(100, this.fever + n * .8 * this.c.ult * (1 + this.ups.fever * .3) * (this.mod && this.mod.fever || 1));
+      this.fever = Math.min(100, this.fever + n * .8 * this.c.ult * (1 + this.ups.fever * .3 + (this.shop.fever || 0) * BR.SHOP.fever.step) * (this.mod && this.mod.fever || 1));
       if (this.fever >= 100) this.emit('ultready', {});
     }
     dps() { return this.dmgNow() * (this.c.shots + this.ups.multi) / (this.c.gap * Math.pow(.82, this.ups.rate)); }
@@ -122,7 +122,7 @@
       this.p.inv = Math.max(this.p.inv, .9); this.clearBullets(this.p.x, this.p.y, 170);
       this.emit('picked', { up: k, lv: this.ups[k] }); return true;
     }
-    guardGap() { return 30 - this.ups.guard * 7; }
+    guardGap() { return (30 - this.ups.guard * 7) * (1 - (this.shop.guard || 0) * BR.SHOP.guard.step); }
 
     /* ---------- 만들기 ---------- */
     mkItem(kind, x, y, o) { return Object.assign({ kind, x: clamp(x, 40, W - 40), y, r: kind === 'gift' ? 48 : kind === 'coin' ? 26 : 34, t: this.rand() * 6, vx: 0, vy: 0, pull: 0 }, o); }
@@ -248,7 +248,7 @@
       const every = (gap, times, fn) => { while (a.n < times && a.t >= a.n * gap) { fn(a.n); a.n++; } return a.n >= times; };
       let end = false; const bx = b.x, by = b.y + b.r * .35, more = (rage ? 1 : 0) + ex + (b.mad ? 1 : 0);
       if (a.k === 'fan') end = every(.62, 3 + more, i => { this.fan(bx, by, 5 + Math.min(4, lvl) + (i % 2), 1.75, v); this.emit('bshot', {}); });
-      if (a.k === 'ring') end = every(.85, 2 + more, i => { const n = 13 + Math.min(6, lvl) + more * 2; for (let j = 0; j < n; j++) this.shoot(bx, by, j / n * TAU + i * .17, v * .82); this.emit('bshot', {}); });
+      if (a.k === 'ring') end = every(.85, 2 + more, i => { const n = 13 + Math.min(6, lvl) + more * 2, gapA = this.aimAt(bx, by), gw = Math.max(TAU / n * .9, .32); for (let j = 0; j < n; j++) { const ang = j / n * TAU + i * .17, d = Math.abs(((ang - gapA + Math.PI) % TAU + TAU) % TAU - Math.PI); if (d < gw) continue; this.shoot(bx, by, ang, v * .82); } this.emit('bshot', {}); });
       if (a.k === 'spiral') end = every(.11, 26 + more * 10, i => { this.shoot(bx, by, i * .43, v * .84); if (rage || lvl > 2) this.shoot(bx, by, i * .43 + Math.PI, v * .84); if (i % 4 === 0) this.emit('bshot', {}); });
       if (a.k === 'aimed') end = every(.5, 4 + more * 2, () => { this.fan(bx, by, lvl > 2 ? 3 : 2, .3, v * 1.28, this.aimAt(bx, by)); this.emit('bshot', {}); });
       if (a.k === 'wall') end = every(1.15, 2 + more, () => { const gx = clamp(this.p.x + this.r(-190, 190), 130, W - 130); for (let x = 34; x < W; x += 58) if (Math.abs(x - gx) > 98) this.shoot(x, by - 40, Math.PI / 2, v * .92); this.emit('bshot', {}); });

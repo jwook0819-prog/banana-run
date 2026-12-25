@@ -69,10 +69,10 @@
 
   /* 강화 카드: max 단계까지. w = 나올 확률 비중 */
   BR.UPS = {
-    multi: { max: 3, w: 8, icon: 'multi' }, rate: { max: 5, w: 10, icon: 'rate' }, dmg: { max: 5, w: 10, icon: 'dmg' },
-    pierce: { max: 2, w: 6, icon: 'pierce' }, homing: { max: 2, w: 6, icon: 'homing' }, buddy: { max: 3, w: 8, icon: 'buddy' },
-    bell: { max: 3, w: 8, icon: 'bell' }, pop: { max: 3, w: 6, icon: 'pop' }, magnet: { max: 2, w: 5, icon: 'magnet' },
-    guard: { max: 2, w: 6, icon: 'guard' }, fever: { max: 2, w: 5, icon: 'fever' }, heart: { max: 99, w: 5, icon: 'heart' },
+    multi: { max: 4, w: 8, icon: 'multi' }, rate: { max: 6, w: 10, icon: 'rate' }, dmg: { max: 7, w: 10, icon: 'dmg' },
+    pierce: { max: 3, w: 6, icon: 'pierce' }, homing: { max: 3, w: 6, icon: 'homing' }, buddy: { max: 4, w: 8, icon: 'buddy' },
+    bell: { max: 4, w: 8, icon: 'bell' }, pop: { max: 4, w: 6, icon: 'pop' }, magnet: { max: 3, w: 5, icon: 'magnet' },
+    guard: { max: 3, w: 6, icon: 'guard' }, fever: { max: 3, w: 5, icon: 'fever' }, heart: { max: 99, w: 5, icon: 'heart' },
     purse: { max: 999, w: 0, icon: 'purse' }   // 다른 카드가 모자랄 때만 채워 넣는다
   };
 
@@ -83,7 +83,7 @@
     cathedral: { a: 'bell', b: 'guard' }, meteor: { a: 'pop', b: 'fever' }
   };
   BR.TUNE = { hp: [1.05, 2.5, 4.8, 8.6, 13.5], boss: [1.4, 2.5, 3.9, 5.8, 6.8], spd: 240, spdUp: 31, cap: 8, fire: .21, wave: .37 };   // 챕터별 난이도(봇으로 맞춤)
-  BR.XP = { base: 14, add: 11 };                    // n번째 레벨 업에 필요한 경험치 = base + add * n
+  BR.XP = { base: 20, add: 17 };                    // n번째 레벨 업에 필요한 경험치 = base + add * n (선물 상자가 너무 자주 나오지 않게 늘림)
   BR.LUCKY = { odds: [[5, .04], [3, .18], [1, 1]], pity: 5, coin: 5 };   // 결과 수, 누적 확률 / 1개가 pity번 이어지면 3개 이상
   BR.STREAKS = [[4, 120], [7, 300], [11, 700], [16, 1500]];               // 연속 처치 수, 보너스 점수
 
@@ -106,10 +106,12 @@
 
   /* 산타 공방: 코인으로 사는 영구 강화 */
   BR.SHOP = {   // gate: 이 단계를 사려면 클리어해야 하는 난이도 수(1 쉬움, 2 보통)
-    power: { max: 5, cost: [300, 800, 1800, 3500, 6000], gate: [0, 0, 1, 1, 2], step: .06 },
+    power: { max: 5, cost: [300, 800, 1800, 3500, 6000], gate: [0, 0, 1, 1, 2], step: .08 },
     life: { max: 2, cost: [2000, 6000], gate: [0, 2], step: 1 },
     magnet: { max: 4, cost: [250, 700, 1500, 3000], gate: [0, 0, 1, 2], step: .2 },
-    luck: { max: 5, cost: [300, 800, 1800, 3500, 6000], gate: [0, 0, 1, 1, 2], step: .1 }
+    luck: { max: 5, cost: [300, 800, 1800, 3500, 6000], gate: [0, 0, 1, 1, 2], step: .1 },
+    guard: { max: 3, cost: [600, 1800, 4200], gate: [0, 1, 2], step: .18 },
+    fever: { max: 3, cost: [700, 2000, 4800], gate: [0, 1, 2], step: .16 }
   };
   BR.CHEST = lv => 150 + Math.min(lv, 12) * 40;   // 미션 세 개를 모두 받으면 열리는 보물 상자
   BR.REVIVE_COST = 60;
