@@ -52,7 +52,7 @@
     /* 필살기: 게이지가 다 차면 기다렸다가 버튼으로 쓴다 */
     addFever(n) {
       if (this.feverT > 0 || this.fever >= 100) return;
-      this.fever = Math.min(100, this.fever + n * .8 * this.c.ult * (1 + this.ups.fever * .3 + (this.shop.fever || 0) * BR.SHOP.fever.step) * (this.mod && this.mod.fever || 1));
+      this.fever = Math.min(100, this.fever + n * .55 * this.c.ult * (1 + this.ups.fever * .3 + (this.shop.fever || 0) * BR.SHOP.fever.step) * (this.mod && this.mod.fever || 1));
       if (this.fever >= 100) this.emit('ultready', {});
     }
     dps() { return this.dmgNow() * (this.c.shots + this.ups.multi) / (this.c.gap * Math.pow(.82, this.ups.rate)); }
@@ -122,7 +122,7 @@
       this.p.inv = Math.max(this.p.inv, .9); this.clearBullets(this.p.x, this.p.y, 170);
       this.emit('picked', { up: k, lv: this.ups[k] }); return true;
     }
-    guardGap() { return (30 - this.ups.guard * 7) * (1 - (this.shop.guard || 0) * BR.SHOP.guard.step); }
+    guardGap() { return (30 - this.ups.guard * 7) * Math.max(.15, 1 - (this.shop.guard || 0) * BR.SHOP.guard.step); }
 
     /* ---------- 만들기 ---------- */
     mkItem(kind, x, y, o) { return Object.assign({ kind, x: clamp(x, 40, W - 40), y, r: kind === 'gift' ? 48 : kind === 'coin' ? 26 : 34, t: this.rand() * 6, vx: 0, vy: 0, pull: 0 }, o); }

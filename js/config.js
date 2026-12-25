@@ -99,19 +99,19 @@
   /* 캐릭터: cost 코인으로 해금. legacy = 1.x에서 해금되던 누적 코인 */
   BR.CHARS = [
     { id: 'santa', art: 'player_santa', cost: 0, legacy: 0, shots: 1, gap: .30, dmg: 10, homing: 0, pierce: 0, shield: 1, ult: 1, coin: 1, fever: 'gift', shot: '#ff6b6b' },
-    { id: 'rudolph', art: 'player_rudolph', cost: 500, legacy: 80, shots: 1, gap: .28, dmg: 8, homing: 1, pierce: 0, shield: 0, ult: 1.3, coin: 1, fever: 'rush', shot: '#ff9a3d' },
-    { id: 'mint', art: 'player_mint', cost: 1500, legacy: 200, shots: 2, gap: .36, dmg: 9, homing: 0, pierce: 0, shield: 0, ult: 1, coin: 1, fever: 'freeze', shot: '#3fe0c5' },
-    { id: 'gold', art: 'player_gold', cost: 3500, legacy: 400, shots: 1, gap: .30, dmg: 12, homing: 0, pierce: 1, shield: 0, ult: 1, coin: 1.5, fever: 'midas', shot: '#ffd23d' }
+    { id: 'rudolph', art: 'player_rudolph', cost: 2200, legacy: 80, shots: 1, gap: .28, dmg: 8, homing: 1, pierce: 0, shield: 0, ult: 1.3, coin: 1, fever: 'rush', shot: '#ff9a3d' },
+    { id: 'mint', art: 'player_mint', cost: 6500, legacy: 200, shots: 2, gap: .36, dmg: 9, homing: 0, pierce: 0, shield: 0, ult: 1, coin: 1, fever: 'freeze', shot: '#3fe0c5' },
+    { id: 'gold', art: 'player_gold', cost: 16000, legacy: 400, shots: 1, gap: .30, dmg: 12, homing: 0, pierce: 1, shield: 0, ult: 1, coin: 1.5, fever: 'midas', shot: '#ffd23d' }
   ];
 
   /* 산타 공방: 코인으로 사는 영구 강화 */
-  BR.SHOP = {   // gate: 이 단계를 사려면 클리어해야 하는 난이도 수(1 쉬움, 2 보통)
-    power: { max: 5, cost: [300, 800, 1800, 3500, 6000], gate: [0, 0, 1, 1, 2], step: .08 },
-    life: { max: 2, cost: [2000, 6000], gate: [0, 2], step: 1 },
-    magnet: { max: 4, cost: [250, 700, 1500, 3000], gate: [0, 0, 1, 2], step: .2 },
-    luck: { max: 5, cost: [300, 800, 1800, 3500, 6000], gate: [0, 0, 1, 1, 2], step: .1 },
-    guard: { max: 3, cost: [600, 1800, 4200], gate: [0, 1, 2], step: .18 },
-    fever: { max: 3, cost: [700, 2000, 4800], gate: [0, 1, 2], step: .16 }
+  BR.SHOP = {   // gate: 이 단계를 사려면 클리어해야 하는 난이도 수(1 쉬움, 2 보통, 3 어려움). 뒤로 갈수록 가격이 기하급수로 뛴다
+    power: { max: 10, cost: [300, 650, 1300, 2800, 5850, 12250, 25750, 54050, 113450, 238300], gate: [0, 0, 0, 1, 1, 2, 2, 3, 3, 3], step: .08 },
+    life: { max: 4, cost: [2000, 6000, 18000, 55000], gate: [0, 1, 2, 3], step: 1 },
+    magnet: { max: 10, cost: [200, 400, 800, 1600, 3200, 6400, 12800, 25600, 51200, 102400], gate: [0, 0, 0, 1, 1, 2, 2, 3, 3, 3], step: .2 },
+    luck: { max: 10, cost: [300, 650, 1300, 2800, 5850, 12250, 25750, 54050, 113450, 238300], gate: [0, 0, 0, 1, 1, 2, 2, 3, 3, 3], step: .1 },
+    guard: { max: 10, cost: [500, 1100, 2300, 4950, 10700, 22950, 49400, 106200, 228300, 490800], gate: [0, 0, 0, 1, 1, 2, 2, 3, 3, 3], step: .08 },
+    fever: { max: 10, cost: [550, 1200, 2550, 5450, 11750, 25250, 54300, 116800, 251100, 539900], gate: [0, 0, 0, 1, 1, 2, 2, 3, 3, 3], step: .16 }
   };
   BR.CHEST = lv => 150 + Math.min(lv, 12) * 40;   // 미션 세 개를 모두 받으면 열리는 보물 상자
   BR.REVIVE_COST = 60;

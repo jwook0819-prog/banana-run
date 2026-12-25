@@ -157,6 +157,13 @@
   let wasKey = false;
   const away = () => { if (state === 'play' && !paused && R && !R.choosing && !R.lucky) setPause(true); if (state === 'play' && R && !settled && document.hidden) settle(); };   // 가려진 채 앱이 꺼져도 여기까지의 코인과 기록은 남는다
   document.addEventListener('visibilitychange', () => { if (document.hidden) { away(); Snd.pause(); } else { Snd.resume(); last = performance.now(); } }); addEventListener('blur', () => { keys.clear(); if (!document.hidden && state === 'play' && R.t > 1) away(); }); addEventListener('pagehide', () => { if (state === 'play' && R && !settled) { settle(); } });
+  /* 좌우 회전 막기: 되는 곳은 API로 잠그고, 안 되는 곳(iOS 사파리 등)은 가로일 때 화면을 덮어 막는다 */
+  (function lockPortrait() {
+    const ori = screen.orientation; if (ori && ori.lock) ori.lock('portrait').catch(() => { });
+    document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement && ori && ori.lock) ori.lock('portrait').catch(() => { }); });
+    const rotEl = document.getElementById('rotate'); if (rotEl) rotEl.querySelector('p').textContent = BR.t('rotateMsg');
+    const mq = matchMedia('(orientation:landscape)'); mq.addEventListener('change', e => { if (e.matches) away(); });
+  })();
   /* 판 도중 화면이 꺼지지 않게 */
   let lock = null; setInterval(async () => { const want = live() && !document.hidden; try { if (want && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } else if (!want && lock) { lock.release(); lock = null; } } catch (e) {} }, 1500);
 
