@@ -11,11 +11,11 @@ const SKILL = { novice: { react: .3, miss: .38, ult: .15, look: .55 }, normal: {
 
 function risk(R, x, y, look, seen) {
   let s = 0;
-  for (const b of R.bul) { if (!seen(b)) continue; for (let t = .06; t < look; t += .1) { const d = Math.hypot(b.x + b.vx * t - x, b.y + b.vy * t - y); if (d < 62) s += (62 - d) / 62 * (1.5 - t) * 4; } }
-  for (const e of R.mobs) { const d = Math.hypot(e.x - x, e.y - y), m = e.r + 75; if (d < m) s += (m - d) / 18; if (e.type === 'dive' && e.st >= 1 && e.y < y) { const a = e.ang, dx = x - e.x, dy = y - e.y, off = Math.abs(dx * Math.sin(a) - dy * Math.cos(a)); if (off < 85) s += (85 - off) / 14; } }
-  for (const o of R.obs) { const t = (y - o.y) / BR.RUN; if (t > -.2 && t < 1.2 && Math.abs(o.x - x) < 85) s += (85 - Math.abs(o.x - x)) / 14 * (1.3 - t); }
-  for (const b of R.balls) if (b.y < y + 60 && Math.abs(b.x - x) < 100) s += (100 - Math.abs(b.x - x)) / 12;
-  for (const q of R.beams) if (Math.abs(q.x - x) < 90) s += (90 - Math.abs(q.x - x)) / 9;
+  for (const b of R.bul) { if (!seen(b)) continue; for (let t = .06; t < look; t += .1) { const d = Math.hypot(b.x + b.vx * t - x, b.y + b.vy * t - y); if (d < 117) s += (117 - d) / 117 * (1.5 - t) * 4; } }
+  for (const e of R.mobs) { const d = Math.hypot(e.x - x, e.y - y), m = e.r + 130; if (d < m) s += (m - d) / 18; if (e.type === 'dive' && e.st >= 1 && e.y < y) { const a = e.ang, dx = x - e.x, dy = y - e.y, off = Math.abs(dx * Math.sin(a) - dy * Math.cos(a)); if (off < 140) s += (140 - off) / 14; } }
+  for (const o of R.obs) { const t = (y - o.y) / BR.RUN; if (t > -.2 && t < 1.2 && Math.abs(o.x - x) < 140) s += (140 - Math.abs(o.x - x)) / 14 * (1.3 - t); }
+  for (const b of R.balls) if (b.y < y + 60 && Math.abs(b.x - x) < 155) s += (155 - Math.abs(b.x - x)) / 12;
+  for (const q of R.beams) if (Math.abs(q.x - x) < 145) s += (145 - Math.abs(q.x - x)) / 9;
   return s;
 }
 function play(skill, opt, maxT) {

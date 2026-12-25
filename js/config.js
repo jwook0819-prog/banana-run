@@ -9,10 +9,10 @@
 
   BR.DIFFS = ['easy', 'normal', 'hard'];   // 앞 난이도를 클리어해야 다음이 열린다(save.clearLv)
   BR.MODES = {
-    easy: { hp: .62, bullet: .74, rate: .66, score: .8, lives: 5 },
+    easy: { hp: .62, bullet: .74, rate: .66, score: .8, lives: 3 },
     normal: { hp: 1, bullet: 1, rate: 1, score: 1, lives: 3 },
     hard: { hp: 1.38, bullet: 1.2, rate: 1.38, score: 2, lives: 3, extra: 1 }   // extra: 보스 공격 횟수·탄 수, 눈덩이, 화면의 총알 수가 늘어난다
-  };
+  };   // 하트(목숨)는 난이도와 무관하게 고정, 공방 강화로만 늘어난다
 
   /* 챕터: 웨이브 len초 → 보스. night는 화면을 밤으로 물들인다. */
   BR.CHAPTERS = [
@@ -114,7 +114,7 @@
     fever: { max: 10, cost: [550, 1200, 2550, 5450, 11750, 25250, 54300, 116800, 251100, 539900], gate: [0, 0, 0, 1, 1, 2, 2, 3, 3, 3], step: .16 }
   };
   BR.CHEST = lv => 150 + Math.min(lv, 12) * 40;   // 미션 세 개를 모두 받으면 열리는 보물 상자
-  BR.REVIVE_COST = 60;
+  BR.REVIVE_COST = 500;
 
   /* 출석 달력 7칸(코인) */
   BR.CALENDAR = [30, 40, 50, 60, 80, 100, 200];

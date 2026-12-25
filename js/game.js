@@ -22,7 +22,7 @@
       this.t = 0; this.score = 0; this.coins = 0; this.coinFrac = 0; this.kills = 0; this.grazes = 0; this.bosses = 0; this.trees = 0; this.ults = 0;
       this.combo = 0; this.comboT = 0; this.maxCombo = 0; this.fever = 0; this.feverT = 0; this.feverMax = 6; this.fevers = 0;
       this.scroll = 0; this.ornaments = 0; this.candyT = 0; this.slowT = 0; this.megaT = 0; this.megaN = 0; this.megas = 0; this.rainT = 0; this.rushT = 0;
-      this.p = { x: W / 2, y: this.H - 330, tx: W / 2, ty: this.H - 330, vx: 0, vy: 0, r: 15, inv: 2, hurtT: 0 };
+      this.p = { x: W / 2, y: this.H - 330, tx: W / 2, ty: this.H - 330, vx: 0, vy: 0, r: 50, inv: 2, hurtT: 0 };   // 히트박스를 그림 크기에 맞춤(스쳐도 맞은 걸로 침)
       this.mobs = []; this.shots = []; this.bul = []; this.items = []; this.obs = []; this.balls = []; this.beams = []; this.buddies = []; this.sleigh = null; this.boss = null;
       this.fireT = .4; this.buddyT = .5; this.bellT = 5; this.guardT = 15; this.giftT = 0;
       this.ev = []; this.choosing = null; this.rerolls = 1; this.dead = false; this.won = false; this.revived = false; this.shake = 0;
