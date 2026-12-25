@@ -59,8 +59,8 @@
      hp·bullet·rate = 체력·총알 속도·발사 빈도 배수, extra = 보스 공격 추가 횟수, col = 빛깔, ramp = 보스에 입힐 어두운·중간·밝은 색, keep = 남길 원래 색 비율, wall = 보스가 도망가지도 약해지지도 않고 하트가 안 나온다 */
   BR.LAPS = [
     { hp: 1, bullet: 1, rate: 1, extra: 0 },
-    { hp: 5.5, bullet: 1.58, rate: 2.6, extra: 4, col: '#7dff5a', keep: .22, ramp: [[8, 26, 34], [38, 158, 52], [236, 255, 150]] },
-    { hp: 3.4, bullet: 1.4, rate: 2.1, extra: 4, col: '#ff8a2b', keep: .2, ramp: [[44, 8, 10], [226, 84, 14], [255, 236, 130]] },
+    { hp: 1.3, bullet: 1.15, rate: 1.3, extra: 2, col: '#7dff5a', keep: .22, ramp: [[8, 26, 34], [38, 158, 52], [236, 255, 150]] },
+    { hp: 1.6, bullet: 1.25, rate: 1.6, extra: 3, col: '#ff8a2b', keep: .2, ramp: [[44, 8, 10], [226, 84, 14], [255, 236, 130]] },
     { hp: 6, bullet: 1.5, rate: 2.4, extra: 5, col: '#ff2348', keep: .06, ramp: [[8, 2, 14], [122, 8, 34], [255, 120, 96]], wall: true }
   ];
   BR.lapOf = lap => BR.LAPS[Math.min(lap, BR.LAPS.length - 1)];
