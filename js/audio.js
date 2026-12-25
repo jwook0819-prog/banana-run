@@ -184,19 +184,28 @@
   for (const k in SONGS) {
     const s = SONGS[k]; let b = 0; s.notes = s.mel.split(' ').map(x => { const [p, d] = x.split(':'), n = { b, m: note(p), d: +d }; b += +d; return n; }); s.len = b;
     s.chords = s.ch.split(' ').map((c, i) => ({ b: (s.pick || 0) + i * s.beats, c: CH[c] })).filter(c => c.b < b - .01);
+    if (k !== 'silent') {   // 한 바퀴가 너무 짧아 금방 반복되는 느낌이 나지 않게 두 번째 바퀴를 이어 붙이고(약 30초+) 뒷부분은 조금 더 풍성하게 연주한다
+      s.notes = s.notes.concat(s.notes.map(n => ({ b: n.b + b, m: n.m, d: n.d, pass2: true })));
+      s.chords = s.chords.concat(s.chords.map(c => ({ b: c.b + b, c: c.c, pass2: true })));
+      s.len = b * 2;
+    }
   }
   BR._songs = SONGS;
-  const lead = (m, t, d, st) => {
+  const lead = (m, t, d, st, pass2) => {
     const f = midi(m), at = Math.max(0, t - AC.currentTime), boss = st === 'boss';
     if (st === 'box') { bell(f, .085, 1.5, at, musBus, .8); return; }
     bell(f, boss ? .062 : .075, .75, at, musBus, .4);
     if (!boss) bell(f * 1.004, .026, .7, at, musBus, .3);   // 살짝 디튠한 2중창으로 코러스(합창) 느낌을 더함
     tone({ f: f / 2, d: Math.min(.5, d), v: st === 'dark' || boss ? .05 : .03, at, type: boss ? 'sawtooth' : 'triangle', lp: 1500, bus: musBus, vib: 5.5, vibDepth: .0035 });
+    if (pass2 && !boss) bell(f * 2, .02, .5, at, musBus, .25);   // 두 번째 바퀴는 한 옥타브 위를 살짝 얹어 더 꽉 찬 느낌
   };
   const pluck = (m, t, v, d) => { const f = midi(m), at = Math.max(0, t - AC.currentTime); tone({ f, d: d || .22, v: v * .72, at, type: 'triangle', bus: musBus, wet: .12 }); tone({ f, d: d || .22, v: v * .36, at, type: 'triangle', detune: 9, bus: musBus, wet: .12 }); };
-  function comp(s, c, t, q) {     // 한 마디 반주
+  const shimmer = (m, t, v) => { const f = midi(m), at = Math.max(0, t - AC.currentTime); hiss({ f: f * 2.2, q: 6, d: .11, v, at, ft: 'bandpass', wet: .25, bus: musBus }); };
+  function comp(s, c, t, q, pass2) {     // 한 마디 반주
     const [r, k] = c, third = r + (k === 'm' ? 3 : 4), five = r + 7, st = s.style, at = b => t + b * q, pre = b => Math.max(0, at(b) - AC.currentTime);
     if (st === 'box') { [r + 12, five + 12, third + 24].forEach((m, i) => { const w = pre(i); tone({ f: midi(m), d: .9, v: .035, at: w, bus: musBus, wet: .5 }); }); return; }
+    /* 마디 내내 비어있지 않게 박자마다 은은한 아르페지오를 깔아 더 꽉 찬 소리를 만든다 */
+    const arpNotes = [r, third, five, r + 12]; for (let b = 0; b < s.beats; b++) shimmer(arpNotes[b % arpNotes.length] + (pass2 ? 12 : 0), at(b + .5), pass2 ? .03 : .018);
     if (st === 'march' || st === 'folk') {
       pluck(r - 12, at(0), .17, .3); pluck(five - 12, at(2), .14, .3); [1, 3].forEach(b => [third + 12, five + 12].forEach(m => pluck(m, at(b), .042, .13)));
       if (st === 'march') for (let i = 0; i < 4; i++) { jingleBus(pre(i), i % 2 ? .06 : .1); } else [0, 2].forEach(b => thump(pre(b), .16));
@@ -216,7 +225,7 @@
       const base = m.t0 + m.i * s.len * q, nn = s.notes[m.n], cc = s.chords[m.c], tn = nn ? base + nn.b * q : 1e12, tc = cc ? base + cc.b * q : 1e12;
       if (!nn && !cc) { m.i++; m.n = m.c = 0; continue; }
       if (Math.min(tn, tc) > end) break; const mute = vol().mute || vol().music <= 0;
-      if (tc <= tn) { if (!mute && tc > AC.currentTime - .05) comp(s, cc.c, tc, q); m.c++; } else { if (!mute && nn.m && tn > AC.currentTime - .05) lead(nn.m, tn, nn.d * q, s.style); m.n++; }
+      if (tc <= tn) { if (!mute && tc > AC.currentTime - .05) comp(s, cc.c, tc, q, cc.pass2); m.c++; } else { if (!mute && nn.m && tn > AC.currentTime - .05) lead(nn.m, tn, nn.d * q, s.style, nn.pass2); m.n++; }
     }
   }
   setInterval(() => { try { schedule(); } catch (e) {} }, 60);
