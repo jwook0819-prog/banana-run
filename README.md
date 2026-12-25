@@ -46,3 +46,6 @@ node tools/bot.js 40   # 봇으로 난이도 측정
 ```
 
 1.x 판은 태그 `v1-legacy`에 있다.
+
+## 진행 저장
+- 진행 저장: 기기 저장(`js/save.js`)에 더해, 게임 번호(`BR.VERSE`)가 있으면 Verse8 서버에도 저장한다(`js/cloud.js`, `server.js`의 `loadSave`·`putSave`). 두 기록이 다르면 마지막으로 같았던 때부터 달라진 만큼만 합친다.

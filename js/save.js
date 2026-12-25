@@ -64,15 +64,15 @@
     return out;
   }
   const Save = BR.save = {
-    d: null,
+    d: null, fresh: false,   // fresh = 이 기기에 저장이 없었다
     load() {
       const s = parse(raw(KEY)) || mem;
-      const from = s || migrate(); this.d = normalize(from); if (!Object.keys(from).length) this.d.set.diff = 'easy';   // 처음 온 사람은 쉬움부터
-      if (!this.d.mis) this.d.mis = makeMissions(this.d.misLv, Math.random);
-      if (!this.d.nick) this.d.nick = 'Banana' + (100 + Math.floor(Math.random() * 900));
+      const from = s || migrate(); this.fresh = !Object.keys(from).length; this.d = this.fill(normalize(from)); if (this.fresh) this.d.set.diff = 'easy';   // 처음 온 사람은 쉬움부터
       this.write(); return this.d;
     },
-    write() { mem = this.d; try { g.localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { /* 저장이 막힌 iframe: 이번 접속 동안은 메모리로 유지 */ } },
+    fill(d) { if (!d.mis) d.mis = makeMissions(d.misLv, Math.random); if (!d.nick) d.nick = 'Banana' + (100 + Math.floor(Math.random() * 900)); return d; },
+    blank() { const d = this.fill(normalize({})); d.set = Object.assign({}, this.d.set, { diff: 'easy' }); return d; },
+    write() { mem = this.d; try { g.localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { /* 저장이 막힌 iframe: 이번 접속 동안은 메모리로 유지 */ } if (BR.cloud) BR.cloud.touch(); },
     earn(n) { this.d.coins += n; this.d.stats.coinTotal += n; },
     spend(n) { if (this.d.coins < n) return false; this.d.coins -= n; this.write(); return true; },
     /* 출석: 연속이 끊겨도 진행은 유지(하루 한 칸) */
