@@ -1,1 +1,9 @@
-{}
+{
+  "bgm_jingle": {"f": "bgm/jingle.mp3", "loop": [17.97, 81.97]},
+  "bgm_deck": {"f": "bgm/deck.mp3", "loop": [11.52, 75.52]},
+  "bgm_wish": {"f": "bgm/wish.mp3", "loop": [23.72, 50.6848]},
+  "bgm_rest": {"f": "bgm/rest.mp3", "loop": [9.4956, 52.162]},
+  "bgm_boss": {"f": "bgm/boss.mp3", "loop": [2.65, 38.2968]},
+  "bgm_silent": {"f": "bgm/silent.mp3", "loop": [0.65, 44.0575]},
+  "bgm_carol": {"f": "bgm/carol.mp3", "loop": [0.0, 103.7388]}
+}
