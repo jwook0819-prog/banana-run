@@ -57,7 +57,7 @@
       revive: () => { if (!BR.save.spend(BR.REVIVE_COST)) return; UI.hide(); UI.showHud(true); R.revive(); drain(); state = 'play'; settled = false; chapterSound(); }
     }); if (rk) UI.rankLine(rk); if (win) { let n = 0; const id = setInterval(() => { if (state !== 'over' || ++n > 14) return clearInterval(id); Rd.party(); }, 550); } }; setTimeout(go, win ? 2600 : 1150);
   }
-  function home() { if (R && !settled) settle(); Snd.play('uiback'); R = null; BR.main.R = null; state = 'title'; paused = false; UI.showHud(false); UI.greet = 'after'; UI.title(); Snd.music('jingle'); Snd.amb('fire'); }
+  function home() { if (R && !settled) settle(); Snd.play('uiback'); R = null; BR.main.R = null; state = 'title'; paused = false; UI.showHud(false); UI.greet = 'after'; UI.title(); Snd.music('jingle'); Snd.amb(''); }
   function chapterSound() { Snd.amb(R.chap.amb); Snd.music(R.phase === 'boss' ? 'boss' : R.chap.music); }
   function setPause(v) {
     if (state !== 'play' || R.choosing || R.lucky || v === paused) return; paused = v; keys.clear(); drag = null; acc = 0;
@@ -177,5 +177,5 @@
       setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 550); UI.title(); }, Math.max(0, MIN - (performance.now() - t0)));
     });
   })();
-  Snd.music('jingle'); Snd.amb('fire'); requestAnimationFrame(n => { last = n; loop(n); }); (g.requestIdleCallback || setTimeout)(() => need(core()));
+  Snd.music('jingle'); requestAnimationFrame(n => { last = n; loop(n); }); (g.requestIdleCallback || setTimeout)(() => need(core()));
 })(window);

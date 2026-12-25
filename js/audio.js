@@ -207,7 +207,7 @@
   const thump = (at, v) => tone({ f: 130, to: 45, d: .13, v, at, bus: musBus }), snare = (at, v) => hiss({ f: 2600, q: .7, d: .09, v, at, bus: musBus }), jingleBus = (at, v) => { hiss({ f: 7600, q: 8, d: .07, v, at, bus: musBus }); hiss({ f: 9300, q: 8, d: .05, v: v * .7, at: at + .012, bus: musBus }); };
   function schedule() {
     const m = music; if (!m || m.sample || !AC || AC.state !== 'running') return; const s = m.s, q = 60 / s.bpm, end = AC.currentTime + .22;
-    if (m.t0 + m.i * s.len * q < AC.currentTime - 1) { m.t0 = AC.currentTime + .1 - m.i * s.len * q; while (m.n < s.notes.length && m.t0 + (m.i * s.len + s.notes[m.n].b) * q < AC.currentTime) m.t0 += q; }
+    if (m.t0 + m.i * s.len * q < AC.currentTime - 1) { m.t0 = AC.currentTime + .1 - m.i * s.len * q; m.n = 0; m.c = 0; }   // 많이 밀리면(탭이 뒤로 가거나 타이머가 느려졌을 때) 그 자리에서 멈추지 말고 지금 마디 처음으로 다시 맞춘다
     for (let guard = 0; guard < 64; guard++) {
       const base = m.t0 + m.i * s.len * q, nn = s.notes[m.n], cc = s.chords[m.c], tn = nn ? base + nn.b * q : 1e12, tc = cc ? base + cc.b * q : 1e12;
       if (!nn && !cc) { m.i++; m.n = m.c = 0; continue; }
