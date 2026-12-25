@@ -2,7 +2,7 @@
 'use strict';
 (function (g) {
   const BR = g.BR = g.BR || {};
-  BR.VERSION = '3.4.1';
+  BR.VERSION = '3.5.0';
 
   BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
   BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
@@ -15,6 +15,8 @@
   };   // 하트(목숨)는 난이도와 무관하게 고정, 공방 강화로만 늘어난다
 
   /* 챕터: 웨이브 len초 → 보스. night는 화면을 밤으로 물들인다. */
+  /* 배경음악 출처(CC BY 4.0: 설정 > 음악 출처에 반드시 보여야 한다) */
+  BR.BGM_CREDITS = [['Jingle Bells', 'jingle', 'ch_winter'], ['Deck the Halls B', 'deck', 'ch_spring'], ['We Wish you a Merry Christmas', 'wish', 'ch_summer'], ['Up on a Housetop', 'rest', 'ch_autumn'], ['Dance of the Sugar Plum Fairies', 'carol', 'ch_night'], ['Sugar Plum Dark Mix', 'boss', 'cr_boss'], ['Silent Night', 'silent', 'cr_silent']];
   BR.CHAPTERS = [
     { id: 'winter', bg: 'winter', len: 40, boss: 'king', bossHp: 620, music: 'jingle', amb: 'wind', step: 'snow', fall: 'snow' },
     { id: 'spring', bg: 'spring', len: 44, boss: 'spring', bossHp: 1150, music: 'deck', amb: 'birds', step: 'grass', fall: 'petal' },

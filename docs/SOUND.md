@@ -1,6 +1,6 @@
 # 소리 안내
 
-기본 소리는 전부 `js/audio.js`가 즉석에서 합성한다(음원 파일 없음). VARCO Sound로 만든 파일을 넣으면 같은 이름의 소리가 그 파일로 바뀐다.
+효과음과 환경음은 `js/audio.js`가 즉석에서 합성하고, 배경음악은 파일을 쓴다. VARCO Sound로 만든 파일을 넣으면 같은 이름의 소리가 그 파일로 바뀐다.
 
 ## 파일 넣는 법
 1. 파일을 `assets/audio/`에 넣는다(mp3 권장, 효과음은 1초 안팎, 환경음·음악은 이어지는 반복 음원).
@@ -43,5 +43,9 @@
 | `bell` | 징글벨 강화 | One clear golden hand bell ring with a soft shockwave |
 | `bgm_jingle` `bgm_boss` 외 | 음악 | 음악 이름: jingle, deck, wish, rest, carol, silent, boss |
 
-## 음악 출처
-Jingle Bells(1857), Deck the Halls(민요), We Wish You a Merry Christmas(민요), God Rest Ye Merry, Gentlemen(민요), Carol of the Bells(M. Leontovych, 1916, 악기 연주만 사용), Silent Night(1818). 저작권 보호 기간이 끝난 가락을 코드로 직접 편곡했다. 다른 사람의 녹음이나 편곡은 쓰지 않았다.
+## 배경음악
+2026-12-25부터 파일을 쓴다(대표 지시). 곡, 라이선스, 원본 주소는 `assets/audio/CREDITS.md`에 있고 게임 안에서는 설정 > 음악 출처에 보인다. 출처 표기가 의무라 이 화면을 지우면 안 된다.
+- `manifest.json`의 `"bgm_이름": { "f": "bgm/파일.mp3", "loop": [시작초, 끝초] }`에서 loop 구간만 반복하고, 그 앞은 처음 한 번만 나온다. 반복 구간 뒤에 앞부분을 조금 더 붙여 두어 MP3의 앞뒤 여백이 들리지 않는다
+- 곡을 바꾸면 `CREDITS.md`와 `js/config.js`의 `BR.BGM_CREDITS`도 같이 고친다
+- 파일 크기는 -25 LUFS 안팎으로 맞췄다. 더 키우면 작은 효과음이 묻힌다
+- 파일을 못 받으면 `js/audio.js`의 합성 캐럴(저작권이 끝난 가락)이 대신 나온다

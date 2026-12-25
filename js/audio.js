@@ -1,4 +1,4 @@
-/* 소리. 모든 효과음·환경음·음악을 그 자리에서 합성한다(파일 없음).
+/* 소리. 효과음·환경음은 그 자리에서 합성하고, 배경음악은 assets/audio/bgm 의 파일을 쓴다(출처: assets/audio/CREDITS.md).
    assets/audio/manifest.json 에 파일을 적으면 같은 이름의 소리를 그 파일로 바꾼다(VARCO Sound 음원용, docs/SOUND.md). */
 'use strict';
 (function (g) {
@@ -32,11 +32,31 @@
       Snd.apply(); loadSamples(); AC.resume().catch(() => {});
     } catch (e) { AC = null; }
   }
+  const mani = () => maniP || (maniP = fetch('assets/audio/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})));   // 파일로 직접 연 경우 등: 합성음 그대로
   async function loadSamples() {
-    try {
-      const r = await fetch('assets/audio/manifest.json'); if (!r.ok) return; const m = await r.json();
-      for (const k in m) { if (!/^[a-z0-9_]+$/.test(k) || typeof m[k] !== 'string') continue; fetch('assets/audio/' + m[k]).then(x => x.ok ? x.arrayBuffer() : Promise.reject()).then(b => AC.decodeAudioData(b)).then(b => { samples[k] = b; if (k === 'amb_' + ambId) { const id = ambId; ambId = ''; Snd.amb(id); } if (k === 'bgm_' + musicId) { const id = musicId; musicId = ''; Snd.music(id); } }).catch(() => {}); }
-    } catch (e) { /* 파일로 직접 연 경우 등: 합성음 그대로 */ }
+    const m = await mani();
+    for (const k in m) { if (!/^[a-z0-9_]+$/.test(k) || /^bgm_/.test(k) || typeof m[k] !== 'string') continue; fetch('assets/audio/' + m[k]).then(x => x.ok ? x.arrayBuffer() : Promise.reject()).then(b => AC.decodeAudioData(b)).then(b => { samples[k] = b; if (k === 'amb_' + ambId) { const id = ambId; ambId = ''; Snd.amb(id); } }).catch(() => {}); }
+  }
+
+  /* ---- 배경음악 파일 ----
+     받아 두기(raw)와 풀기(bufs)를 나눈다. 푼 곡은 하나에 15~40MB라 지금 곡과 직전 곡, 둘만 들고 있는다.
+     manifest 의 loop [시작, 끝](초) 구간만 반복하고 그 앞은 처음 한 번만 나온다. 파일이 없거나 못 받으면 합성음(SONGS)이 나온다. */
+  const raw = {}, bufs = new Map(); let maniP = null;
+  const bgmInfo = id => mani().then(m => { const v = m['bgm_' + id]; return typeof v === 'string' ? { f: v } : v && typeof v.f === 'string' ? v : null; });
+  const bgmRaw = id => raw[id] || (raw[id] = bgmInfo(id).then(v => v && fetch('assets/audio/' + v.f).then(r => r.ok ? r.arrayBuffer() : Promise.reject())).catch(() => { delete raw[id]; return null; }));
+  function bgmBuf(id) {
+    let p = bufs.get(id); if (p) bufs.delete(id);
+    else p = bgmRaw(id).then(b => { delete raw[id]; return b && AC.decodeAudioData(b); }).catch(() => null).then(b => { if (!b) bufs.delete(id); return b; });
+    bufs.set(id, p); if (bufs.size > 2) bufs.delete(bufs.keys().next().value); return p;
+  }
+  function startBgm(m, b, v) {
+    const s = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime; s.buffer = b; s.loop = true;
+    if (v && v.loop && v.loop[1] <= b.duration) { s.loopStart = v.loop[0]; s.loopEnd = v.loop[1]; }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .25); s.connect(g); g.connect(musBus); s.start(); m.sample = s; m.g = g; m.wait = false;
+  }
+  function stopBgm() {
+    const m = music; music = null; if (!m || !m.sample) return; const t = AC.currentTime;
+    m.g.gain.cancelScheduledValues(t); m.g.gain.setTargetAtTime(0, t, .09); try { m.sample.stop(t + .5); } catch (e) {} m.sample.onended = () => m.g.disconnect();
   }
   const on = () => AC && AC.state === 'running' && !vol().mute;
 
@@ -161,14 +181,14 @@
     const tick = () => { if (ambNow !== a) return; if (on()) A.ev(); a.timer = setTimeout(tick, A.gap * (500 + Math.random() * 1000)); }; a.timer = setTimeout(tick, 900);
   }
 
-  /* ---- 음악: 저작권이 끝난 캐럴을 직접 편곡 ----
+  /* ---- 음악(파일을 못 받았을 때만 쓰는 합성음): 저작권이 끝난 캐럴을 직접 편곡 ----
      가락 'E4:1' = 음:박. 화음은 한 마디(beats 박)에 하나. */
   const N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const note = s => { const m = /^([A-G])([#b]?)(\d)$/.exec(s); return m ? 12 * (+m[3] + 1) + N[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) : null; };
   const CH = { C: [48, 'M'], D: [50, 'M'], E: [52, 'M'], F: [53, 'M'], G: [43, 'M'], A: [45, 'M'], Bb: [46, 'M'], Am: [45, 'm'], Dm: [50, 'm'], Em: [52, 'm'], Gm: [43, 'm'], Cm: [48, 'm'] };
   const SONGS = {
-    /* Jingle Bells — J. Pierpont, 1857 (1절 "Dashing through the snow" + 후렴) */
-    jingle: { bpm: 176, beats: 4, style: 'march', ch: 'C C G C C C G C C C C C F C D G C C C C F C G C', mel: 'G4:.75 E5:.25 D5:1 C5:1 G4:1 G4:.5 G4:.5 G4:.5 E5:.5 D5:.5 C5:.5 A4:1 A4:.75 F5:.25 E5:1 D5:1 B4:1 B4:.5 G5:.5 G5:.5 F5:.5 D5:.5 E5:1.5 G4:.25 G4:.25 E5:.5 D5:1 C5:1 G4:1 G4:.5 G4:.5 E5:.5 D5:.5 C5:1 A4:1 A4:.5 A4:.5 F5:.5 E5:.5 D5:.5 G5:.5 G5:.5 G5:.5 G5:.5 A5:.5 G5:.5 F5:.5 D5:.5 C5:.5 G4:1 E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4' },
+    /* Jolly Old Saint Nicholas — 작자 미상, 1881년 (저작권 만료, 캐롤 느낌의 쉬운 동요) */
+    jingle: { bpm: 80, beats: 4, style: 'march', ch: 'C C F C C C F C', mel: 'E5:.5 E5:.5 E5:.5 E5:.5 D5:.5 D5:.5 D5:1 C5:.5 C5:.5 C5:.5 C5:.5 E5:2 A4:.5 A4:.5 A4:.5 A4:.5 G4:.5 G4:.5 C5:1 B4:.5 C5:.5 D5:.5 E5:.5 D5:2 E5:.5 E5:.5 E5:.5 E5:.5 D5:.5 D5:.5 D5:1 C5:.5 C5:.5 C5:.5 C5:.5 E5:2 A4:.5 A4:.5 A4:.5 A4:.5 G4:.5 G4:.5 C5:1 D5:.5 C5:.5 D5:.5 E5:.5 C5:2' },
     /* Deck the Halls — 웨일스 민요 */
     deck: { bpm: 172, beats: 4, style: 'march', ch: 'C C G C C C G C G C Am G C C F C', mel: 'G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2 G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2 D5:1.5 E5:.5 F5:1 D5:1 E5:1.5 F5:.5 G5:1 D5:1 E5:.5 F#5:.5 G5:1 A5:.5 B5:.5 C6:1 B5:1 A5:1 G5:2 G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 A5:.5 A5:.5 A5:.5 A5:.5 G5:1.5 F5:.5 E5:1 D5:1 C5:2' },
     /* We Wish You a Merry Christmas — 영국 민요 */
@@ -214,7 +234,7 @@
   }
   const thump = (at, v) => tone({ f: 130, to: 45, d: .13, v, at, bus: musBus }), snare = (at, v) => hiss({ f: 2600, q: .7, d: .09, v, at, bus: musBus }), jingleBus = (at, v) => { hiss({ f: 7600, q: 8, d: .07, v, at, bus: musBus }); hiss({ f: 9300, q: 8, d: .05, v: v * .7, at: at + .012, bus: musBus }); };
   function schedule() {
-    const m = music; if (!m || m.sample || !AC || AC.state !== 'running') return; const s = m.s, q = 60 / s.bpm, end = AC.currentTime + .22;
+    const m = music; if (!m || m.wait || m.sample || !AC || AC.state !== 'running') return; const s = m.s, q = 60 / s.bpm, end = AC.currentTime + .22;
     if (m.t0 + m.i * s.len * q < AC.currentTime - 1) { m.t0 = AC.currentTime + .1 - m.i * s.len * q; m.n = 0; m.c = 0; }   // 많이 밀리면(탭이 뒤로 가거나 타이머가 느려졌을 때) 그 자리에서 멈추지 말고 지금 마디 처음으로 다시 맞춘다
     for (let guard = 0; guard < 64; guard++) {
       const base = m.t0 + m.i * s.len * q, nn = s.notes[m.n], cc = s.chords[m.c], tn = nn ? base + nn.b * q : 1e12, tc = cc ? base + cc.b * q : 1e12;
@@ -235,10 +255,12 @@
     },
     amb(id) { if (id === ambId && ambNow) return; ambId = id; if (!AC) return; stopAmb(); if (id) startAmb(id); },
     music(id) {
-      if (id === musicId && music) return; musicId = id; if (!AC) return; if (music && music.sample) { try { music.sample.stop(); } catch (e) {} } music = null; if (!id) return;
-      if (samples['bgm_' + id]) { const s = AC.createBufferSource(); s.buffer = samples['bgm_' + id]; s.loop = true; s.connect(musBus); s.start(); music = { sample: s }; return; }
-      music = { s: SONGS[id], t0: AC.currentTime + .15, i: 0, n: 0, c: 0 };
+      if (id === musicId && music) return; musicId = id; if (!AC) { if (id) bgmRaw(id); return; } stopBgm(); if (!id) return;
+      const m = music = { wait: true };
+      Promise.all([bgmBuf(id), bgmInfo(id)]).then(([b, v]) => { if (music !== m) return; if (b) startBgm(m, b, v); else if (SONGS[id]) music = { s: SONGS[id], t0: AC.currentTime + .15, i: 0, n: 0, c: 0 }; });
     },
+    /* 곧 나올 곡을 미리 받아 둔다(풀지는 않는다) */
+    preload(...ids) { ids.forEach(id => { if (id && !bufs.has(id)) bgmRaw(id); }); },
     unlock() {
       const first = !AC; init(); if (first && AC) { const a = ambId, m = musicId; ambId = musicId = ''; this.amb(a); this.music(m); }
       /* 아이폰 무음 스위치가 켜져 있어도 소리가 나오게: 진짜 재생 세션을 한 번 깨운다 */
@@ -252,6 +274,7 @@
     },
     pause() { if (AC && AC.state === 'running') AC.suspend().catch(() => {}); }, resume() { if (AC && AC.state !== 'running') AC.resume().catch(() => {}); },
     duck() { if (!AC) return; const t = AC.currentTime; musBus.gain.setTargetAtTime(vol().music * .35, t, .05); musBus.gain.setTargetAtTime(vol().music * 1.25, t + 1.1, .4); },
+    _bgm: () => ({ id: musicId, file: !!(music && music.sample), synth: !!(music && music.s), held: [...bufs.keys()], loop: music && music.sample ? [music.sample.loopStart, music.sample.loopEnd] : null }),
     names: () => Object.keys(FX), ambs: () => Object.keys(AMB), _ctx: () => AC, _tap: () => out, _voices: () => voices
   };
 })(typeof window !== 'undefined' ? window : globalThis);

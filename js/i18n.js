@@ -107,7 +107,8 @@
     pause: ['잠깐 쉬는 중', 'PAUSED'], resume: ["계속", "Resume"], restart: ["다시 시작", "Restart"], quit: ["홈으로", "Home"], yourUps: ['이번 판 강화', 'Upgrades'],
     set_diff: ['난이도', 'Difficulty'], easy: ['쉬움', 'Easy'], normal: ['보통', 'Normal'], hard: ['어려움', 'Hard'], set_music: ['음악', 'Music'], set_sfx: ['효과음', 'Sound FX'], set_amb: ['환경음', 'Ambience'],
     set_sens: ['이동 감도', 'Move speed'], set_haptic: ['진동', 'Vibration'], set_shake: ['화면 흔들림', 'Screen shake'], set_clear: ['총알 또렷하게', 'High-contrast bullets'], set_lang: ['언어', 'Language'],
-    diffNote: ['다음 판부터 적용', 'Applies next run'], on: ['켬', 'On'], off: ['끔', 'Off'], credits: ["캐럴 직접 편곡 · 글꼴 Jua (OFL)", "Own carol arrangements \u00b7 Font Jua (OFL)"],
+    diffNote: ['다음 판부터 적용', 'Applies next run'], on: ['켬', 'On'], off: ['끔', 'Off'], credits: ['글꼴 Jua · Black Han Sans (OFL)', 'Fonts Jua · Black Han Sans (OFL)'], set_credit: ['음악 출처', 'Music credits'],
+    cr_boss: ['보스', 'Boss'], cr_silent: ['결과 · 엔딩', 'Results · Ending'], cr_edit: ['게임에 맞게 잘라 반복해요', 'Trimmed and looped for this game'],
     ult: ['필살기', 'ULTIMATE'], loading: ['선물 싣는 중', 'Loading presents'], mute: ['소리 끄기', 'Sound off'], unmute: ['소리 켜기', 'Sound on'],
     r_runs: ['달린 판', 'Runs'], r_time: ['총 시간', 'Total time'], r_kills: ['처치', 'Defeated'], r_bosses: ['보스', 'Bosses'], r_clears: ['클리어', 'Clears'], r_trees: ['트리 점등', 'Trees lit']
   };
