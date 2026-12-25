@@ -1,4 +1,4 @@
-/* 소리. 주요 효과음과 환경음은 VARCO Sound 파일, 나머지 효과음은 그 자리에서 합성하고, 배경음악은 assets/audio/bgm 의 파일을 쓴다(출처: assets/audio/CREDITS.md).
+/* 소리. 효과음·환경음은 그 자리에서 합성하고(Verse8판만 주요 25개가 VARCO Sound 파일), 배경음악은 assets/audio/bgm 의 파일을 쓴다(출처: assets/audio/CREDITS.md).
    assets/audio/manifest.json 에 파일을 적으면 같은 이름의 소리를 그 파일로 바꾼다(VARCO Sound 음원용, docs/SOUND.md). */
 'use strict';
 (function (g) {

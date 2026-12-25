@@ -1,6 +1,6 @@
 # 소리 안내
 
-주요 효과음 20개와 챕터 환경음 5개는 VARCO Sound로 만든 파일(`assets/audio/varco/`), 나머지 효과음은 `js/audio.js`의 합성음, 배경음악은 파일이다. `manifest.json`에서 이름을 지우면 그 소리는 합성음으로 돌아간다.
+효과음과 환경음은 `js/audio.js`의 합성음, 배경음악은 파일이다. Verse8판에만 VARCO Sound로 만든 효과음 20개와 환경음 5개가 들어가며, 약관 때문에 이 저장소에는 두지 않는다(`assets/audio/CREDITS.md`).
 
 ## 파일 넣는 법
 1. 파일을 `assets/audio/`에 넣는다(mp3 권장, 효과음은 1초 안팎, 환경음·음악은 이어지는 반복 음원).

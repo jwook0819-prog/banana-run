@@ -252,7 +252,7 @@
     }), title);
   }
   function credits(back) {
-    show('credits', sheet(t('set_credit'), '<p class="center">Kevin MacLeod (incompetech.com)</p><p class="muted center">Creative Commons: By Attribution 4.0<br><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">creativecommons.org/licenses/by/4.0</a><br>' + t('cr_edit') + '</p>' + BR.BGM_CREDITS.map(c => '<div class="row"><div class="g"><b>' + c[0] + '</b><small>' + t(c[2]) + '</small></div></div>').join('') + '<div class="row"><div class="g"><b>VARCO Sound</b><small>' + t('cr_varco') + '</small></div></div>'), closeTo(back), back);
+    show('credits', sheet(t('set_credit'), '<p class="center">Kevin MacLeod (incompetech.com)</p><p class="muted center">Creative Commons: By Attribution 4.0<br><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">creativecommons.org/licenses/by/4.0</a><br>' + t('cr_edit') + '</p>' + BR.BGM_CREDITS.map(c => '<div class="row"><div class="g"><b>' + c[0] + '</b><small>' + t(c[2]) + '</small></div></div>').join('') + (BR.VERSE ? '<div class="row"><div class="g"><b>VARCO Sound</b><small>' + t('cr_varco') + '</small></div></div>' : '')), closeTo(back), back);
   }
   function settings(from) {
     const s = D().set, seg = (k, opts) => '<div class="seg">' + opts.map(o => '<button data-a="set:' + k + '=' + o[0] + '" aria-pressed="' + (String(s[k]) === String(o[0])) + '">' + o[1] + '</button>').join('') + '</div>', row = (l, c, n) => '<div class="row"><div class="g"><b>' + t(l) + '</b>' + (n ? '<small>' + t(n) + '</small>' : '') + '</div>' + c + '</div>';
