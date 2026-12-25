@@ -18,6 +18,11 @@ T('배경음악: 모든 곡의 파일·반복 구간·출처가 있다', () => {
   for (const id of used) { const v = m['bgm_' + id], c = BR.BGM_CREDITS.find(x => x[1] === id); assert(v && has('assets/audio/' + v.f), id); assert(v.loop[1] - v.loop[0] > 20, id); assert(c && cr.includes(c[0]) && cr.includes(v.f) && BR.STR[c[2]], id); }
   const ui = src('js/ui.js'); assert(ui.includes('Kevin MacLeod (incompetech.com)') && ui.includes('creativecommons.org/licenses/by/4.0/'));
 });
+T('효과음·환경음 파일: 이름이 맞고 파일이 있으며 출처가 적혀 있다', () => {
+  const m = JSON.parse(src('assets/audio/manifest.json')), fx = BR.snd.names(), am = BR.snd.ambs(); let n = 0;
+  for (const k in m) { if (/^bgm_/.test(k)) continue; const v = m[k], f = v.f || v; assert(has('assets/audio/' + f), k); assert(/^amb_/.test(k) ? am.includes(k.slice(4)) && v.loop[1] - v.loop[0] > 3 : fx.includes(k), k); n++; }
+  assert(n >= 25); assert(src('assets/audio/CREDITS.md').includes('VARCO') && src('js/ui.js').includes('VARCO Sound'));
+});
 T('외부 서버를 부르지 않는다(글꼴·스크립트)', () => { const s = src('index.html') + src('css/style.css') + src('js/main.js') + src('js/audio.js') + src('js/render.js'); assert(!/(src|href)="https?:|url\(https?:|fetch\('https?:/.test(s)); });
 T('음악: 가락 길이가 마디와 맞고 음 이름이 올바르다', () => { for (const k in BR._songs) { const s = BR._songs[k], bars = s.ch.split(' ').length * s.beats; assert(Math.abs(s.len - bars) < .01, k + ' ' + s.len + ' != ' + bars); s.notes.forEach(x => assert(x.m > 40 && x.m < 100, k)); s.chords.forEach(c => assert(c.c, k)); } });
 T('소리: 이벤트마다 소리가 있고 음악·환경음 이름이 맞다', () => { const names = BR.snd.names(); [...src('js/main.js').matchAll(/Snd\.play\('([a-z_]+)'/g)].forEach(m => { if (m[1] !== 'step_' && m[1] !== 'item_') assert(names.includes(m[1]), m[1]); }); BR.CHAPTERS.forEach(c => { assert(names.includes('step_' + c.step)); assert(BR.snd.ambs().includes(c.amb)); assert(BR._songs[c.music]); }); });

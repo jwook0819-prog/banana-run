@@ -179,10 +179,13 @@
     const el = document.getElementById('boot'); if (!el) { UI.title(); return; }
     if (BR.lang === 'en') { el.querySelector('.logo span').innerHTML = BR.t('logo1').split(' ').map(w => '<i>' + w + '</i>').join(' '); el.querySelector('.logo em').textContent = BR.t('logo2'); }
     const bar = el.querySelector('.bar i'), list = Rd.charArt(save.char), t0 = performance.now(), MIN = 2000;   // 다 받아도 최소 이만큼은 보여 준다(로고 순차 애니메이션이 다 보이게)
+    /* 영상은 첫 장면이 같은 그림 위에 겹쳐 튼다. 못 트는 곳(저전력 모드, 데이터 절약, 움직임 줄이기)에서는 그림이 그대로 남는다 */
+    const vid = document.getElementById('bootVid'), still = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData); let vidAt = 0;
+    const rolling = new Promise(ok => { if (!vid || still) { vid && vid.remove(); return ok(); } vid.muted = true; vid.addEventListener('playing', () => { vidAt = vidAt || performance.now(); vid.classList.add('on'); ok(); }, { once: true }); vid.addEventListener('error', ok, { once: true }); const p = vid.play(); if (p) p.catch(ok); });
     const all = list.length + (BR.cloud.on ? 1 : 0), step = () => { n++; bar.style.width = Math.round(n / all * 100) + '%'; };
     let n = 0; Promise.all([BR.cloud.ready().then(() => { if (BR.cloud.on) step(); }), Promise.race([new Promise(r => setTimeout(r, 6000)), Promise.all(list.map(k => Rd.load(k).then(step)))])]).then(() => {
       bar.style.width = '100%';
-      setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 550); UI.title(); }, Math.max(0, MIN - (performance.now() - t0)));
+      Promise.race([rolling, new Promise(r => setTimeout(r, 1500))]).then(() => setTimeout(() => { el.classList.add('out'); setTimeout(() => { if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); } el.remove(); }, 550); UI.title(); }, Math.max(0, MIN - (performance.now() - t0), vidAt ? vidAt + 2600 - performance.now() : 0)));
     });
   })();
   Snd.music('jingle'); requestAnimationFrame(n => { last = n; loop(n); }); (g.requestIdleCallback || setTimeout)(() => need(core()));

@@ -1,6 +1,6 @@
 # 배경음악 출처
 
-모두 Kevin MacLeod (incompetech.com)의 곡이며 Creative Commons: By Attribution 4.0으로 쓴다. 무료이고 상업 이용이 가능하지만 **출처 표기가 의무**다. 게임의 설정 > 음악 출처 화면을 지우면 안 된다.
+모두 Kevin MacLeod (incompetech.com)의 곡이며 Creative Commons: By Attribution 4.0으로 쓴다. 무료이고 상업 이용이 가능하지만 **출처 표기가 의무**다. 게임의 설정 > 소리 출처 화면을 지우면 안 된다.
 라이선스: https://creativecommons.org/licenses/by/4.0/ · 공식 안내: https://incompetech.com/music/royalty-free/faq.html (2026-12-25 확인)
 
 바꾼 점: 게임에 맞게 자르고, 반복되게 이어 붙이고, 음량을 맞춰 MP3 112kbps로 변환했다.
@@ -27,3 +27,7 @@
 Licensed under Creative Commons: By Attribution 4.0
 https://creativecommons.org/licenses/by/4.0/
 ```
+
+# 효과음·환경음 출처
+
+`varco/*.mp3` 25개는 NC AI의 VARCO Sound로 만들었다(Verse8 크리스마스 게임잼 2026용, 2026-12-25, Verse8 계정 AcousticViolet612의 크레딧 사용). 한 번 울리는 구간만 자르고, 환경음은 이어지게 반복하고, 음량을 맞췄다. 여기에 없는 효과음은 `js/audio.js`가 합성한다.
