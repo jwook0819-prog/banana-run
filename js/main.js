@@ -171,7 +171,7 @@
   if (DEV) { BR.dev = { step(n) { for (let i = 0; i < n && R && !R.dead && !R.choosing && !R.lucky; i++) R.step(1 / 60); drain(); }, run: () => R, play }; }
   (function boot() {
     const el = document.getElementById('boot'); if (!el) { UI.title(); return; }
-    const bar = el.querySelector('.bar i'), list = Rd.charArt(save.char), t0 = performance.now(), MIN = 900;   // 다 받아도 최소 이만큼은 보여 준다
+    const bar = el.querySelector('.bar i'), list = Rd.charArt(save.char), t0 = performance.now(), MIN = 1700;   // 다 받아도 최소 이만큼은 보여 준다(로고 애니메이션이 다 보이게)
     let n = 0; Promise.race([new Promise(r => setTimeout(r, 6000)), Promise.all(list.map(k => Rd.load(k).then(() => { n++; bar.style.width = Math.round(n / list.length * 100) + '%'; })))]).then(() => {
       bar.style.width = '100%';
       setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 550); UI.title(); }, Math.max(0, MIN - (performance.now() - t0)));

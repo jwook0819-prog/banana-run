@@ -17,9 +17,11 @@ button:focus-visible,input:focus-visible{outline:calc(var(--u)*5) solid #4aa8ff;
 #boot.out{opacity:0;pointer-events:none}
 #boot .artwrap{position:absolute;inset:0}
 #boot #bootArt{display:block;width:100%;height:100%;object-fit:cover}
-#boot .logo{position:absolute;left:4%;right:4%;top:6%;transform:rotate(-3deg);margin:0;text-align:center;font-family:"Black Han Sans",Jua,sans-serif}
-#boot .logo span{font-size:5.5vw;-webkit-text-stroke:1.4vw #5a0f2c}
-#boot .logo em{font-size:12vw;letter-spacing:-0.25vw;-webkit-text-stroke:2.2vw #5a0f2c;margin-top:0;text-shadow:0 1.5vw 0 #5a0f2c}
+#boot .logo{position:absolute;left:2%;right:2%;top:5%;transform:rotate(-3deg);margin:0;text-align:center;font-family:"Black Han Sans",Jua,sans-serif;animation:logoPop .7s cubic-bezier(.22,1.5,.4,1) both}
+#boot .logo span{font-size:7vw;-webkit-text-stroke:1.7vw #5a0f2c;animation:logoGlow 2.2s ease-in-out .7s infinite}
+#boot .logo em{font-size:15.5vw;letter-spacing:-0.3vw;-webkit-text-stroke:2.8vw #5a0f2c;margin-top:0;text-shadow:0 2vw 0 #5a0f2c;display:block;animation:logoGlow 2.2s ease-in-out .7s infinite}
+@keyframes logoPop{0%{transform:rotate(-3deg) scale(0)}70%{transform:rotate(-3deg) scale(1.08)}100%{transform:rotate(-3deg) scale(1)}}
+@keyframes logoGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(255,226,138,0))}50%{filter:drop-shadow(0 0 2.5vw rgba(255,226,138,.85))}}
 #boot .bar{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);width:60%;max-width:380px;height:3vw;max-height:18px;border-radius:99px;background:rgba(0,0,0,.35);box-shadow:0 0 0 1px rgba(255,255,255,.25);overflow:hidden}
 #boot .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe48a,var(--gold,#ffd23d));transition:width .25s}
 #stage{position:fixed;overflow:hidden;background:#17265f;font-size:calc(var(--u)*30)}
