@@ -177,9 +177,6 @@ html[lang=en] .logo em{font-size:calc(var(--u)*112)}
 /* ---------- 2.1: 도전·랭킹·행운 상자·합체 ---------- */
 #xp{position:absolute;left:0;right:0;top:0;height:calc(var(--sat) + var(--u)*9);background:rgba(20,10,60,.5);display:flex;align-items:flex-end}
 #xp i{display:block;width:100%;height:calc(var(--u)*9);transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#38d978,#b8ff6b)}
-.daily{width:100%;justify-content:flex-start;text-align:left}
-.daily svg{width:calc(var(--u)*62);height:calc(var(--u)*62);flex:none}
-.daily small{display:block;font-size:calc(var(--u)*25);margin-top:calc(var(--u)*4);color:#6b4410}
 .nick{display:flex;align-items:center;gap:calc(var(--u)*12);margin-bottom:calc(var(--u)*18)}
 .nick label{flex:none}
 .nick input{flex:1;min-width:0;height:calc(var(--u)*80);border:calc(var(--u)*4) solid #e3d0b4;border-radius:calc(var(--u)*22);padding:0 calc(var(--u)*20);font:inherit;font-size:max(16px,calc(var(--u)*32));background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text;touch-action:auto}
@@ -261,12 +258,9 @@ html[lang=en] .logo em{font-size:calc(var(--u)*112)}
 .cast .mine::after{content:"";position:absolute;right:calc(var(--u)*6);top:calc(var(--u)*6);width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E") center/80% no-repeat}
 .t-bot .main.as{font-size:calc(var(--u)*42)}
 .t-bot .main{min-height:calc(var(--u)*116)}
-/* 짧은 화면: 시작과 오늘의 도전을 한 줄에 */
+/* 짧은 화면: 시작 버튼 줄 간격만 살짝 줄임 */
 .mid .t-main{gap:calc(var(--u)*12);top:calc(var(--sat) + var(--u)*308)}
-.mid .t-bot{grid-template-columns:1.25fr 1fr;gap:calc(var(--u)*14)}
-.mid .t-bot>p,.mid .t-diff,.mid .t-menu{grid-column:1/-1}
 .mid .t-bot .main{font-size:calc(var(--u)*46);padding:0 calc(var(--u)*12)}.mid .t-bot .main.as{font-size:calc(var(--u)*32)}
-.mid .daily{padding:calc(var(--u)*8) calc(var(--u)*16);font-size:calc(var(--u)*30)}.mid .daily small{font-size:calc(var(--u)*22)}.mid .daily svg{width:calc(var(--u)*46)}
 .mid .cast button{height:calc(var(--u)*92)}.mid .cast img{height:calc(var(--u)*78)}.mid .cast small img{height:calc(var(--u)*26)}
 .tiny .stat p,.tiny .fv,.tiny .t-bot>p{display:none}.tiny .who img{width:calc(var(--u)*270)}.tiny .who::before{top:calc(50% + var(--u)*106)}.tiny .t-main{top:calc(var(--sat) + var(--u)*296)}
 .row .now{color:var(--green)}.row .now b{display:inline;font-size:inherit}
@@ -291,10 +285,9 @@ html[lang=en] .logo em{font-size:calc(var(--u)*112)}
 .heartbar em{font-style:normal;color:#d02850}
 .who .heartbar{position:absolute;left:calc(var(--u)*10);right:calc(var(--u)*10);top:calc(50% + var(--u)*160);padding:calc(var(--u)*6) calc(var(--u)*18) calc(var(--u)*6) calc(var(--u)*8);background:#fff;border-radius:99px;box-shadow:0 calc(var(--u)*5) 0 rgba(40,10,70,.35)}
 .tiny .who .heartbar{top:calc(50% + var(--u)*112)}.tiny .who .bubble{bottom:calc(50% + var(--u)*100)}
-.n0 .cast,.n0 .t-diff,.n0 .t-menu,.n0 .stat .up,.n1 .daily{display:none}
+.n0 .cast,.n0 .t-diff,.n0 .t-menu,.n0 .stat .up{display:none}
 /* 결과 화면에서는 알림이 캐릭터의 말을 가리지 않게 맨 위로 */
 #stage:has(.over) #toast{top:calc(var(--sat) + var(--u)*8)}
-.mid .n1 .t-bot .main{grid-column:1/-1}
 .over .bubble{background:#fff3c4;margin-bottom:calc(var(--u)*18);font-size:calc(var(--u)*31)}.over .bubble::after{left:16%;border-top-color:#fff3c4}
 .bondrow{margin-top:calc(var(--u)*14);padding:calc(var(--u)*10) calc(var(--u)*16);border-radius:calc(var(--u)*22);background:#ffe9ef}
 .bondrow i{animation:grow .9s .35s both cubic-bezier(.2,.9,.4,1)}@keyframes grow{from{width:var(--from)}}
