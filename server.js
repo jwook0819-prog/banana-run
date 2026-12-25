@@ -55,8 +55,15 @@ class Server {
     return { rank: higher + 1, above: up ? { nickname: up.nickname, score: up.score, me: up.account === $sender.account } : null };
   }
   async getBoard(kind) {
-    const board = this._board(kind), top = await $global.getCollectionItems(board, { orderBy: [{ field: 'score', direction: 'desc' }], limit: RULE.top }), mine = await this._mine(board);
-    return { top: top.map(e => this._pub(e)), total: await $global.countCollectionItems(board), mine: mine && Object.assign(this._pub(mine), { rank: (await this._standing(board, mine.score)).rank }) };
+    const board = this._board(kind), [top, total, mine] = await Promise.all([$global.getCollectionItems(board, { orderBy: [{ field: 'score', direction: 'desc' }], limit: RULE.top }), $global.countCollectionItems(board), this._mine(board)]);
+    const out = { top: top.map(e => this._pub(e)), total, mine: null, near: [] }; if (!mine) return out;
+    out.mine = Object.assign(this._pub(mine), await this._standing(board, mine.score)); if (!top.some(e => e.account === mine.account)) out.near = await this._near(board, mine, out.mine.rank); return out;
+  }
+  /* 순위표 밖에 있는 사람에게 보여 줄 내 앞뒤 두 명씩 */
+  async _near(board, me, rank) {
+    const get = (operator, direction) => $global.getCollectionItems(board, { filters: [{ field: 'score', operator, value: me.score }], orderBy: [{ field: 'score', direction }], limit: 2 });
+    const [up, down, upTo] = await Promise.all([get('>', 'asc'), get('<', 'desc'), $global.countCollectionItems(board, { filters: [{ field: 'score', operator: '>=', value: me.score }] })]);
+    return [...up.reverse().map((e, i) => Object.assign(this._pub(e), { rank: rank - up.length + i })), Object.assign(this._pub(me), { rank }), ...down.map((e, i) => Object.assign(this._pub(e), { rank: upTo + 1 + i }))];
   }
   async rename(name) {
     const nickname = this._name(name);
