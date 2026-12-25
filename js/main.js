@@ -169,5 +169,12 @@
 
   BR.main = { play, home, R: null, state: () => state, paused: () => paused, setPause };
   if (DEV) { BR.dev = { step(n) { for (let i = 0; i < n && R && !R.dead && !R.choosing && !R.lucky; i++) R.step(1 / 60); drain(); }, run: () => R, play }; }
-  UI.title(); Snd.music('deck'); Snd.amb('fire'); requestAnimationFrame(n => { last = n; loop(n); }); (g.requestIdleCallback || setTimeout)(() => need(core()));
+  (function boot() {
+    const el = document.getElementById('boot'); if (!el) { UI.title(); return; }
+    const bar = el.querySelector('.bar i'), list = Rd.charArt(save.char);
+    let n = 0; Promise.race([new Promise(r => setTimeout(r, 6000)), Promise.all(list.map(k => Rd.load(k).then(() => { n++; bar.style.width = Math.round(n / list.length * 100) + '%'; })))]).then(() => {
+      bar.style.width = '100%'; el.classList.add('out'); setTimeout(() => el.remove(), 550); UI.title();
+    });
+  })();
+  Snd.music('deck'); Snd.amb('fire'); requestAnimationFrame(n => { last = n; loop(n); }); (g.requestIdleCallback || setTimeout)(() => need(core()));
 })(window);

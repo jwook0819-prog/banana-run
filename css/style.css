@@ -12,6 +12,14 @@ button:focus-visible,input:focus-visible{outline:calc(var(--u)*5) solid #4aa8ff;
 #rotate p{font:inherit;font-size:20px;margin:0}
 @keyframes rotspin{0%,20%{transform:rotate(0)}50%,70%{transform:rotate(-90deg)}100%{transform:rotate(-90deg)}}
 @media (orientation:landscape) and (max-device-width:1024px){#rotate{display:flex}}
+#boot{position:fixed;inset:0;z-index:99998;background:#101b4d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vw;transition:opacity .5s}
+#boot.out{opacity:0;pointer-events:none}
+#boot #bootArt{width:min(78%, 420px);border-radius:7vw;box-shadow:0 4vw 10vw rgba(0,0,0,.5)}
+#boot .logo{position:static;transform:rotate(-3deg);margin:0}
+#boot .logo span{font-size:7vw}
+#boot .logo em{font-size:17vw}
+#boot .bar{width:60%;max-width:380px;height:3vw;max-height:18px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+#boot .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe48a,var(--gold,#ffd23d));transition:width .25s}
 #stage{position:fixed;overflow:hidden;background:#17265f;font-size:calc(var(--u)*30)}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* ---------- HUD ---------- */
