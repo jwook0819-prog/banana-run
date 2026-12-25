@@ -103,7 +103,7 @@
     { id: 'santa', art: 'player_santa', cost: 0, legacy: 0, shots: 1, gap: .30, dmg: 10, homing: 0, pierce: 0, shield: 1, ult: 1, coin: 1, fever: 'gift', shot: '#ff6b6b' },
     { id: 'rudolph', art: 'player_rudolph', cost: 2200, legacy: 80, shots: 1, gap: .28, dmg: 11, homing: 1, pierce: 0, shield: 0, ult: 1.3, coin: 1, fever: 'rush', shot: '#ff9a3d' },
     { id: 'mint', art: 'player_mint', cost: 6500, legacy: 200, shots: 2, gap: .36, dmg: 13, homing: 0, pierce: 0, shield: 0, ult: 1, coin: 1, fever: 'freeze', shot: '#3fe0c5' },
-    { id: 'gold', art: 'player_gold', cost: 16000, legacy: 400, shots: 1, gap: .30, dmg: 15, homing: 0, pierce: 1, shield: 0, ult: 1, coin: 1.5, fever: 'midas', shot: '#ffd23d' }
+    { id: 'gold', art: 'player_gold', cost: 16000, legacy: 400, shots: 1, gap: .245, dmg: 18, homing: 0, pierce: 1, shield: 0, ult: 1, coin: 1.5, fever: 'midas', shot: '#ffd23d' }
   ];
 
   /* 산타 공방: 코인으로 사는 영구 강화 */
