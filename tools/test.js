@@ -65,14 +65,45 @@ const srv = (() => { const col = {}, st = {}, ctx = { now: Date.UTC(2026, 11, 25
   const $global = { getMyState: async () => JSON.parse(JSON.stringify(st[ctx.who] || {})), updateMyState: async s => Object.assign(st[ctx.who] = st[ctx.who] || {}, s), countCollectionItems: async (b, o) => all(b).filter(e => pass(e, o && o.filters)).length, addCollectionItem: async (b, x, o) => { all(b); return col[b][o.id] = Object.assign({ __id: o.id }, x); },
     getCollectionItems: async (b, o = {}) => { const fs = new Set([...(o.filters || []), ...(o.orderBy || [])].map(q => q.field)); assert(fs.size <= 1, '한 필드만 쓸 수 있다'); let a = all(b).filter(e => pass(e, o.filters)); if (o.orderBy) { const { field, direction } = o.orderBy[0]; a.sort((x, y) => (x[field] - y[field]) * (direction === 'desc' ? -1 : 1)); } return a.slice(0, Math.min(100, o.limit || 100)).map(x => ({ ...x })); } };
   class D2 extends Date { constructor(...a) { super(...(a.length ? a : [ctx.now])); } static now() { return ctx.now; } }
-  const S = new Function('$global', '$sender', '$lock', 'Date', src('server.js') + ';return new Server();')($global, { get account() { return ctx.who; } }, async (k, f) => f(), D2); return { S, ctx, col }; })();
+  const S = new Function('$global', '$sender', '$lock', 'Date', src('server.js') + ';return new Server();')($global, { get account() { return ctx.who; }, get isGuest() { return /^guest/.test(ctx.who); } }, async (k, f) => f(), D2); return { S, ctx, col, st }; })();
 (async () => {
-  const TA = async (name, fn) => { try { await fn(); n++; console.log('ok  ', name); } catch (e) { console.error('FAIL', name, e.stack.split('\n').slice(0, 5).join('\n')); process.exitCode = 1; } }, { S, ctx, col } = srv;
+  const TA = async (name, fn) => { try { await fn(); n++; console.log('ok  ', name); } catch (e) { console.error('FAIL', name, e.stack.split('\n').slice(0, 5).join('\n')); process.exitCode = 1; } }, { S, ctx, col, st } = srv;
   const go = async (who, score, t, o = {}) => { ctx.who = who; const r = await S.startRun(o.kind || 'easy'); ctx.now += (o.real == null ? t : o.real) * 1000; return S.submitScore(Object.assign({ id: r.id, score, t, nickname: who, char: 0, ch: 1 }, o.over)); };
   await TA('랭킹: 순위, 바로 앞 사람, 최고 기록만 남기기', async () => { await go('kim', 50000, 100); await go('lee', 30000, 100); const r = await go('park', 40000, 100); assert.equal(r.rank, 2); assert.equal(r.kind, 'easy'); assert.equal(r.above.nickname, 'kim'); await go('park', 100, 50); const b = await S.getBoard('easy'); assert.deepEqual(b.top.map(e => e.score), [50000, 40000, 30000]); assert.equal(b.mine.rank, 2); assert(b.top[1].me && !b.top[0].me && !('account' in b.top[0])); });
   await TA('랭킹: 불가능한 점수와 가짜 기록을 거른다', async () => { await assert.rejects(go('x', 9e9, 100)); await assert.rejects(go('x', 50000, 300, { real: 10 })); await assert.rejects(go('x', 1000, 100, { over: { id: 'fake' } })); await assert.rejects(go('x', NaN, 100)); await assert.rejects(go('x', 10, 1)); assert(!(col.rank_easy || {}).x); });
   await TA('랭킹: 난이도와 무한 모드 게시판이 따로다', async () => { for (const k of BR.BOARDS.slice(1)) { const r = await go('kim', 777, 60, { kind: k }); assert.equal(r.rank, 1); assert.equal(r.kind, k); assert.equal((await S.getBoard(k)).total, 1); } assert.equal((await S.getBoard('easy')).total, 3); await assert.rejects(S.startRun('daily')); await assert.rejects(S.getBoard('all')); });
   await TA('랭킹: 닉네임 정리와 바꾸기', async () => { ctx.who = 'kim'; assert.equal(S._name('<img src=x>'), 'img srcx'); assert.equal(S._name('   '), 'Banana'); assert.equal(S._name('f.u c-k'), 'Banana'); assert.equal(S._name('바나나 왕 1호'), '바나나 왕 1호'); await S.rename('새이름'); assert.equal((await S.getBoard('easy')).mine.nickname, '새이름'); });
   await TA('랭킹: 실제로 나오는 점수가 상한에 걸리지 않는다', async () => { let mx = 0; const cap = +/perSec: (\d+)/.exec(src('server.js'))[1], shop = Object.fromEntries(Object.keys(BR.SHOP).map(k => [k, BR.SHOP[k].max])); for (let i = 0; i < 12; i++) { const r = play('expert', { seed: i * 13 + 1, char: i % 4, shop, ...(i < 8 ? { diff: 'normal', endless: true } : { diff: 'hard' }) }, 2400); mx = Math.max(mx, (r.score - 30000) / r.t); } console.log('     초당 최고', Math.round(mx), '/ 상한', cap); assert(mx < cap * .9, String(mx)); });
+  /* 기기 하나 = 저장소와 계정을 가진 별도 세상. net: ''(정상) 'off'(끊김) 'lost'(저장은 됐는데 답이 안 옴) */
+  const vm = require('vm'), device = (who, mem = {}, net = '') => {
+    const w = { console, Math, Date, JSON, setTimeout: () => 1, clearTimeout() { }, localStorage: { getItem: k => k in mem ? mem[k] : null, setItem: (k, v) => { mem[k] = String(v); } } }, dev = { mem, net }; w.globalThis = w; vm.createContext(w);
+    for (const f of ['config', 'i18n', 'save', 'cloud']) vm.runInContext(src('js/' + f + '.js'), w); const B = dev.B = w.BR; B.VERSE = 'v';
+    B.rank = { call: async (fn, a) => { if (dev.net === 'off') throw new Error('off'); ctx.who = who; const r = JSON.parse(JSON.stringify(await S[fn](...(a || [])))); if (dev.net === 'lost' && fn === 'putSave') throw new Error('timeout'); return r; } };
+    dev.d = B.save.load(); B.cloud.start(); dev.sync = async () => { await new Promise(r => setImmediate(r)); await B.cloud._run(); await new Promise(r => setImmediate(r)); }; dev.saved = () => JSON.parse(st[who].save); return dev;
+  };
+  await TA('서버 저장: 기기 저장이 지워져도(아이폰) 코인·강화·이름이 돌아온다', async () => {
+    const a = device('p1'); await a.sync(); a.B.save.earn(500); a.d.shop.power = 3; a.d.own[1] = true; a.d.char = 1; a.d.story = 1; a.d.clearLv = 2; a.d.nick = '콩이네'; a.B.save.meet(1, '콩이'); a.d.set.mute = true; a.B.save.write(); await a.sync(); assert.equal(a.B.cloud.state(), 'cl_ok');
+    const b = device('p1'); assert.equal(b.d.coins, 0); await b.sync(); assert.deepEqual([b.d.coins, b.d.shop.power, b.d.own[1], b.d.char, b.d.story, b.d.clearLv, b.d.nick, b.d.bond[1].name, b.d.set.mute], [500, 3, true, 1, 1, 2, '콩이네', '콩이', true]); assert.equal(JSON.stringify(b.d), JSON.stringify(a.d));
+  });
+  await TA('서버 저장: 같은 저장을 다시 불러와도 코인이 불어나지 않는다', async () => { const a = device('p1'); await a.sync(); for (let i = 0; i < 5; i++) { const b = device('p1', a.mem); await b.sync(); await b.sync(); assert.equal(b.d.coins, 500); } assert.equal(a.saved().coins, 500); });
+  await TA('서버 저장: 서버에 못 붙은 채 새로 시작해 번 것도 나중에 더해진다', async () => {
+    const c = device('p1', {}, 'off'); await c.sync(); assert.equal(c.B.cloud.state(), 'cl_wait'); c.B.save.earn(70); c.d.stats.runs++; c.B.save.meet(0, '새이름'); await c.sync(); assert.equal(c.d.coins, 70);
+    c.net = ''; await c.sync(); assert.equal(c.d.coins, 570); assert.equal(c.d.shop.power, 3); assert.equal(c.d.nick, '콩이네'); assert.equal(c.d.bond[1].name, '콩이'); assert.equal(c.saved().coins, 570);
+  });
+  await TA('서버 저장: 두 기기에서 번갈아 벌고 써도 어느 쪽도 지워지지 않는다', async () => {
+    const a = device('p2'), b = device('p2'); await a.sync(); await b.sync(); a.B.save.earn(1000); a.B.save.write(); await a.sync(); b.B.save.earn(30); b.d.bests.easy = 900; b.B.save.write(); await b.sync(); assert.equal(b.d.coins, 1030);
+    a.B.save.spend(400); a.d.shop.life = 1; a.d.bond[0].xp += 50; a.B.save.write(); await a.sync(); assert.equal(a.d.coins, 630); assert.equal(a.d.bests.easy, 900); b.d.bond[0].xp += 5; b.B.save.write(); await b.sync(); assert.equal(b.d.bond[0].xp, 55); assert.equal(b.d.shop.life, 1); assert.equal(b.saved().coins, 630);
+    const cost = b.B.SHOP.power.cost[0]; await a.sync(); for (const x of [a, b]) { x.B.save.spend(cost); x.d.shop.power = 1; x.B.save.write(); } await a.sync(); await b.sync(); assert.equal(b.d.shop.power, 1); assert.equal(b.d.coins, 630 - cost);
+  });
+  await TA('서버 저장: 답을 못 받아 다시 보내도 두 번 더해지지 않는다', async () => {
+    const a = device('p3'); await a.sync(); a.net = 'lost'; a.B.save.earn(100); a.B.save.write(); await a.sync(); assert.equal(a.saved().coins, 100); a.B.save.earn(5); a.net = ''; await a.sync(); assert.equal(a.d.coins, 105); assert.equal(a.saved().coins, 105);
+    a.net = 'lost'; a.B.save.earn(10); a.B.save.write(); await a.sync(); const b = device('p3', a.mem); await b.sync(); assert.equal(b.d.coins, 115); assert.equal(b.saved().coins, 115);
+  });
+  await TA('서버 저장: 손님 기록은 새 계정으로 이어지고, 남의 기록과는 섞이지 않는다', async () => {
+    const g = device('guest1'); await g.sync(); g.B.save.earn(80); g.B.save.write(); await g.sync(); const n = device('new1', g.mem); await n.sync(); assert.equal(n.d.coins, 80); assert.equal(n.saved().coins, 80);
+    const o = device('p1', g.mem); await o.sync(); assert.equal(o.d.coins, 570); assert.equal(o.saved().coins, 570); const q = device('new2', o.mem); await q.sync(); assert.equal(q.d.coins, 0); assert.equal(q.d.shop.power, 0); assert.equal(o.saved().coins, 570); const back = device('guest1', q.mem); await back.sync(); assert.equal(back.d.coins, 80);
+  });
+  await TA('서버 저장: 이상한 저장은 서버가 거절한다', async () => { ctx.who = 'p1'; const s = await S.loadSave(); for (const bad of [null, 5, '', '[]', 'x', '"a"', '{"a":"' + 'x'.repeat(30000) + '"}']) await assert.rejects(S.putSave(bad, s.rev)); assert((await S.putSave('{}', s.rev - 1)).conflict); assert.equal((await S.loadSave()).rev, s.rev); assert(st.p1.save.length < 8000, String(st.p1.save.length)); });
+  await TA('서버 저장: 게임 번호가 없으면 아무 일도 하지 않는다', async () => { BR.VERSE = ''; require('../js/cloud.js'); let hit = 0; BR.rank = { call: () => { hit++; } }; BR.save.load(); BR.cloud.start(); BR.save.write(); await BR.cloud.ready(); assert.equal(hit, 0); assert(!BR.cloud.on); });
 console.log(process.exitCode ? '실패가 있습니다' : n + '개 모두 통과');
 })();

@@ -1,4 +1,4 @@
-/* 세계 랭킹 연결. BR.VERSE(js/verse.js)가 있을 때만 서버에 붙는다. 실패해도 게임은 그대로 돌아간다. */
+/* 서버 연결과 세계 랭킹. BR.VERSE(js/verse.js)가 있을 때만 서버에 붙는다. 실패해도 게임은 그대로 돌아간다. */
 'use strict';
 (function (g) {
   const BR = g.BR; let conn = null, run = null, seq = 0;
@@ -7,18 +7,24 @@
   async function connect() {
     if (!BR.VERSE) throw new Error('off');
     if (conn) return conn;
-    const drop = () => { conn = null; };
-    conn = (async () => {
+    /* 저장이 막힌 iframe에서는 SDK가 읽히다 멈추므로 메모리 저장을 대신 준다 */
+    try { g.localStorage.getItem('x'); } catch (e) { const q = {}; Object.defineProperty(g, 'localStorage', { configurable: true, value: { getItem: k => k in q ? q[k] : null, setItem: (k, v) => { q[k] = String(v); }, removeItem: k => { delete q[k]; } } }); }
+    const drop = () => { if (conn === me) conn = null; };   // 새로 이은 연결은 건드리지 않는다
+    const me = conn = (async () => {
       if (!g.Agent8) await script('js/vendor/gameserver.js');
       const s = new g.Agent8.GameServer({ verse: BR.VERSE });
       if (await limit(s.connect({ onDisconnect: drop, onError: drop }), 12000) === false) throw new Error('connect');
-      return s;
+      return { s, drop };
     })();
-    try { return await conn; } catch (e) { conn = null; throw e; }
+    try { return await me; } catch (e) { drop(); throw e; }
   }
-  const call = async (fn, args) => limit((await connect()).remoteFunction(fn, args || []), 12000);
+  async function call(fn, args) {
+    const { s, drop } = await connect();
+    try { return await limit(s.remoteFunction(fn, args || []), 12000); }
+    catch (e) { if (e.message === 'timeout') { drop(); Promise.resolve().then(() => s.disconnect()).catch(() => { }); } throw e; }   // 답이 없는 연결은 버리고 다음에 새로 잇는다
+  }
   BR.rank = {
-    get on() { return !!BR.VERSE; },
+    get on() { return !!BR.VERSE; }, call,
     utcDay: () => new Date().toISOString().slice(0, 10),
     /* kind: easy·normal·hard·endless. 오늘의 도전은 순위를 매기지 않는다 */
     start(kind) { const n = ++seq; run = null; if (!BR.VERSE || !BR.BOARDS.includes(kind)) return; const p = call('startRun', [kind]).catch(() => null); run = { n, p }; },

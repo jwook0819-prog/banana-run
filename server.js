@@ -1,8 +1,9 @@
-/* 세계 랭킹 서버(Verse8 Agent8 GameServer 2.x). 한 사람이 게시판마다 한 줄만 갖는다.
+/* 세계 랭킹과 진행 저장 서버(Verse8 Agent8 GameServer 2.x). 한 사람이 게시판마다 한 줄, 저장은 하나만 갖는다.
    게시판: easy, normal, hard, endless(무한 모드 = 전 세계 대결)
    점수는 기기에서 계산하므로, 서버는 출발 기록과 시간으로 불가능한 점수만 거른다. */
 const BOARDS = ['easy', 'normal', 'hard', 'endless'];
 const RULE = { minTime: 5, base: 30000, perSec: 4500, maxTime: 7200, slack: 5, top: 50 };
+const SAVE_MAX = 24000;   // 저장 한 벌의 글자 수 상한(보통 3천 안팎)
 const BAD = ['fuck', 'shit', 'nigg', 'cunt', 'bitch', '씨발', '시발', '병신', '개새', '지랄', '좆'];
 
 class Server {
@@ -14,6 +15,20 @@ class Server {
   }
   _pub(e) { return { nickname: e.nickname, score: e.score, char: e.char, ch: e.ch, me: e.account === $sender.account }; }
   async _mine(board) { const [e] = await $global.getCollectionItems(board, { filters: [{ field: 'account', operator: '==', value: $sender.account }], limit: 1 }); return e || null; }
+
+  /* 진행 저장. rev(저장 번호)가 맞을 때만 덮어써서, 다른 기기의 기록을 모르고 지우는 일이 없다 */
+  async loadSave() {
+    const s = await $global.getMyState(['save', 'saveRev', 'saveBy']);
+    return { id: $sender.account, guest: $sender.isGuest === true, rev: s.saveRev || 0, by: s.saveBy || '', save: s.save || null };
+  }
+  async putSave(save, rev, by) {
+    let o = null; if (typeof save === 'string' && save.length <= SAVE_MAX) try { o = JSON.parse(save); } catch (e) { /* 아래에서 거절 */ }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('bad save');
+    return $lock('save:' + $sender.account, async () => {
+      const now = await this.loadSave(); if (now.rev !== rev) return Object.assign(now, { conflict: true });
+      await $global.updateMyState({ save, saveRev: rev + 1, saveBy: String(by || '').slice(0, 24) }); return { rev: rev + 1 };
+    });
+  }
 
   /* 출발 신고 */
   async startRun(kind) {

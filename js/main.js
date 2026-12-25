@@ -5,7 +5,7 @@
   const save = BR.save.load(), set = save.set;
   const qs = new URLSearchParams(location.search), DEV = /^(localhost|127\.)/.test(location.hostname) || location.protocol === 'file:';
   if (!set.lang) { const q = qs.get('lang'); set.lang = q === 'en' || q === 'ko' ? q : /^ko/i.test(navigator.language || '') ? 'ko' : 'en'; }
-  UI.setLang(set.lang);
+  UI.setLang(set.lang); BR.cloud.start();
 
   let R = null, state = 'title', paused = false, H = 1280, unit = 1, acc = 0, last = 0, time = 0, freeze = 0, settled = false, banked = null;
   /* ---------- 크기 ---------- */
@@ -168,13 +168,19 @@
   /* 판 도중 화면이 꺼지지 않게 */
   let lock = null; setInterval(async () => { const want = live() && !document.hidden; try { if (want && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } else if (!want && lock) { lock.release(); lock = null; } } catch (e) {} }, 1500);
 
-  BR.main = { play, home, R: null, state: () => state, paused: () => paused, setPause };
+  /* 서버 기록을 받아 저장이 바뀐 뒤. 첫 화면, 이야기, 첫 만남에 있을 때만 다시 그린다 */
+  function synced(old) {
+    if (set.lang !== old.set.lang) UI.setLang(set.lang); Snd.apply(); if (state !== 'title' || document.querySelector('#boot:not(.out)')) return;
+    if (UI.cur === 'title' || (UI.cur === 'tale' && !old.story && save.story) || (UI.cur === 'meet' && !old.bond[old.char].met && save.bond[save.char].met)) UI.title();
+  }
+  BR.main = { play, home, synced, R: null, state: () => state, paused: () => paused, setPause };
   if (DEV) { BR.dev = { step(n) { for (let i = 0; i < n && R && !R.dead && !R.choosing && !R.lucky; i++) R.step(1 / 60); drain(); }, run: () => R, play }; }
   (function boot() {
     const el = document.getElementById('boot'); if (!el) { UI.title(); return; }
     if (BR.lang === 'en') { el.querySelector('.logo span').innerHTML = BR.t('logo1').split(' ').map(w => '<i>' + w + '</i>').join(' '); el.querySelector('.logo em').textContent = BR.t('logo2'); }
     const bar = el.querySelector('.bar i'), list = Rd.charArt(save.char), t0 = performance.now(), MIN = 2000;   // 다 받아도 최소 이만큼은 보여 준다(로고 순차 애니메이션이 다 보이게)
-    let n = 0; Promise.race([new Promise(r => setTimeout(r, 6000)), Promise.all(list.map(k => Rd.load(k).then(() => { n++; bar.style.width = Math.round(n / list.length * 100) + '%'; })))]).then(() => {
+    const all = list.length + (BR.cloud.on ? 1 : 0), step = () => { n++; bar.style.width = Math.round(n / all * 100) + '%'; };
+    let n = 0; Promise.all([BR.cloud.ready().then(() => { if (BR.cloud.on) step(); }), Promise.race([new Promise(r => setTimeout(r, 6000)), Promise.all(list.map(k => Rd.load(k).then(step)))])]).then(() => {
       bar.style.width = '100%';
       setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 550); UI.title(); }, Math.max(0, MIN - (performance.now() - t0)));
     });
