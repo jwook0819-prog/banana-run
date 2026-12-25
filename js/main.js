@@ -163,7 +163,7 @@
     const ori = screen.orientation; if (ori && ori.lock) ori.lock('portrait').catch(() => { });
     document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement && ori && ori.lock) ori.lock('portrait').catch(() => { }); });
     const rotEl = document.getElementById('rotate'); if (rotEl) rotEl.querySelector('p').textContent = BR.t('rotateMsg');
-    const mq = matchMedia('(orientation:landscape)'); mq.addEventListener('change', e => { if (e.matches) away(); });
+    const mq = matchMedia('(min-aspect-ratio:5/4)'); mq.addEventListener('change', e => { if (e.matches) away(); });
   })();
   /* 판 도중 화면이 꺼지지 않게 */
   let lock = null; setInterval(async () => { const want = live() && !document.hidden; try { if (want && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } else if (!want && lock) { lock.release(); lock = null; } } catch (e) {} }, 1500);
@@ -172,6 +172,7 @@
   if (DEV) { BR.dev = { step(n) { for (let i = 0; i < n && R && !R.dead && !R.choosing && !R.lucky; i++) R.step(1 / 60); drain(); }, run: () => R, play }; }
   (function boot() {
     const el = document.getElementById('boot'); if (!el) { UI.title(); return; }
+    if (BR.lang === 'en') { el.querySelector('.logo span').innerHTML = BR.t('logo1').split(' ').map(w => '<i>' + w + '</i>').join(' '); el.querySelector('.logo em').textContent = BR.t('logo2'); }
     const bar = el.querySelector('.bar i'), list = Rd.charArt(save.char), t0 = performance.now(), MIN = 2000;   // 다 받아도 최소 이만큼은 보여 준다(로고 순차 애니메이션이 다 보이게)
     let n = 0; Promise.race([new Promise(r => setTimeout(r, 6000)), Promise.all(list.map(k => Rd.load(k).then(() => { n++; bar.style.width = Math.round(n / list.length * 100) + '%'; })))]).then(() => {
       bar.style.width = '100%';

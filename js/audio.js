@@ -272,7 +272,9 @@
       }
       silentEl.play().catch(() => {});
     },
-    pause() { if (AC && AC.state === 'running') AC.suspend().catch(() => {}); }, resume() { if (AC && AC.state !== 'running') AC.resume().catch(() => {}); },
+    /* 화면이 가려지면 무음 재생도 멈춘다(안 그러면 잠금 화면에 재생 중으로 남고 배터리를 쓴다) */
+    pause() { if (silentEl) silentEl.pause(); if (AC && AC.state === 'running') AC.suspend().catch(() => {}); },
+    resume() { if (silentEl) silentEl.play().catch(() => {}); if (AC && AC.state !== 'running') AC.resume().catch(() => {}); },
     duck() { if (!AC) return; const t = AC.currentTime; musBus.gain.setTargetAtTime(vol().music * .35, t, .05); musBus.gain.setTargetAtTime(vol().music * 1.25, t + 1.1, .4); },
     _bgm: () => ({ id: musicId, file: !!(music && music.sample), synth: !!(music && music.s), held: [...bufs.keys()], loop: music && music.sample ? [music.sample.loopStart, music.sample.loopEnd] : null }),
     names: () => Object.keys(FX), ambs: () => Object.keys(AMB), _ctx: () => AC, _tap: () => out, _voices: () => voices
