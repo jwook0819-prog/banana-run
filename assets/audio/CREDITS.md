@@ -30,4 +30,6 @@ https://creativecommons.org/licenses/by/4.0/
 
 # 효과음·환경음 출처
 
-`varco/*.mp3` 25개는 NC AI의 VARCO Sound로 만들었다(Verse8 크리스마스 게임잼 2026용, 2026-12-25, Verse8 계정 AcousticViolet612의 크레딧 사용). 한 번 울리는 구간만 자르고, 환경음은 이어지게 반복하고, 음량을 맞췄다. 여기에 없는 효과음은 `js/audio.js`가 합성한다.
+이 저장소와 공개판의 효과음·환경음은 `js/audio.js`가 합성한다. Verse8판에만 NC AI의 VARCO Sound로 만든 25개를 넣는다(크리스마스 게임잼 2026).
+
+**VARCO 파일을 이 저장소, 공개판, 앱에 넣으면 안 된다.** 잼 크레딧으로 만든 소리는 Verse8 출품작용이고, 밖에서 상업적으로 쓰려면 VARCO 유료 플랜이 필요하다(잼 약관 5.6, VARCO Track 약관 3.2).
