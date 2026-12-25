@@ -3,8 +3,8 @@
 (function (g) {
   const BR = g.BR;
   const S = {
-    title: ['한 판 더! 바나나런', 'One More Run! Banana Run'],
-    logo1: ['한 판 더!', 'ONE MORE RUN!'], logo2: ['바나나런', 'BANANA RUN'],
+    title: ['한 판 더! 바나나런', 'One More! Banana Run'],
+    logo1: ['한 판 더!', 'ONE MORE!'], logo2: ['바나나런', 'BANANA RUN'],
     story: ["빼앗긴 바나나 왕국의 크리스마스를 되찾아라!", "Win back the Christmas of Banana Kingdom!"],
     play: ["게임 시작", "START"], tapStart: ["시작을 눌러 같이 달리자!", "Tap START, let's run!"], chars: ['캐릭터', 'Heroes'], shop: ['산타 공방', 'Workshop'], missions: ["미션", "Missions"],
     calendar: ['출석 달력', 'Calendar'], settings: ['설정', 'Settings'], records: ['기록', 'Records'], close: ['닫기', 'Close'],
