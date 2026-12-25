@@ -21,6 +21,12 @@ T('배경음악: 모든 곡의 파일·반복 구간·출처가 있다', () => {
 T('VARCO 소리는 공개 저장소에 두지 않는다(약관: Verse8 출품작에만 사용)', () => {
   assert(!has('assets/audio/varco') && !src('assets/audio/manifest.json').includes('varco')); assert(src('assets/audio/CREDITS.md').includes('VARCO') && src('js/ui.js').includes('VARCO Sound'));
 });
+T('배포본: index.html 말고는 내용에 따라 바뀌는 폴더에 들어간다(Verse8이 옛 파일을 내보내지 않게)', () => {
+  require('child_process').execFileSync(process.execPath, [require('path').join(__dirname, 'build.js')]); const fs = require('fs'), D = require('path').join(__dirname, '../dist/'), v = fs.readdirSync(D).filter(f => !/^(index\.html|manifest\.webmanifest)$/.test(f));
+  assert(v.length === 1 && /^v-[0-9a-f]{8}$/.test(v[0]), v.join()); const h = fs.readFileSync(D + 'index.html', 'utf8');
+  for (const m of h.matchAll(/(?:src|href)="(?!https?:)([^"#]+)"/g)) assert(fs.existsSync(D + m[1]) && (m[1] === 'manifest.webmanifest' || m[1].startsWith(v[0] + '/')), m[1]);
+  for (const f of fs.readdirSync(D + v[0] + '/js').filter(f => f.endsWith('.js'))) assert(!/['"](assets|js|css)\//.test(fs.readFileSync(D + v[0] + '/js/' + f, 'utf8')), f);
+});
 T('외부 서버를 부르지 않는다(글꼴·스크립트)', () => { const s = src('index.html') + src('css/style.css') + src('js/main.js') + src('js/audio.js') + src('js/render.js'); assert(!/(src|href)="https?:|url\(https?:|fetch\('https?:/.test(s)); });
 T('음악: 가락 길이가 마디와 맞고 음 이름이 올바르다', () => { for (const k in BR._songs) { const s = BR._songs[k], bars = s.ch.split(' ').length * s.beats; assert(Math.abs(s.len - bars) < .01, k + ' ' + s.len + ' != ' + bars); s.notes.forEach(x => assert(x.m > 40 && x.m < 100, k)); s.chords.forEach(c => assert(c.c, k)); } });
 T('소리: 이벤트마다 소리가 있고 음악·환경음 이름이 맞다', () => { const names = BR.snd.names(); [...src('js/main.js').matchAll(/Snd\.play\('([a-z_]+)'/g)].forEach(m => { if (m[1] !== 'step_' && m[1] !== 'item_') assert(names.includes(m[1]), m[1]); }); BR.CHAPTERS.forEach(c => { assert(names.includes('step_' + c.step)); assert(BR.snd.ambs().includes(c.amb)); assert(BR._songs[c.music]); }); });
