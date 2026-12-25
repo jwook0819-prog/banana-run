@@ -1,4 +1,4 @@
-/* 소리. 효과음·환경음은 그 자리에서 합성하고, 배경음악은 assets/audio/bgm 의 파일을 쓴다(출처: assets/audio/CREDITS.md).
+/* 소리. 주요 효과음과 환경음은 VARCO Sound 파일, 나머지 효과음은 그 자리에서 합성하고, 배경음악은 assets/audio/bgm 의 파일을 쓴다(출처: assets/audio/CREDITS.md).
    assets/audio/manifest.json 에 파일을 적으면 같은 이름의 소리를 그 파일로 바꾼다(VARCO Sound 음원용, docs/SOUND.md). */
 'use strict';
 (function (g) {
@@ -35,7 +35,7 @@
   const mani = () => maniP || (maniP = fetch('assets/audio/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})));   // 파일로 직접 연 경우 등: 합성음 그대로
   async function loadSamples() {
     const m = await mani();
-    for (const k in m) { if (!/^[a-z0-9_]+$/.test(k) || /^bgm_/.test(k) || typeof m[k] !== 'string') continue; fetch('assets/audio/' + m[k]).then(x => x.ok ? x.arrayBuffer() : Promise.reject()).then(b => AC.decodeAudioData(b)).then(b => { samples[k] = b; if (k === 'amb_' + ambId) { const id = ambId; ambId = ''; Snd.amb(id); } }).catch(() => {}); }
+    for (const k in m) { if (!/^[a-z0-9_]+$/.test(k) || /^bgm_/.test(k)) continue; const v = typeof m[k] === 'string' ? { f: m[k] } : m[k]; if (!v || typeof v.f !== 'string') continue; fetch('assets/audio/' + v.f).then(x => x.ok ? x.arrayBuffer() : Promise.reject()).then(b => AC.decodeAudioData(b)).then(b => { b.loopAt = v.loop; samples[k] = b; if (k === 'amb_' + ambId) { const id = ambId; ambId = ''; Snd.amb(id); } }).catch(() => {}); }
   }
 
   /* ---- 배경음악 파일 ----
@@ -171,7 +171,7 @@
   function stopAmb() { if (!ambNow) return; const a = ambNow; ambNow = null; clearTimeout(a.timer); a.g.gain.setTargetAtTime(0, AC.currentTime, .5); setTimeout(() => { a.src.forEach(s => { try { s.stop(); } catch (e) {} }); a.g.disconnect(); }, 2600); }
   function startAmb(id) {
     const A = AMB[id]; if (!A) return; const gn = AC.createGain(); gn.gain.value = 0; gn.connect(ambBus); gn.gain.setTargetAtTime(1, AC.currentTime, .8); const a = ambNow = { g: gn, src: [], timer: 0 };
-    if (samples['amb_' + id]) { const s = AC.createBufferSource(); s.buffer = samples['amb_' + id]; s.loop = true; s.connect(gn); s.start(); a.src.push(s); return; }
+    if (samples['amb_' + id]) { const s = AC.createBufferSource(); s.buffer = samples['amb_' + id]; s.loop = true; const lp = s.buffer.loopAt; if (lp && lp[1] <= s.buffer.duration) { s.loopStart = lp[0]; s.loopEnd = lp[1]; } s.connect(gn); s.start(); a.src.push(s); return; }
     A.beds.forEach(([k, ft, f, v, lf, depth]) => {
       const s = AC.createBufferSource(); s.buffer = k === 'white' ? noiseBuf : k === 'pink' ? pinkBuf : brownBuf; s.loop = true; s.loopEnd = 2.8;
       const fl = AC.createBiquadFilter(); fl.type = ft; fl.frequency.value = f; const vg = AC.createGain(); vg.gain.value = v;

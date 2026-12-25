@@ -6,7 +6,7 @@
     title: ['한 판 더! 바나나런', 'One More Run! Banana Run'],
     logo1: ['한 판 더!', 'ONE MORE RUN!'], logo2: ['바나나런', 'BANANA RUN'],
     story: ["빼앗긴 바나나 왕국의 크리스마스를 되찾아라!", "Win back the Christmas of Banana Kingdom!"],
-    play: ["게임 시작", "START"], chars: ['캐릭터', 'Heroes'], shop: ['산타 공방', 'Workshop'], missions: ["미션", "Missions"],
+    play: ["게임 시작", "START"], tapStart: ["시작을 눌러 같이 달리자!", "Tap START, let's run!"], chars: ['캐릭터', 'Heroes'], shop: ['산타 공방', 'Workshop'], missions: ["미션", "Missions"],
     calendar: ['출석 달력', 'Calendar'], settings: ['설정', 'Settings'], records: ['기록', 'Records'], close: ['닫기', 'Close'],
     best: ['최고 점수', 'Best'], coins: ['코인', 'Coins'],
     ch_winter: ['눈꽃 마을', 'Snowflake Village'], ch_spring: ['벚꽃 길', 'Blossom Road'], ch_summer: ['산타의 해변', "Santa's Beach"],
@@ -107,7 +107,7 @@
     pause: ['잠깐 쉬는 중', 'PAUSED'], resume: ["계속", "Resume"], restart: ["다시 시작", "Restart"], quit: ["홈으로", "Home"], yourUps: ['이번 판 강화', 'Upgrades'],
     set_diff: ['난이도', 'Difficulty'], easy: ['쉬움', 'Easy'], normal: ['보통', 'Normal'], hard: ['어려움', 'Hard'], set_music: ['음악', 'Music'], set_sfx: ['효과음', 'Sound FX'], set_amb: ['환경음', 'Ambience'],
     set_sens: ['이동 감도', 'Move speed'], set_haptic: ['진동', 'Vibration'], set_shake: ['화면 흔들림', 'Screen shake'], set_clear: ['총알 또렷하게', 'High-contrast bullets'], set_lang: ['언어', 'Language'],
-    diffNote: ['다음 판부터 적용', 'Applies next run'], on: ['켬', 'On'], off: ['끔', 'Off'], credits: ['글꼴 Jua · Black Han Sans (OFL)', 'Fonts Jua · Black Han Sans (OFL)'], set_credit: ['음악 출처', 'Music credits'], set_cloud: ['진행 저장', 'Progress'], cl_ok: ['서버에 저장됨', 'Saved online'], cl_wait: ['연결 중', 'Connecting'], cl_guest: ['로그인하면 다른 기기에서도 이어져요', 'Sign in to continue on any device'],
+    diffNote: ['다음 판부터 적용', 'Applies next run'], on: ['켬', 'On'], off: ['끔', 'Off'], credits: ['글꼴 Jua · Black Han Sans (OFL)', 'Fonts Jua · Black Han Sans (OFL)'], set_credit: ['소리 출처', 'Sound credits'], cr_varco: ['효과음 · 환경음 (AI 생성)', 'Sound effects & ambience (AI)'], set_cloud: ['진행 저장', 'Progress'], cl_ok: ['서버에 저장됨', 'Saved online'], cl_wait: ['연결 중', 'Connecting'], cl_guest: ['로그인하면 다른 기기에서도 이어져요', 'Sign in to continue on any device'],
     cr_boss: ['보스', 'Boss'], cr_silent: ['결과 · 엔딩', 'Results · Ending'], cr_edit: ['게임에 맞게 잘라 반복해요', 'Trimmed and looped for this game'],
     ult: ['필살기', 'ULTIMATE'], loading: ['선물 싣는 중', 'Loading presents'], mute: ['소리 끄기', 'Sound off'], unmute: ['소리 켜기', 'Sound on'],
     r_runs: ['달린 판', 'Runs'], r_time: ['총 시간', 'Total time'], r_kills: ['처치', 'Defeated'], r_bosses: ['보스', 'Bosses'], r_clears: ['클리어', 'Clears'], r_trees: ['거대 변신', 'MEGA forms']
