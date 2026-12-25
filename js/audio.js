@@ -184,9 +184,9 @@
   for (const k in SONGS) {
     const s = SONGS[k]; let b = 0; s.notes = s.mel.split(' ').map(x => { const [p, d] = x.split(':'), n = { b, m: note(p), d: +d }; b += +d; return n; }); s.len = b;
     s.chords = s.ch.split(' ').map((c, i) => ({ b: (s.pick || 0) + i * s.beats, c: CH[c] })).filter(c => c.b < b - .01);
-    if (k !== 'silent') {   // 한 바퀴가 너무 짧아 금방 반복되는 느낌이 나지 않게 두 번째 바퀴를 이어 붙이고(약 30초+) 뒷부분은 조금 더 풍성하게 연주한다
-      s.notes = s.notes.concat(s.notes.map(n => ({ b: n.b + b, m: n.m, d: n.d, pass2: true })));
-      s.chords = s.chords.concat(s.chords.map(c => ({ b: c.b + b, c: c.c, pass2: true })));
+    if (k !== 'silent') {   // 한 바퀴가 너무 짧아 금방 반복되는 느낌이 나지 않게 두 번째 바퀴를 온음 위로 조옮김해서 이어 붙인다(약 30초+, 같은 음이 아니라 진짜 다른 음이 나온다)
+      s.notes = s.notes.concat(s.notes.map(n => ({ b: n.b + b, m: n.m == null ? null : n.m + 2, d: n.d, pass2: true })));
+      s.chords = s.chords.concat(s.chords.map(c => ({ b: c.b + b, c: [c.c[0] + 2, c.c[1]], pass2: true })));
       s.len = b * 2;
     }
   }
