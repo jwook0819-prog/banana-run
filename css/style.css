@@ -208,10 +208,13 @@ html[lang=en] .logo em{font-size:calc(var(--u)*112)}
 .tabs{display:flex;margin-bottom:calc(var(--u)*14)}.tabs button{flex:1}
 .pad{padding:calc(var(--u)*50) 0}
 .rk{display:flex;align-items:center;gap:calc(var(--u)*14);padding:calc(var(--u)*8) calc(var(--u)*16);margin-top:calc(var(--u)*8);border-radius:calc(var(--u)*22);background:#f6e8d0}
-.rk i{font-style:normal;min-width:calc(var(--u)*56);text-align:center;font-size:calc(var(--u)*34)}
+#screen .rk i{font-style:normal;min-width:calc(var(--u)*60);text-align:center;font-size:calc(var(--u)*34)}
 .rk img{height:calc(var(--u)*64);width:calc(var(--u)*60);object-fit:contain}
 .rk b{font-weight:400;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rk.m1{background:#ffd95c}.rk.m2{background:#dfe6f2}.rk.m3{background:#f0c39a}
+.rkmine{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:calc(var(--u)*16);padding:calc(var(--u)*12) calc(var(--u)*20);margin-top:calc(var(--u)*8);border-radius:calc(var(--u)*26);background:var(--green);color:#fff;box-shadow:0 calc(var(--u)*6) calc(var(--u)*10) #0003}
+.rkmine svg{width:calc(var(--u)*62);height:calc(var(--u)*62);flex:none}.rkmine span{flex:1;min-width:0}.rkmine em{font-style:normal;text-align:right;flex:none}
+.rkmine b{display:block;font-weight:400;font-size:calc(var(--u)*36)}.rkmine em b{font-size:calc(var(--u)*30)}.rkmine small{display:block;font-size:calc(var(--u)*24);opacity:.95}
 .rk.me{outline:calc(var(--u)*6) solid var(--green)}
 .gap{height:calc(var(--u)*26)}
 .rkline{width:100%;color:#fff;text-align:center;margin-bottom:calc(var(--u)*20);font-size:calc(var(--u)*28)}

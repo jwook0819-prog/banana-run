@@ -181,11 +181,18 @@
     }), title);
     const row = (e, r) => '<div class="rk' + (e.me ? ' me' : '') + (r < 4 ? ' m' + r : '') + '"><i>' + r + '</i><img src="' + I((BR.CHARS[e.char] || BR.CHARS[0]).art + '_front') + '" alt=""><b>' + esc(e.nickname) + '</b><span>' + fmt(e.score) + '</span></div>';
     if (!BR.rank.on) return body('<p class="muted center pad">' + t('rankOff') + '</p>');
-    BR.rank.board(kind).then(b => {
-      let r = 0, last = null; const rows = b.top.map((e, i) => { if (e.score !== last) { r = i + 1; last = e.score; } return row(e, r); }).join('');
-      body(b.top.length ? '<p class="muted center">' + t('players', { n: fmt(Math.max(b.total, b.top.length)) }) + '</p>' + rows + (b.mine && !b.top.some(e => e.me) ? '<div class="gap"></div>' + row(b.mine, b.mine.rank) : '') : '<p class="muted center pad">' + t('rankEmpty') + '</p>');
-    }).catch(() => body('<p class="muted center pad">' + t('rankOff') + '</p><button class="btn wide" data-a="retry">' + t('retry') + '</button>'));
+    /* 맨 위에 내 순위(스크롤해도 붙어 있다), 그 아래 50위까지, 순위표 밖이면 내 앞뒤 사람까지 */
+    const draw = b => {
+      let r = 0, last = null; const m = b.mine, all = Math.max(b.total, b.top.length, m ? m.rank : 0), rows = b.top.map((e, i) => { if (e.score !== last) { r = i + 1; last = e.score; } return row(e, r); }).join('');
+      const next = m && (m.above ? (m.above.me ? '' : t('rankUp', { who: '\u2068' + esc(m.above.nickname) + '\u2069', n: fmt(m.above.score - m.score + 1) })) : t('rankTop'));
+      const card = '<div class="rkmine">' + ICON.trophy + (m ? '<span><b>' + t('rkMine', { n: fmt(m.rank) }) + '</b>' + (next ? '<small>' + next + '</small>' : '') + '</span><em>' + (all >= 10 ? '<b>' + t('rkPct', { n: Math.max(1, Math.ceil(m.rank / all * 100)) }) + '</b>' : '') + '<small>' + t('players', { n: fmt(all) }) + '</small></em>' : '<span><b>' + t('rkNone') + '</b><small>' + t('players', { n: fmt(all) }) + '</small></span>') + '</div>';
+      body(b.top.length ? card + rows + (b.near && b.near.length ? '<div class="gap"></div>' + b.near.map(e => row(e, e.rank)).join('') : '') : '<p class="muted center pad">' + t('rankEmpty') + '</p>');
+    };
+    if (seenBoard[kind]) draw(seenBoard[kind]);   // 지난번에 본 표를 먼저 보여 주고 새로 받는다
+    const ask = left => BR.rank.board(kind).catch(e => left && n === rkReq && cur === 'rank' ? new Promise(ok => setTimeout(ok, 1800)).then(() => ask(left - 1)) : Promise.reject(e));   // 서버가 깨어나는 중이면 두 번 더
+    ask(2).then(b => { seenBoard[kind] = b; draw(b); }).catch(() => body('<p class="muted center pad">' + t('rankOff') + '</p><button class="btn wide" data-a="retry">' + t('retry') + '</button>'));
   }
+  const seenBoard = {};
   /* 결과 화면의 순위 줄 */
   function rankLine(o) {
     const b = scr.querySelector('#rkLine'); if (!b) return; if (!o) { b.textContent = t('rankWait'); return; } if (o === 'off') { b.remove(); return; }
