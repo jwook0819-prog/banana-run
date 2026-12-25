@@ -10,7 +10,8 @@
   let R = null, state = 'title', paused = false, H = 1280, unit = 1, acc = 0, last = 0, time = 0, freeze = 0, settled = false, banked = null;
   /* ---------- 크기 ---------- */
   function fit() {
-    const vv = g.visualViewport, vw = Math.max(1, vv ? vv.width : innerWidth), vh = Math.max(1, vv ? vv.height : innerHeight), ratio = clamp(vh / vw, 1.5, 2.3); let w = vw, h = vw * ratio;
+    const vv = g.visualViewport, vw = Math.max(1, vv ? vv.width : innerWidth), vhRaw = Math.max(1, vv ? vv.height : innerHeight), vh = Math.max(vhRaw, innerHeight * .75);   // 키보드가 올라와 visualViewport가 줄어도 화면 전체 크기는 그대로 유지(안 그러면 게임판이 작은 상자로 쪼그라듦)
+    const ratio = clamp(vh / vw, 1.5, 2.3); let w = vw, h = vw * ratio;
     if (h > vh) { h = vh; w = h / ratio; } if (vh / vw < 1.5) { h = vh; w = h / (16 / 9); }
     H = Math.round(W * h / w); unit = w / W; stage.style.cssText = 'left:' + (vw - w) / 2 + 'px;top:' + (vh - h) / 2 + 'px;width:' + w + 'px;height:' + h + 'px;--u:' + unit + 'px';
     stage.className = H < 1220 ? 'mid tiny' : H < 1430 ? 'mid' : '';   // 짧은 화면은 메인 메뉴를 촘촘하게
