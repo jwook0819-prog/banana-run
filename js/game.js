@@ -307,7 +307,7 @@
       const n = c.shots + u.multi + (boost ? 1 : 0), dmg = this.dmgNow();
       for (let i = 0; i < n; i++) {
         const o = i - (n - 1) / 2;
-        this.shots.push({ x: p.x + o * 24, y: p.y - 66, vx: o * 48, vy: -980, d: dmg * (n > 2 ? .86 : 1), pierce: c.pierce + u.pierce, home: c.homing + u.homing, r: 11, hits: null, big: boost });
+        this.shots.push({ x: p.x + o * 24, y: p.y - 66, vx: o * 48, vy: -980, d: dmg * (n > 2 ? .86 : 1), pierce: c.pierce + u.pierce, home: c.homing + u.homing, r: 11 + u.dmg * 1.1, hits: null, big: boost });
       }
       if (this.evo.blizzard && ++this.volley % 3 === 0) for (let i = -3; i <= 3; i++) if (i) this.shots.push({ x: p.x, y: p.y - 56, vx: i * 150, vy: -880, d: dmg * .6, pierce: 1, home: 0, r: 12, hits: null, snow: true });
       this.emit('shoot', {});
