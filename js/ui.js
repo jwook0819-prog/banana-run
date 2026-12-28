@@ -139,7 +139,7 @@
   /* ---------- 홈: 지금 고른 캐릭터 하나가 주인공 ---------- */
   function title() {
     const d = D(), i = d.char, b = d.bond[i], runs = d.stats.runs, away = BR.save.away(i); look = null;
-    show('title', '<div id="title" class="home"><i class="hill"></i><div class="t-top"><div class="t-l">' + purse() + (d.best ? '<div class="purse">' + ICON.trophy + '<span>' + fmt(d.best) + '</span></div>' : '') + '</div><nav><button class="round" data-a="mute" aria-label="' + t('mute') + '">' + SPK(d.set.mute) + '</button><button class="round" data-a="settings" aria-label="' + t('settings') + '">' + GEAR + '</button></nav></div>' +
+    show('title', '<div id="title" class="home"><i class="hill"></i><div class="t-top"><div class="t-l">' + purse() + (BR.rank.on && d.clearLv > 2 ? '<div class="purse">' + ICON.trophy + '<span id="endRank">' + endRank() + '</span></div>' : '') + '</div><nav><button class="round" data-a="mute" aria-label="' + t('mute') + '">' + SPK(d.set.mute) + '</button><button class="round" data-a="settings" aria-label="' + t('settings') + '">' + GEAR + '</button></nav></div>' +
       '<div class="t-main"><div class="who hop">' + danceHtml(i) + '</div><div class="plate"><b>' + esc(BR.nameOf(i)) + '</b>' + heartBar(b) + '</div>' +
       '<div class="t-bot"><button class="btn main" data-a="play"><svg viewBox="0 0 24 24" class="tri"><path d="M7 4l13 8-13 8z"/></svg>' + t('play') + '</button>' + (runs < 3 ? '<span class="hand">' + ICON.hand + '</span>' : '') + '<div class="t-menu">' +
       '<button data-a="chars" class="' + (BR.CHARS.some((c, n) => !d.own[n] && d.coins >= c.cost) ? 'dot' : '') + '"><img src="' + I(BR.CHARS[i].art + '_front') + '" alt="">' + t('chars') + '</button><button data-a="shop" class="' + (canShop() ? 'dot' : '') + '">' + ICON.shop + t('shop') + '</button><button data-a="missions" class="' + (BR.save.misReady() ? 'dot' : '') + '">' + ICON.mission + t('missions') + '</button>' +
@@ -147,7 +147,7 @@
       play: () => { click(); start(); }, rank: () => { click(); ranking(); }, mute: () => { d.set.mute = !d.set.mute; BR.save.write(); BR.snd.apply(); title(); click(); }, settings: () => { click(); settings(title); },
       chars: () => { click(); chars(); }, shop: () => { click(); shop(title); }, missions: () => { click(); missions(); }, calendar: () => { click('door'); calendar(); }, together: () => { click(); b.met ? together() : meet(i); }
     });
-    dance(); const say = bindWho(i, true); if (runs < 1) { say(t('tapStart')); scr.querySelector('.who .bubble').classList.add('stay'); greet = ''; } if (greet) { say(BR.line(i, greet === 'after' ? 'after' : away >= 3 ? 'miss' : away >= 1 ? 'day' : 'hi')); greet = ''; }
+    syncRank(); dance(); const say = bindWho(i, true); if (runs < 1) { say(t('tapStart')); scr.querySelector('.who .bubble').classList.add('stay'); greet = ''; } if (greet) { say(BR.line(i, greet === 'after' ? 'after' : away >= 3 ? 'miss' : away >= 1 ? 'day' : 'hi')); greet = ''; }
   }
   /* ---------- 난이도 선택: 앞 난이도를 깨야 다음이 열린다 ---------- */
   function difficulty() {
@@ -192,9 +192,19 @@
     };
     if (seenBoard[kind]) draw(seenBoard[kind]);   // 지난번에 본 표를 먼저 보여 주고 새로 받는다
     const ask = left => BR.rank.board(kind).catch(e => left && n === rkReq && cur === 'rank' ? new Promise(ok => setTimeout(ok, 1800)).then(() => ask(left - 1)) : Promise.reject(e));   // 서버가 깨어나는 중이면 두 번 더
-    ask(2).then(b => { seenBoard[kind] = b; draw(b); }).catch(() => body('<p class="muted center pad">' + t('rankOff') + '</p><button class="btn sky wide" data-a="retry">' + t('retry') + '</button>'));
+    ask(2).then(b => { keepBoard(kind, b); draw(b); }).catch(() => body('<p class="muted center pad">' + t('rankOff') + '</p><button class="btn sky wide" data-a="retry">' + t('retry') + '</button>'));
   }
   const seenBoard = {};
+  /* 홈 위쪽의 무한 모드 내 순위(숫자만). 받아 둔 값을 먼저 보여 주고 새로 받는다. 무한 모드를 열기 전에는 보이지 않는다 */
+  let rankAt = -1e9, endNo = 0;   // endNo 0 = 아직 기록이 없거나 받기 전
+  const endRank = () => endNo ? fmt(endNo) : '-';
+  function keepBoard(kind, b) { seenBoard[kind] = b; if (kind !== 'endless') return; endNo = b.mine ? b.mine.rank : 0; rankAt = performance.now(); const e = scr.querySelector('#endRank'); if (e) e.textContent = endRank(); }
+  function syncRank(left = 2) {
+    if (!BR.rank.on || D().clearLv < 3 || performance.now() - rankAt < 20000) return; const at = rankAt = performance.now();
+    BR.rank.board('endless').then(b => keepBoard('endless', b)).catch(() => { if (rankAt === at) rankAt = -1e9; if (left) setTimeout(() => { if (cur === 'title') syncRank(left - 1); }, 2500); });   // 서버가 깨어나는 중이면 두 번 더
+  }
+  /* 무한 모드 기록을 올렸으면 받아 둔 순위는 옛것이다. 이번 점수의 자리가 더 높으면 바로 바꾸고, 홈에서 다시 받는다 */
+  function ranked(o) { if (!o || o.kind !== 'endless') return; if (!endNo || o.rank < endNo) endNo = o.rank; rankAt = -1e9; if (cur === 'title') syncRank(); }
   /* 결과 화면의 순위 줄 */
   function rankLine(o) {
     const b = scr.querySelector('#rkLine'); if (!b) return; if (!o) { b.textContent = t('rankWait'); return; } if (o === 'off') { b.remove(); return; }
@@ -218,7 +228,7 @@
   const canShop = () => Object.keys(BR.SHOP).some(k => { const s = BR.SHOP[k], l = D().shop[k]; return l < s.max && s.gate[l] <= D().clearLv && D().coins >= s.cost[l]; });
   const closeTo = fn => ({ close: () => { click('uiback'); fn(); } });
 
-  const gain = (k, l) => k === 'life' ? '+' + l : '+' + Math.round(l * BR.SHOP[k].step * 100) + '%';
+  const gain = (k, l) => k === 'guard' ? (l ? t('secs', { n: Math.round(BR.guardSec(0, l) * 10) / 10 }) : t('none')) : k === 'life' ? '+' + l : '+' + Math.round(l * BR.SHOP[k].step * 100) + '%';
   function shop(from) {
     const d = D(), IC = { power: UP_ART.dmg, life: 'item_heart', luck: 'item_gold', guard: UP_ART.guard, fever: UP_ART.fever }; from = from || title;
     show('shop', sheet(t('shop'), Object.keys(BR.SHOP).map(k => { const s = BR.SHOP[k], l = d.shop[k], shut = l < s.max && s.gate[l] > d.clearLv; return '<div class="row"><div class="tile">' + (IC[k] ? '<img src="' + I(IC[k]) + '" alt="">' : ICON.magnet) + '</div><div class="g"><b>' + t('s_' + k) + '</b><small>' + t('sd_' + k) + '</small><small class="now">' + gain(k, l) + (l < s.max ? ' → <b>' + gain(k, l + 1) + '</b>' : '') + '</small><div class="pips">' + '<i class="on"></i>'.repeat(l) + '<i></i>'.repeat(s.max - l) + '</div></div>' + (l >= s.max ? '<button class="btn" disabled>' + t('maxed') + '</button>' : shut ? '<button class="btn shut" data-a="shut:' + s.gate[l] + '">' + ICON.lock + t('gate', { n: t(BR.DIFFS[s.gate[l] - 1]) }) + '</button>' : '<button class="btn gold" data-a="buy:' + k + '">' + coin + fmt(s.cost[l]) + '</button>') + '</div>'; }).join(''), purse()), Object.assign(closeTo(from), {
@@ -298,7 +308,7 @@
   const OC = ['#ff4d5e', '#ffd23d', '#38d978', '#4aa8ff', '#ff8ae0'];
   function hud(R) {
     put('score', Math.floor(R.score / 5) * 5, v => el.score.textContent = fmt(v)); put('coins', R.coins, v => el.coins.textContent = fmt(v));
-    put('lives', R.lives + '/' + Math.max(R.mode.lives + (R.shop.life || 0), R.lives), v => { const [a, b] = v.split('/').map(Number); el.hearts.innerHTML = ''; for (let i = 0; i < b; i++) { const m = new Image(); m.src = I('item_heart'); m.alt = ''; if (i >= a) m.className = 'off'; el.hearts.append(m); } });
+    put('lives', R.lives + '/' + Math.max(R.mode.lives + (R.shop.life || 0), R.lives), v => { const [a, b] = v.split('/').map(Number); el.hearts.innerHTML = ''; el.hearts.className = b > 4 ? 'rows2' : ''; for (let i = 0; i < b; i++) { const m = new Image(); m.src = I('item_heart'); m.alt = ''; if (i >= a) m.className = 'off'; el.hearts.append(m); } });
     put('orn', R.ornaments, v => el.orns.innerHTML = OC.map((c, i) => '<i class="' + (i < v ? 'on' : '') + '" style="--c:' + c + '"></i>').join(''));
     put('combo', R.combo > 2 ? R.combo + '|' + R.mult.toFixed(1) : '', v => { const [c, m] = v.split('|'); el.combo.textContent = v ? c + ' COMBO  x' + m : ''; });
     const boss = R.boss && !R.boss.flee; put('lapline', R.endless ? t('lapLine', { n: R.lap + 1, b: R.bosses }) : '', v => { el.lap.hidden = !v; el.lap.textContent = v; });
@@ -317,7 +327,7 @@
   const UI = BR.ui = {
     /* 강화 아이콘을 게임 화면(캔버스)에서도 쓴다 */
     upSrc: k => UP_ART[k] ? I(UP_ART[k]) : 'data:image/svg+xml,' + encodeURIComponent(ICON[k].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" ')), upCol: k => UP_COL[k],
-    set greet(v) { greet = v; }, ending, difficulty, keys: false, title, pick, lucky, ranking, rankLine, pause, over, hide, hud, toast, banner, hint, setLang, missionText: mTxt, get cur() { return cur; },
+    set greet(v) { greet = v; }, ending, difficulty, keys: false, title, pick, lucky, ranking, rankLine, ranked, syncRank, pause, over, hide, hud, toast, banner, hint, setLang, missionText: mTxt, get cur() { return cur; },
     showHud(v) { el.hud.hidden = !v; for (const k in seen) delete seen[k]; if (!v) { el.banner.innerHTML = ''; hint(''); } },
     loading(p) { let l = scr.querySelector('.load'); if (p == null) { l && l.remove(); return; } if (!l) { l = document.createElement('div'); l.className = 'load'; scr.append(l); } l.textContent = t('loading') + ' ' + Math.round(p * 100) + '%'; },
     back() { if (back) { back(); return true; } return false; },

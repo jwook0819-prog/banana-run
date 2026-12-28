@@ -2,7 +2,7 @@
 'use strict';
 (function (g) {
   const BR = g.BR = g.BR || {};
-  BR.VERSION = '3.7.4';
+  BR.VERSION = '3.8.0';
 
   BR.W = 720;                 // 논리 화면 폭(높이는 기기 비율에 따라 1080~1640)
   BR.RUN = 330;               // 땅이 흐르는 속도(px/s)
@@ -54,16 +54,21 @@
   };
 
   BR.FINAL = { easy: 'titan', normal: 'dragon', hard: 'krampus' };
-  /* 무한 모드의 바퀴별 규칙. 4바퀴부터는 마지막 줄을 쓴다(깨지 못하게 만든 벽)
-     챕터가 쌓이며 저절로 오르는 몫에 곱하는 값이라 3바퀴 숫자가 2바퀴보다 작아도 실제로는 더 세다
-     hp·bullet·rate = 체력·총알 속도·발사 빈도 배수, extra = 보스 공격 추가 횟수, col = 빛깔, ramp = 보스에 입힐 어두운·중간·밝은 색, keep = 남길 원래 색 비율, wall = 보스가 도망가지도 약해지지도 않고 하트가 안 나온다 */
+  /* 무한 모드의 바퀴별 규칙. 챕터가 쌓이며 저절로 오르는 몫에 곱하는 값이다
+     4바퀴부터는 3바퀴 숫자에 LAP_UP을 한 바퀴마다 더한다: 갑자기 뛰는 곳 없이 오르다가 결국 깰 수 없게 된다. 마지막 줄은 그때의 빛깔이다
+     hp·bullet·rate = 체력·총알 속도·발사 빈도 배수, extra = 보스 공격 추가 횟수, col = 빛깔, ramp = 보스에 입힐 어두운·중간·밝은 색, keep = 남길 원래 색 비율
+     ult = 필살기 게이지가 차는 배수. 보스가 단단해질수록 맞히는 횟수가 늘어 게이지가 저절로 넘치므로, 5바퀴부터 한 바퀴마다 절반으로 줄인다. 이것이 없으면 판의 90%가 무적이라 죽지도 깨지도 못한다 */
   BR.LAPS = [
-    { hp: 1, bullet: 1, rate: 1, extra: 0 },
-    { hp: 1.3, bullet: 1.15, rate: 1.3, extra: 2, col: '#7dff5a', keep: .22, ramp: [[8, 26, 34], [38, 158, 52], [236, 255, 150]] },
-    { hp: 1.6, bullet: 1.25, rate: 1.6, extra: 3, col: '#ff8a2b', keep: .2, ramp: [[44, 8, 10], [226, 84, 14], [255, 236, 130]] },
-    { hp: 6, bullet: 1.5, rate: 2.4, extra: 5, col: '#ff2348', keep: .06, ramp: [[8, 2, 14], [122, 8, 34], [255, 120, 96]], wall: true }
+    { hp: 1, bullet: 1, rate: 1, extra: 0, ult: 1 },
+    { hp: 1.3, bullet: 1.15, rate: 1.3, extra: 2, ult: 1, col: '#7dff5a', keep: .22, ramp: [[8, 26, 34], [38, 158, 52], [236, 255, 150]] },
+    { hp: 1.6, bullet: 1.25, rate: 1.6, extra: 3, ult: 1, col: '#ff8a2b', keep: .2, ramp: [[44, 8, 10], [226, 84, 14], [255, 236, 130]] },
+    { col: '#ff2348', keep: .06, ramp: [[8, 2, 14], [122, 8, 34], [255, 120, 96]] }
   ];
-  BR.lapOf = lap => BR.LAPS[Math.min(lap, BR.LAPS.length - 1)];
+  BR.LAP_UP = { hp: .3, bullet: .1, rate: .3, extra: 1 };
+  BR.lapOf = lap => {
+    const top = BR.LAPS.length - 1; if (lap < top) return BR.LAPS[lap];
+    const o = Object.assign({}, BR.LAPS[top]), from = BR.LAPS[top - 1]; for (const k in BR.LAP_UP) o[k] = from[k] + BR.LAP_UP[k] * (lap - top + 1); o.ult = Math.pow(.5, lap - top); return o;
+  };
   BR.MEGA = { t: 7, size: 2.3, r: 120 };   // 거대 변신: 지속 시간, 그림 배율, 부수는 반경
   BR.BOARDS = BR.DIFFS.concat('endless');   // 랭킹 게시판. endless는 어려움을 깨야 열린다
   /* 무한 모드는 한 바퀴마다 최종보스가 바뀐다 */
@@ -115,6 +120,8 @@
     guard: { max: 10, cost: [500, 1100, 2300, 4950, 10700, 22950, 49400, 106200, 228300, 490800], gate: [0, 0, 0, 1, 1, 2, 2, 3, 3, 3], step: .08 },
     fever: { max: 10, cost: [550, 1200, 2550, 5450, 11750, 25250, 54300, 116800, 251100, 539900], gate: [0, 0, 0, 1, 1, 2, 2, 3, 3, 3], step: .16 }
   };
+  /* 실드가 저절로 다시 생기는 데 걸리는 초. card = 판 안의 수호 별 단계, shop = 공방 단계. 공방만 올려도 생기고 카드가 더 줄인다 */
+  BR.guardSec = (card, shop) => (30 - card * 7) * Math.max(.15, 1 - shop * BR.SHOP.guard.step);
   BR.CHEST = lv => 150 + Math.min(lv, 12) * 40;   // 미션 세 개를 모두 받으면 열리는 보물 상자
   BR.REVIVE_COST = 500;
 

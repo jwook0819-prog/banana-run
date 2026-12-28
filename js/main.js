@@ -52,7 +52,7 @@
     const line = BR.line(R.charI, win ? 'win' : nb && old > 0 ? 'best' : !win && R.boss && R.boss.hp < R.boss.max * .35 ? 'close' : 'lose'), bond = bondRun;
     if (!nb && old > R.score) nudge.push(T('nBest', { n: F(old - R.score + 1) }));
     const hi = BR.CHARS.findIndex((c, i) => !save.own[i]); if (hi > 0 && nudge.length < 2 && BR.CHARS[hi].cost > save.coins) nudge.push(T('nHero', { b: T('c_' + BR.CHARS[hi].id), n: F(BR.CHARS[hi].cost - save.coins) }));
-    const RR = R, kind = today ? 'daily' : R.endless ? 'endless' : '', score = Math.floor(R.score); let rk = null; BR.rank.submit(R, save.nick).then(x => Object.assign(x, { score }), () => 'off').then(x => { rk = x; if (R === RR && state === 'over' && UI.cur === 'over') UI.rankLine(rk); }); settled = true; if (win) Snd.music('silent'); UI.hint('');
+    const RR = R, kind = today ? 'daily' : R.endless ? 'endless' : '', score = Math.floor(R.score); let rk = null; BR.rank.submit(R, save.nick).then(x => Object.assign(x, { score }), () => 'off').then(x => { rk = x; UI.ranked(x); if (R === RR && state === 'over' && UI.cur === 'over') UI.rankLine(rk); }); settled = true; if (win) Snd.music('silent'); UI.hint('');
     const go = () => { if (state !== 'over') return; if (win && !today && !go.told) { go.told = true; UI.showHud(false); return UI.ending(R.diff, go); } UI.showHud(false); Snd.music('silent'); if (bond && bond.lv > bond.lv0) Snd.play('bondup'); UI.over(R, { win, newBest: nb, nudge, line, bond, open, best: today ? save.daily.best : save.bests[R.board], revive: !win && !today && !R.endless && !R.revived && save.coins >= BR.REVIVE_COST }, {
       next: () => { if (open === 'endless') return play(0, open); set.diff = open; BR.save.write(); play(); }, again: () => play(0, kind), home, share,
       revive: () => { if (!BR.save.spend(BR.REVIVE_COST)) return; UI.hide(); UI.showHud(true); R.revive(); drain(); state = 'play'; settled = false; chapterSound(); }
@@ -187,7 +187,7 @@
     let n = 0, goAt = 0; seen.then(() => { goAt = performance.now(); el.classList.add('go'); });
     const all = list.length + (BR.cloud.on ? 1 : 0), step = () => { n++; }, left = () => Math.max(0, goAt + SHOW - performance.now());
     const tick = setInterval(() => { bar.style.width = Math.round(Math.min(n / all, goAt ? 1 - left() / SHOW : 0) * 100) + '%'; }, 80);
-    Promise.all([seen, BR.cloud.ready().then(() => { if (BR.cloud.on) step(); }), Promise.race([wait(6000), Promise.all(list.map(k => Rd.load(k).then(step)))])]).then(() => wait(left())).then(() => {
+    Promise.all([seen, BR.cloud.ready().then(() => { if (BR.cloud.on) step(); UI.syncRank(); }), Promise.race([wait(6000), Promise.all(list.map(k => Rd.load(k).then(step)))])]).then(() => wait(left())).then(() => {
       clearInterval(tick); bar.style.width = '100%'; el.classList.add('out'); setTimeout(() => { if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); } el.remove(); }, 550); UI.title();
     });
   })();

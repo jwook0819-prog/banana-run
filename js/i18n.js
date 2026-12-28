@@ -88,7 +88,7 @@
     feverSkill: ["필살기: {n}", "Ultimate: {n}"], st_atk: ['공격', 'Attack'], st_life: ['체력', 'Hearts'], st_ult: ["필살", "Ultimate"], st_coin: ['코인', 'Coins'], sec: ['{n}초', '{n}s'], boost: ["강화", "Upgrade"], playAs: ['{n} 출발!', 'Go, {n}!'], unlock: ["{n} 해금", "Unlock {n}"],
     s_power: ['공격력', 'Power'], sd_power: ['공격력 +8%', '+8% damage'], s_life: ['최대 하트', 'Max Hearts'], sd_life: ['시작 하트 +1', '+1 starting heart'],
     s_magnet: ['자석', 'Magnet'], sd_magnet: ['당기는 범위 +20%', '+20% pickup range'], s_luck: ['코인 주머니', 'Coin Pouch'], sd_luck: ['얻는 코인 +10%', '+10% coins'],
-    s_guard: ['튼튼한 실드', 'Sturdy Shield'], sd_guard: ['실드 카드 회복 +8%', '+8% shield card recharge'], s_fever: ['필살기 숙련', 'Ultimate Mastery'], sd_fever: ['게이지 모으는 속도 +16%', '+16% gauge gain'],
+    s_guard: ['튼튼한 실드', 'Sturdy Shield'], sd_guard: ['실드가 저절로 생기는 시간', 'Shield regrow time'], secs: ['{n}초', '{n}s'], s_fever: ['필살기 숙련', 'Ultimate Mastery'], sd_fever: ['게이지 모으는 속도 +16%', '+16% gauge gain'],
     buy: ['구매', 'Buy'], maxed: ['완료', 'MAX'], needCoins: ['코인이 {n}개 부족해요', '{n} more coins needed'],
     calSub: ["하루 한 칸, 7일째 큰 선물!", "One a day, big gift on day 7!"], claim: ["받기", "Claim"], claimed: ["받기 완료", "Claimed"], day: ['{n}일', 'Day {n}'],
     m_kill: ['적 {n}마리 처치', 'Defeat {n} enemies'], m_near: ['총알 {n}번 아슬하게 피하기', 'Graze {n} bullets'], m_coin: ['코인 {n}개 줍기', 'Collect {n} coins'],

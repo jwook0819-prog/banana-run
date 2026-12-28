@@ -15,7 +15,7 @@
       const shop = o.shop || {}; this.shop = shop;
       this.power = 1 + (shop.power || 0) * BR.SHOP.power.step;
       this.coinMul = this.c.coin * (1 + (shop.luck || 0) * BR.SHOP.luck.step);
-      this.lives = this.mode.lives + (shop.life || 0); this.maxLives = Math.max(6, this.lives);
+      this.lives = this.mode.lives + (shop.life || 0); this.maxLives = this.lives + 3;   // 공방에서 시작 하트를 몇 개로 늘렸든 플레이 중에 세 개까지 더 늘어난다
       this.shield = this.c.shield; if (mod && mod.lives) this.lives = mod.lives; if (mod && mod.dmg) this.power *= mod.dmg;
       this.evo = {}; this.xp = 0; this.level = 0; this.lucky = null; this.dud = o.dud || 0; this.luckies = 0; this.streak = 0; this.streakT = 0; this.volley = 0; this.cometT = 1.5;
       this.ups = {}; for (const k in BR.UPS) this.ups[k] = 0;
@@ -24,7 +24,7 @@
       this.scroll = 0; this.ornaments = 0; this.candyT = 0; this.slowT = 0; this.megaT = 0; this.megaN = 0; this.megas = 0; this.rainT = 0; this.rushT = 0;
       this.p = { x: W / 2, y: this.H - 330, tx: W / 2, ty: this.H - 330, vx: 0, vy: 0, r: 50, inv: 2, hurtT: 0 };   // 히트박스를 그림 크기에 맞춤(스쳐도 맞은 걸로 침)
       this.mobs = []; this.shots = []; this.bul = []; this.items = []; this.obs = []; this.balls = []; this.beams = []; this.buddies = []; this.sleigh = null; this.boss = null;
-      this.fireT = .4; this.buddyT = .5; this.bellT = 5; this.guardT = 15; this.giftT = 0;
+      this.fireT = .4; this.buddyT = .5; this.bellT = 5; this.guardT = this.guardGap(); this.giftT = 0;
       this.ev = []; this.choosing = null; this.rerolls = 1; this.dead = false; this.won = false; this.revived = false; this.shake = 0;
       this.baseMode = Object.assign({}, this.mode); this.startChapter(o.chapter || 0);
     }
@@ -52,7 +52,7 @@
     /* 필살기: 게이지가 다 차면 기다렸다가 버튼으로 쓴다 */
     addFever(n) {
       if (this.feverT > 0 || this.fever >= 100) return;
-      this.fever = Math.min(100, this.fever + n * .55 * this.c.ult * (1 + this.ups.fever * .3 + (this.shop.fever || 0) * BR.SHOP.fever.step) * (this.mod && this.mod.fever || 1));
+      this.fever = Math.min(100, this.fever + n * .55 * this.c.ult * (1 + (this.shop.fever || 0) * BR.SHOP.fever.step) * (1 + this.ups.fever * .3) * this.rule.ult * (this.mod && this.mod.fever || 1));
       if (this.fever >= 100) this.emit('ultready', {});
     }
     dps() { return this.dmgNow() * (this.c.shots + this.ups.multi) / (this.c.gap * Math.pow(.82, this.ups.rate)); }
@@ -75,9 +75,9 @@
 
     /* ---------- 조작 ---------- */
     moveTo(x, y) { const p = this.p; p.tx = clamp(x, 42, W - 42); p.ty = clamp(y, this.H * .28, this.H - 105); }
-    /* ---------- 강화 ---------- */
+    /* ---------- 강화: 공방에서 올린 값이 기본 능력치이고, 판 안에서 고른 카드는 그 값 위에 더 쌓인다 ---------- */
     rollCards(avoid) {
-      const pool = Object.keys(BR.UPS).filter(k => k !== 'purse' && this.ups[k] < BR.UPS[k].max && !(k === 'heart' && (this.lives >= this.maxLives || this.rule.wall)) && !(avoid && avoid.includes(k)));
+      const pool = Object.keys(BR.UPS).filter(k => k !== 'purse' && this.ups[k] < BR.UPS[k].max && !(k === 'heart' && this.lives >= this.maxLives) && !(avoid && avoid.includes(k)));
       const out = Object.keys(BR.EVOS).filter(k => this.evoReady(k)).slice(0, 2).map(k => 'evo_' + k);
       while (out.length < 3 && pool.length) {
         const near = k => Object.keys(BR.EVOS).some(v => this.evoPart(v, k));
@@ -122,7 +122,7 @@
       this.p.inv = Math.max(this.p.inv, .9); this.clearBullets(this.p.x, this.p.y, 170);
       this.emit('picked', { up: k, lv: this.ups[k] }); return true;
     }
-    guardGap() { return (30 - this.ups.guard * 7) * Math.max(.15, 1 - (this.shop.guard || 0) * BR.SHOP.guard.step); }
+    guardGap() { return BR.guardSec(this.ups.guard, this.shop.guard || 0); }
 
     /* ---------- 만들기 ---------- */
     mkItem(kind, x, y, o) { return Object.assign({ kind, x: clamp(x, 40, W - 40), y, r: kind === 'gift' ? 48 : kind === 'coin' ? 26 : 34, t: this.rand() * 6, vx: 0, vy: 0, pull: 0 }, o); }
@@ -181,7 +181,7 @@
       if (k === 'ring') for (let i = 0; i < 8; i++) s(clamp(x, 170, W - 170) + Math.cos(i / 8 * TAU) * 80, -140 + Math.sin(i / 8 * TAU) * 80);
     }
     helpItem() {
-      const w = [['star', this.shield < 1 ? 5 : 2], ['heart', this.rule.wall ? 0 : this.lives <= 1 ? 7 : this.lives < 3 ? 3 : 1], ['candy', 4], ['clock', 2], ['cocoa', this.feverT > 0 ? 0 : 3]];
+      const w = [['star', this.shield < 1 ? 5 : 2], ['heart', this.lives <= 1 ? 7 : this.lives < 3 ? 3 : 1], ['candy', 4], ['clock', 2], ['cocoa', this.feverT > 0 ? 0 : 3]];
       let s = 0; w.forEach(x => s += x[1]); let r = this.rand() * s; for (const x of w) if ((r -= x[1]) <= 0) return x[0]; return 'candy';
     }
 
@@ -197,7 +197,7 @@
     revive() { this.dead = false; this.choosing = this.lucky = null; this.revived = true; this.lives = 2; this.p.inv = 3; this.p.hurtT = 0; this.bul.length = 0; this.beams.length = 0; this.balls.length = 0; this.mobs = this.mobs.filter(m => m === this.boss); this.p.x = this.p.tx = W / 2; this.p.y = this.p.ty = this.H - 330; this.obs = this.obs.filter(o => o.y < this.H * .4); this.emit('revive', {}); }
     hit(e, d, x, y) {
       if (this.dead || e.gone || e.y < -30 && e !== this.boss) return;
-      if (e === this.boss && e.final && e.t > 40 && !this.rule.wall) d *= 1 + (e.t - 40) * .06;   // 마지막 보스전이 늘어지지 않게
+      if (e === this.boss && e.final && e.t > 40) d *= 1 + (e.t - 40) * .06;   // 마지막 보스전이 늘어지지 않게
       e.hp -= d; e.flash = .09; this.emit('hit', { x, y, boss: e === this.boss });
       if (e === this.boss) { this.addFever(.35); this.score += Math.round(d * .4 * this.mode.score); }
       if (e.hp <= 0) this.kill(e);
@@ -336,7 +336,7 @@
         if (bShoot) { b.kick = .16; this.shots.push({ x: b.x, y: b.y - 34, vx: 0, vy: -820, d: this.dmgNow() * .75, pierce: 0, home: this.evo.choir ? 3 : 1, r: 12, snow: true }); }
       });
       if (u.bell) { this.bellT -= dt; if (this.bellT <= 0) { this.bellT = 7.6 - u.bell * 1.2; const rad = (165 + u.bell * 35) * (this.evo.cathedral ? 2 : 1); if (this.evo.cathedral) this.addFever(6); this.clearBullets(p.x, p.y, rad); this.areaHit(p.x, p.y, rad, 24 * u.bell * this.power); this.emit('bell', { x: p.x, y: p.y, rad }); } }
-      if (u.guard && this.shield < 1) { this.guardT -= dt; if (this.guardT <= 0) { this.guardT = this.guardGap(); this.gainShield('guard'); } }
+      if ((u.guard || this.shop.guard) && this.shield < 1) { this.guardT -= dt; if (this.guardT <= 0) { this.guardT = this.guardGap(); this.gainShield('guard'); } }
 
       this.director(dt);
       const slow = this.feverT > 0 && this.c.fever === 'freeze' ? 0 : this.slowT > 0 ? .45 : 1, ed = dt * slow;
